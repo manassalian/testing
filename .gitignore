@@ -1,0 +1,7 @@
+revenue-dashboard/
+*.csv
+*.ipynb
+*.xlsx
+.claude/
+node_modules/
+dist/
