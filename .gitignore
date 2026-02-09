@@ -1,5 +1,6 @@
-# Old project folder
-revenue-dashboard/
+# Old project folders (clean up as needed)
+# revenue-dashboard/ (Removed to allow tracking this folder)
+
 
 # Dependencies
 node_modules/
