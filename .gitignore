@@ -1,7 +1,60 @@
+# Old project folder
 revenue-dashboard/
+
+# Dependencies
+node_modules/
+.venv/
+venv/
+env/
+
+# Build outputs
+dist/
+build/
+__pycache__/
+*.pyc
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# System files
+.DS_Store
+Thumbs.db
+.claude/
+nul
+
+# Temporary documentation (working notes)
+MOCK_DATA_EXPANSION.md
+MOCK_DATA_EXPANDED.md
+EXCEL_DATA_INTEGRATION.md
+EXCEL_SCHEMA_FIXED.md
+ARCHITECTURE_EXPLAINED.md
+DATABASE_INTEGRATION.md
+DOCUMENTATION_GUIDE.md
+REAL_DATA_SCALE.md
+SETUP_COMPLETE.md
+GIT_GUIDE.md
+
+# Large data files (generated from Excel)
+excel_extract.json
+excel_extract_sampled.json
+dimensions_real.ts
+*generate_dimensions.py
+
+# Source data files (sensitive/large)
+*.xlsx
+*.xls
 *.csv
 *.ipynb
-*.xlsx
-.claude/
-node_modules/
-dist/
+
+# Logs and temp files
+*.log
+*.tmp
+.cache
