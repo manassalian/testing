@@ -1,7 +1,69 @@
 // AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
 // Generated from excel_extract_sampled.json
 
-import { Country, Customer, Product } from '../../types';
+// Inline types to avoid conflicts
+export interface Country {
+  code: string;
+  currency: string;
+}
+
+export interface Customer {
+  name: string;
+  country: string;
+}
+
+export interface Product {
+  businessUnit: string;
+  mainProduct: string;
+  subProduct: string;
+  productItem: string;
+}
+
+// DIM Interfaces
+export interface DimCustomer {
+  Customer_Key: number;
+  Account_Name: string;
+  Country_Code: string;
+}
+
+export interface DimProduct {
+  Product_Key: number;
+  Business_Unit: string;
+  Main_Product_Name: string;
+  Sub_Product_Name: string;
+  Product_Item_Name: string;
+  GCOAERP: string;
+}
+
+export interface DimGeography {
+  Country_Key: number;
+  Country_Code: string;
+  Country: string;
+  Region: string;
+}
+
+export interface DimDate {
+  Date_Key: number;
+  Date: Date;
+  Year: number;
+  Month: string;
+  Month_Number: number;
+  Quarter: string;
+}
+
+export interface Channel {
+  Channel_Key: number;
+  Channel_Name: string;
+}
+
+export const DIM_CHANNEL: Channel[] = [
+  { Channel_Key: 1, Channel_Name: 'Email' },
+  { Channel_Key: 2, Channel_Name: 'Phone' },
+  { Channel_Key: 3, Channel_Name: 'Web' },
+  { Channel_Key: 4, Channel_Name: 'Chat' },
+  { Channel_Key: 5, Channel_Name: 'Portal' },
+];
+
 
 export const countries: Country[] = [
   { code: 'BE', currency: 'EUR' },
@@ -5104,3 +5166,76 @@ export const products: Product[] = [
     productItem: 'Unknown'
   },
 ];
+
+// ===== ADAPTERS FOR BACKWARD COMPATIBILITY =====
+
+// DIM_PRODUCT adapter
+export const DIM_PRODUCT: DimProduct[] = products.map((p, index) => ({
+  Product_Key: index + 1,
+  Business_Unit: p.businessUnit,
+  Main_Product_Name: p.mainProduct,
+  Sub_Product_Name: p.subProduct,
+  Product_Item_Name: p.productItem,
+  GCOAERP: 'Subscription' // Default
+}));
+
+// DIM_CUSTOMER adapter
+export const DIM_CUSTOMER: DimCustomer[] = customers.map((c, index) => ({
+  Customer_Key: 1000 + index,
+  Account_Name: c.name,
+  Country_Code: c.country
+}));
+
+// DIM_GEOGRAPHY adapter
+export const DIM_GEOGRAPHY: DimGeography[] = countries.map((c, index) => {
+  // Map code to full name if possible or just use code
+  const nameMap: Record<string, string> = {
+    'NO': 'Norway', 'SE': 'Sweden', 'DK': 'Denmark', 'FI': 'Finland',
+    'DE': 'Germany', 'UK': 'United Kingdom', 'US': 'United States',
+    'PL': 'Poland', 'NL': 'Netherlands', 'FR': 'France', 'ES': 'Spain',
+    'BE': 'Belgium', 'CH': 'Switzerland', 'EE': 'Estonia',
+    'IE': 'Ireland', 'IS': 'Iceland', 'IT': 'Italy', 'JP': 'Japan',
+    'LT': 'Lithuania', 'LU': 'Luxembourg', 'LV': 'Latvia',
+    'RO': 'Romania', 'SI': 'Slovenia', 'SK': 'Slovakia'
+  };
+  return {
+    Country_Key: index + 1,
+    Country_Code: c.code,
+    Country: nameMap[c.code] || c.code,
+    Region: 'EMEA'
+  };
+});
+
+// DIM_DATE Generator
+export const DIM_DATE: DimDate[] = [];
+const startDate = new Date(2023, 0, 1);
+const endDate = new Date(2026, 11, 31);
+const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+for (let d = new Date(startDate); d <= endDate; d.setMonth(d.getMonth() + 1)) {
+  const y = d.getFullYear();
+  const m = d.getMonth();
+  const dateKeyVal = y * 100 + (m + 1); // YYYYMM format
+
+  DIM_DATE.push({
+    Date_Key: dateKeyVal,
+    Date: new Date(d),
+    Year: y,
+    Month: monthNames[m],
+    Month_Number: m + 1,
+    Quarter: `Q${Math.floor(m / 3) + 1}`
+  });
+}
+
+// Helpers
+export function getCustomerByKey(key: number): DimCustomer | undefined {
+  return DIM_CUSTOMER.find(c => c.Customer_Key === key);
+}
+
+export function getProductByKey(key: number): DimProduct | undefined {
+  return DIM_PRODUCT.find(p => p.Product_Key === key);
+}
+
+export function getProductsByMainProductName(name: string): DimProduct[] {
+  return DIM_PRODUCT.filter(p => p.Main_Product_Name === name);
+}

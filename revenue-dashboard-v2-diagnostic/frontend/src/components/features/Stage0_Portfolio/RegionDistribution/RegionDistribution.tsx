@@ -13,10 +13,6 @@ const RegionDistribution: React.FC = () => {
         // 1. Aggregate real data
         customers.forEach(c => {
             const countryName = c.country;
-            // Assuming mock data uses full country names like "Norway", "Denmark".
-            // We can derive a pseudo-code or just use the first 2 letters if actual ISO codes aren't available on the customer object.
-            // Looking at previous mock data usage, it seems like we just have 'country' string.
-
             const current = stats.get(countryName) || { revenue: 0, count: 0, code: countryName.substring(0, 2).toUpperCase() };
             stats.set(countryName, {
                 revenue: current.revenue + c.revenue,
@@ -25,36 +21,68 @@ const RegionDistribution: React.FC = () => {
             });
         });
 
-        // 2. Transform to array
-        const mappedData = Array.from(stats.entries()).map(([name, stat]) => {
-            return {
-                id: name.toLowerCase(),
-                name,
-                code: stat.code,
-                flag: '🏳️', // Default flag or could implement a small lookup if really needed for just flags, but user said "don't use flag colors".
-                // If we want real flags we'd need a tiny library or a map, but sticking to "20+ countries derived from data".
-                // For now, let's omit the static config entirely as requested.
-                revenue: stat.revenue / 1000000,
-                customers: stat.count,
-                productCount: Math.ceil(stat.count * 0.8)
-            };
+        // 2. Transform to array & Calculate Total
+        let mappedData = Array.from(stats.entries()).map(([name, stat]) => ({
+            id: name.toLowerCase(),
+            name,
+            code: stat.code,
+            flag: '🏳️',
+            revenue: stat.revenue / 1000000,
+            customers: stat.count,
+            productCount: Math.ceil(stat.count * 0.8)
+        }));
+
+        const totalRevenue = mappedData.reduce((acc, curr) => acc + curr.revenue, 0);
+
+        // 3. Group Small Slices (< 1.5%)
+        const THRESHOLD_PERCENT = 1.5;
+        const mainCountries = [];
+        let otherRevenue = 0;
+        let otherCount = 0;
+
+        mappedData.forEach(country => {
+            const share = (country.revenue / totalRevenue) * 100;
+            if (share >= THRESHOLD_PERCENT) {
+                mainCountries.push(country);
+            } else {
+                otherRevenue += country.revenue;
+                otherCount += country.customers;
+            }
         });
 
-        // 3. Sort by revenue descending
-        const sortedData = mappedData.sort((a, b) => b.revenue - a.revenue);
+        // 4. Create 'Rest of World' item if needed
+        if (otherRevenue > 0) {
+            mainCountries.push({
+                id: 'rest-of-world',
+                name: 'Rest of World',
+                code: 'RW',
+                flag: '🌍',
+                revenue: otherRevenue,
+                customers: otherCount,
+                productCount: Math.ceil(otherCount * 0.8)
+            });
+        }
 
-        // 4. Assign Gradient Colors based on sorted index
+        // 5. Sort (Revenue Descending, but keep Rest of World last if preferred, currently just revenue)
+        // Actually for gradient consistency, sorting by revenue is best. 
+        // If Rest of World is huge (e.g. 40%), it should be big. If it's small, small.
+        const sortedData = mainCountries.sort((a, b) => b.revenue - a.revenue);
+
+        // 6. Assign Gradient Colors
         const totalItems = sortedData.length;
         return sortedData.map((item, index) => {
-            const ratio = index / totalItems;
-            const h = 260 - (ratio * 40); // 260 -> 220
-            const s = 80 - (ratio * 20);  // 80% -> 60%
-            const l = 35 + (ratio * 55);  // 35% -> 90%
+            let color;
+            if (item.id === 'rest-of-world') {
+                color = '#94a3b8'; // Slate-400 for Other
+            } else {
+                const ratio = index / totalItems;
+                const h = 260 - (ratio * 40); // 260 -> 220
+                const s = 80 - (ratio * 20);  // 80% -> 60%
+                const l = 35 + (ratio * 55);  // 35% -> 90%
+                color = `hsl(${h}, ${s}%, ${l}%)`;
+            }
 
-            return {
-                ...item,
-                color: `hsl(${h}, ${s}%, ${l}%)`
-            };
+            return { ...item, color };
         });
     }, []);
 
@@ -113,7 +141,7 @@ const RegionDistribution: React.FC = () => {
 
             <div className="flex-1 flex items-center justify-center relative">
                 {/* SVG Chart */}
-                <svg viewBox="0 0 100 100" className="w-[380px] h-[380px] transition-transform duration-700 hover:scale-105">
+                <svg viewBox="0 0 100 100" className="h-64 w-64 transition-transform duration-700 hover:scale-105">
                     {slices.map((s) => {
                         const isHovered = hoveredId === s.id;
                         return (
@@ -143,7 +171,7 @@ const RegionDistribution: React.FC = () => {
                     )}
                 </svg>
             </div>
-            <div className="grid grid-cols-2 gap-4 mt-8">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2 mt-4 overflow-y-auto max-h-32 pr-2 scrollbar-thin scrollbar-thumb-slate-200 scrollbar-track-transparent">
                 {chartData.map((item, i) => (
                     <div key={i} className="flex items-center gap-2">
                         <div className="w-2 h-2 rounded-full" style={{ backgroundColor: item.color }} />
