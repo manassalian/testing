@@ -1,8 +1,29 @@
-import React from 'react';
-import TopKPIs from './TopKPIs/TopKPIs';
-import ItemLevelDistribution from './ItemLevelDistribution/ItemLevelDistribution';
-import { ItemChurnRiskDashboard, ItemPerformanceLeaderboard } from './ItemInsights';
-import TenureDistribution from '@/components/storage/components/TenureDistribution/TenureDistribution';
+import React, { lazy, Suspense } from 'react';
+import { BentoGrid, BentoGridItem } from '@/components/common/layout/BentoGrid';
+import { KPIGrid } from '@/components/common/widgets/KPICard';
+import { useSubProductKPIs } from '@/hooks/useSubProductKPIs';
+
+// Lazy load chart components
+const ProductItemsBarChart = lazy(() => import('@/components/common/charts/ProductItemsBarChart'));
+const SubProductRevenueTrendChart = lazy(() => import('@/components/common/charts/SubProductRevenueTrendChart'));
+const ItemsByRevenueChart = lazy(() => import('@/components/common/charts/ItemsByRevenueChart'));
+const ItemsByRiskChart = lazy(() => import('@/components/common/charts/ItemsByRiskChart'));
+const RegionDistribution = lazy(() => import('@/components/common/charts/RegionDistribution/RegionDistribution'));
+const ItemsPerformanceScatter = lazy(() => import('@/components/common/charts/ItemsPerformanceScatter'));
+const TicketSeverityDonut = lazy(() => import('@/components/common/charts/TicketSeverityDonut'));
+const TopCustomersBarChart = lazy(() => import('@/components/common/charts/TopCustomersBarChart'));
+const TicketTrendsLine = lazy(() => import('@/components/common/charts/TicketTrendsLine'));
+const ResolutionBySeverityChart = lazy(() => import('@/components/common/charts/ResolutionBySeverityChart'));
+
+const ChartLoader = () => (
+    <div className="w-full h-full flex items-center justify-center bg-slate-50/50 rounded-xl">
+        <div className="flex gap-2">
+            <div className="w-2.5 h-2.5 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
+            <div className="w-2.5 h-2.5 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
+            <div className="w-2.5 h-2.5 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+        </div>
+    </div>
+);
 
 interface Stage3SubProductProps {
     subItems: any[];
@@ -12,37 +33,68 @@ interface Stage3SubProductProps {
     updateScope: (key: string, id: string | null) => void;
 }
 
-const Stage3SubProduct: React.FC<Stage3SubProductProps> = ({
-    subItems,
-    scope,
-    productItems,
-    enrichedItemMetrics,
-    updateScope
-}) => {
+const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productItems, updateScope }) => {
+    const kpis = useSubProductKPIs();
+
     return (
-        <div className="space-y-8 animate-in slide-in-from-bottom duration-700 p-10">
-            {/* 1. Module Context Header */}
-            <TopKPIs />
+        <div className="pt-4 px-12 pb-8 animate-in fade-in duration-700">
+            <div className="max-w-[2200px] mx-auto w-full space-y-4">
 
-            <div className="grid grid-cols-12 gap-8">
-                <div className="col-span-12 lg:col-span-8 space-y-8">
-                    {/* 2. Item Performance Distribution */}
-                    <ItemLevelDistribution items={productItems} onSelect={(id: string) => updateScope('itemId', id)} />
+                <KPIGrid kpis={kpis} />
 
-                    {/* 3. Risk Intelligence Feature */}
-                    <ItemChurnRiskDashboard items={enrichedItemMetrics} onItemSelect={(id: string) => updateScope('itemId', id)} />
-                </div>
+                <div className="mt-6">
+                    <BentoGrid>
+                        {/* Row 1: Product Items (12x2) */}
+                        <BentoGridItem size="12x2" title="Product Items in Sub-Product" description="Click to drill down" showHeader>
+                            <Suspense fallback={<ChartLoader />}>
+                                <ProductItemsBarChart items={productItems} onItemClick={(name) => updateScope('itemId', name)} />
+                            </Suspense>
+                        </BentoGridItem>
 
-                <div className="col-span-12 lg:col-span-4 space-y-8">
-                    {/* 4. Cohort Retention (Global) */}
-                    <TenureDistribution />
+                        {/* Row 2: Revenue Trend (4x2) + Items by Revenue (4x2) + Items by Risk (4x2) */}
+                        <BentoGridItem size="4x2" title="Sub-Product Revenue Trend" showHeader>
+                            <Suspense fallback={<ChartLoader />}><SubProductRevenueTrendChart /></Suspense>
+                        </BentoGridItem>
 
-                    {/* 5. Performance Ranking Feature */}
-                    <ItemPerformanceLeaderboard items={enrichedItemMetrics} onItemSelect={(id: string) => updateScope('itemId', id)} />
+                        <BentoGridItem size="4x2" title="Product Items by Revenue" showHeader>
+                            <Suspense fallback={<ChartLoader />}><ItemsByRevenueChart items={productItems} /></Suspense>
+                        </BentoGridItem>
+
+                        <BentoGridItem size="4x2" title="Product Items by Risk" showHeader>
+                            <Suspense fallback={<ChartLoader />}><ItemsByRiskChart items={productItems} /></Suspense>
+                        </BentoGridItem>
+
+                        {/* Row 3: Geographic (6x3) + Performance Scatter (6x3) */}
+                        <BentoGridItem size="6x3" title="Geographic Distribution" showHeader>
+                            <Suspense fallback={<ChartLoader />}><RegionDistribution /></Suspense>
+                        </BentoGridItem>
+
+                        <BentoGridItem size="6x3" title="Product Items Performance" description="Revenue vs Churn Risk" showHeader>
+                            <Suspense fallback={<ChartLoader />}><ItemsPerformanceScatter items={productItems} /></Suspense>
+                        </BentoGridItem>
+
+                        {/* Row 4: Severity (3x2) + Top Customers (3x2) + Ticket Trends (3x2) + Resolution (3x2) */}
+                        <BentoGridItem size="3x2" title="Ticket Severity" showHeader>
+                            <Suspense fallback={<ChartLoader />}><TicketSeverityDonut /></Suspense>
+                        </BentoGridItem>
+
+                        <BentoGridItem size="3x2" title="Top Customers" showHeader>
+                            <Suspense fallback={<ChartLoader />}><TopCustomersBarChart /></Suspense>
+                        </BentoGridItem>
+
+                        <BentoGridItem size="3x2" title="Ticket Trends" showHeader>
+                            <Suspense fallback={<ChartLoader />}><TicketTrendsLine /></Suspense>
+                        </BentoGridItem>
+
+                        <BentoGridItem size="3x2" title="Resolution by Severity" showHeader>
+                            <Suspense fallback={<ChartLoader />}><ResolutionBySeverityChart /></Suspense>
+                        </BentoGridItem>
+                    </BentoGrid>
                 </div>
             </div>
         </div>
     );
-};
+});
 
+Stage3SubProduct.displayName = 'Stage3SubProduct';
 export default Stage3SubProduct;

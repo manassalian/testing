@@ -1,8 +1,37 @@
-import React from 'react';
-import TopKPIs from './TopKPIs/TopKPIs';
-import ModuleComposition from './ModuleComposition/ModuleComposition';
-import TenureDistribution from '@/components/storage/components/TenureDistribution/TenureDistribution';
-import { ModuleCrossSellMatrix, ModuleAdoptionFunnel } from './ModuleInsights';
+import React, { lazy, Suspense } from 'react';
+import { BentoGrid, BentoGridItem } from '@/components/common/layout/BentoGrid';
+import { KPIGrid } from '@/components/common/widgets/KPICard';
+import { useProductKPIs } from '@/hooks/useProductKPIs';
+
+// Lazy load chart components
+const SubProductsBarChart = lazy(() => import('@/components/common/charts/SubProductsBarChart'));
+const ProductRevenueTrend = lazy(() => import('@/components/common/charts/ProductRevenueTrend'));
+const SubProductsByRevenue = lazy(() => import('@/components/common/charts/SubProductsByRevenue'));
+const SubProductsByChurn = lazy(() => import('@/components/common/charts/SubProductsByChurn'));
+const RegionDistribution = lazy(() => import('@/components/common/charts/RegionDistribution/RegionDistribution'));
+const TicketRootCauses = lazy(() => import('@/components/common/charts/TicketRootCauses'));
+const TicketVolumeChart = lazy(() => import('@/components/common/charts/TicketVolumeChart'));
+const ResolutionTimeBox = lazy(() => import('@/components/common/charts/ResolutionTimeBox'));
+const CustomerLTVHistogram = lazy(() => import('@/components/common/charts/CustomerLTVHistogram'));
+
+const ChartLoader = () => (
+    <div className="w-full h-full flex items-center justify-center bg-slate-50/50 rounded-xl">
+        <div className="flex gap-2">
+            <div className="w-2.5 h-2.5 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
+            <div className="w-2.5 h-2.5 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
+            <div className="w-2.5 h-2.5 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+        </div>
+    </div>
+);
+
+/**
+ * Stage2_Product - Product Deep Dive
+ *
+ * REFACTORED: Follows Stage1 pattern
+ * - Clean composition
+ * - All charts in common/charts/
+ * - All hooks in hooks/
+ */
 
 interface Stage2ProductProps {
     productsInBU: any[];
@@ -11,36 +40,82 @@ interface Stage2ProductProps {
     updateScope: (key: string, id: string | null) => void;
 }
 
-const Stage2Product: React.FC<Stage2ProductProps> = ({
-    productsInBU,
-    scope,
-    subItems,
-    updateScope
-}) => {
+const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, updateScope }) => {
+    const kpis = useProductKPIs();
+
     return (
-        <div className="space-y-8 animate-in slide-in-from-bottom duration-700 p-10">
-            {/* 1. Header & Global Metrics for Product */}
-            <TopKPIs />
+        <div className="pt-4 px-12 pb-8 animate-in fade-in duration-700">
+            <div className="max-w-[2200px] mx-auto w-full space-y-4">
 
-            <div className="grid grid-cols-12 gap-8">
-                <div className="col-span-12 lg:col-span-8 space-y-8">
-                    {/* 2. Primary Composition Feature */}
-                    <ModuleComposition items={subItems} onSelect={(id) => updateScope('subProductId', id)} />
+                {/* KPI Cards */}
+                <KPIGrid kpis={kpis} />
 
-                    {/* 3. Deep Analysis Matrix */}
-                    <ModuleCrossSellMatrix subItems={subItems} />
-                </div>
+                {/* Analytics Bento Grid */}
+                <div className="mt-6">
+                    <BentoGrid>
+                        {/* Row 1: Sub-Products (12x2) */}
+                        <BentoGridItem size="12x2" title="Sub-Products in Product" description="Click to drill down" showHeader>
+                            <Suspense fallback={<ChartLoader />}>
+                                <SubProductsBarChart subItems={subItems} onSubProductClick={(name) => updateScope('subProductId', name)} />
+                            </Suspense>
+                        </BentoGridItem>
 
-                <div className="col-span-12 lg:col-span-4 space-y-8">
-                    {/* 4. Adoption Analytics */}
-                    <ModuleAdoptionFunnel subItems={subItems} />
+                        {/* Row 2: Revenue Trend (4x2) + Sub by Revenue (4x2) + Sub by Churn (4x2) */}
+                        <BentoGridItem size="4x2" title="Product Revenue Trend" description="Monthly revenue" showHeader>
+                            <Suspense fallback={<ChartLoader />}>
+                                <ProductRevenueTrend />
+                            </Suspense>
+                        </BentoGridItem>
 
-                    {/* 5. Historical Retention Feature (Global) */}
-                    <TenureDistribution />
+                        <BentoGridItem size="4x2" title="Sub-Products by Revenue" description="Top performers" showHeader>
+                            <Suspense fallback={<ChartLoader />}>
+                                <SubProductsByRevenue />
+                            </Suspense>
+                        </BentoGridItem>
+
+                        <BentoGridItem size="4x2" title="Sub-Products by Churn" description="Risk distribution" showHeader>
+                            <Suspense fallback={<ChartLoader />}>
+                                <SubProductsByChurn />
+                            </Suspense>
+                        </BentoGridItem>
+
+                        {/* Row 3: Regional (6x3) + Ticket Root Causes (6x3) */}
+                        <BentoGridItem size="6x3" title="Regional Distribution" description="Countries using this product" showHeader>
+                            <Suspense fallback={<ChartLoader />}>
+                                <RegionDistribution />
+                            </Suspense>
+                        </BentoGridItem>
+
+                        <BentoGridItem size="6x3" title="Ticket Root Causes" description="Issue categories" showHeader>
+                            <Suspense fallback={<ChartLoader />}>
+                                <TicketRootCauses />
+                            </Suspense>
+                        </BentoGridItem>
+
+                        {/* Row 4: Ticket Volume (4x2) + Resolution Time (4x2) + LTV (4x2) */}
+                        <BentoGridItem size="4x2" title="Ticket Volume by Sub-Product" showHeader>
+                            <Suspense fallback={<ChartLoader />}>
+                                <TicketVolumeChart />
+                            </Suspense>
+                        </BentoGridItem>
+
+                        <BentoGridItem size="4x2" title="Resolution Time Comparison" showHeader>
+                            <Suspense fallback={<ChartLoader />}>
+                                <ResolutionTimeBox />
+                            </Suspense>
+                        </BentoGridItem>
+
+                        <BentoGridItem size="4x2" title="Customer Lifetime Value" description="CLV distribution" showHeader>
+                            <Suspense fallback={<ChartLoader />}>
+                                <CustomerLTVHistogram />
+                            </Suspense>
+                        </BentoGridItem>
+                    </BentoGrid>
                 </div>
             </div>
         </div>
     );
-};
+});
 
+Stage2Product.displayName = 'Stage2Product';
 export default Stage2Product;

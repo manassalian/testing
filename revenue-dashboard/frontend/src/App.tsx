@@ -26,7 +26,8 @@ import {
 import { InvestigationView } from '@components/features/Investigation';
 import { Stage5Customer } from '@components/features/Stage5_Customer';
 import Selector from '@/components/common/widgets/Selector/Selector';
-import { enrichItemData } from '@components/features/Stage3_SubProduct/ItemInsights';
+import Sidebar from '@/components/common/layout/Sidebar';
+import { enrichItemData } from '@/components/storage/widgets/ItemInsights';
 import { HIERARCHY_DATA } from './config/hierarchy';
 
 // --- Types ---
@@ -43,6 +44,9 @@ type ScopeState = {
 // --- Main Application Wrapper ---
 
 const App: React.FC = () => {
+    // Navigation state
+    const [activeView, setActiveView] = useState<'portfolio' | 'drilldown'>('portfolio');
+
     const [scope, setScopeState] = useState<ScopeState>({
         buId: null,
         productId: null,
@@ -99,6 +103,21 @@ const App: React.FC = () => {
     }, [productItems]);
 
     // --- Actions ---
+    const handleViewChange = (view: 'portfolio' | 'drilldown') => {
+        setActiveView(view);
+        if (view === 'portfolio') {
+            // Reset scope when switching to portfolio view
+            setScopeState({
+                buId: null,
+                productId: null,
+                subProductId: null,
+                itemId: null,
+                customerId: null
+            });
+            setSearchQuery('');
+        }
+    };
+
     const updateScope = (key: keyof ScopeState, val: string | null) => {
         const newState = { ...scope, [key]: val || null };
         if (key === 'buId') {
@@ -137,48 +156,25 @@ const App: React.FC = () => {
                 {/* Level 5 Customer Inspector Overlay */}
                 <Stage5Customer customer={selectedCustomer} onClose={() => setSelectedCustomer(null)} />
 
-                {/* Sidebar / Control Plane */}
-                <aside className="w-[15%] h-full bg-indigo-50/20 border-r border-slate-200 flex flex-col shrink-0 z-50 pastel-grid">
-                    <div className="p-5 border-b border-slate-100 flex items-center gap-3 bg-white/40 backdrop-blur-sm">
-                        <div className="w-14 h-14 bg-white rounded-2xl flex items-center justify-center shadow-xl shadow-slate-200 p-2">
-                            <img src="/assets/logo.png" alt="Logo" className="w-full h-full object-contain" />
-                        </div>
-                        <div className="flex flex-col">
-                            <span className="text-xl font-black uppercase tracking-tighter leading-none text-slate-800">Insights</span>
-                        </div>
-                    </div>
-
-                    <div className="flex-1 overflow-y-auto px-5 py-5 space-y-8">
-                        <div className="space-y-6">
-                            <Selector label="Business Unit" value={scope.buId} options={HIERARCHY_DATA} onChange={(v: any) => updateScope('buId', v)} />
-                            <Selector label="Product" value={scope.productId} options={productsInBU} onChange={(v: any) => updateScope('productId', v)} disabled={!scope.buId} />
-                            <Selector label="Sub-Product" value={scope.subProductId} options={subItems} onChange={(v: any) => updateScope('subProductId', v)} disabled={!scope.productId} />
-                            <Selector label="System Item" value={scope.itemId} options={productItems} onChange={(v: any) => updateScope('itemId', v)} disabled={!scope.subProductId} />
-                        </div>
-
-                        <div className={`space-y-8 transition-opacity duration-300 ${!scope.buId ? 'opacity-30 grayscale pointer-events-none' : ''}`}>
-                            <div className="space-y-3">
-                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] leading-none ml-1">Diagnostic Range</label>
-                                <div className="grid grid-cols-4 gap-1 p-1 bg-slate-100/50 rounded-lg border border-slate-200/50">
-                                    {['3m', '6m', '1y', 'all'].map(t => (
-                                        <button
-                                            key={t}
-                                            onClick={() => setTimeWindow(t)}
-                                            className={`py-2 text-[11px] font-black uppercase rounded-md transition-all ${timeWindow === t ? 'bg-white shadow-sm border border-slate-200 text-indigo-700' : 'text-slate-400 hover:text-slate-600'}`}
-                                        >
-                                            {t}
-                                        </button>
-                                    ))}
-                                </div>
+                {/* New Sidebar Navigation */}
+                <Sidebar
+                    activeView={activeView}
+                    onViewChange={handleViewChange}
+                    drillDownSelectors={
+                        activeView === 'drilldown' ? (
+                            <div className="ml-4 mt-3 space-y-4">
+                                <Selector label="Business Unit" value={scope.buId} options={HIERARCHY_DATA} onChange={(v: any) => updateScope('buId', v)} />
+                                <Selector label="Product" value={scope.productId} options={productsInBU} onChange={(v: any) => updateScope('productId', v)} disabled={!scope.buId} />
+                                <Selector label="Sub-Product" value={scope.subProductId} options={subItems} onChange={(v: any) => updateScope('subProductId', v)} disabled={!scope.productId} />
+                                <Selector label="System Item" value={scope.itemId} options={productItems} onChange={(v: any) => updateScope('itemId', v)} disabled={!scope.subProductId} />
                             </div>
-                        </div>
-                    </div>
-
-                </aside>
+                        ) : undefined
+                    }
+                />
 
                 {/* Main Canvas */}
                 <main className="flex-1 flex flex-col h-full bg-slate-50 overflow-hidden pastel-grid">
-                    {scope.buId && (
+                    {activeView === 'drilldown' && scope.buId && (
                         <header className="h-16 bg-white border-b border-slate-200 flex items-center px-10 justify-between shrink-0 sticky top-0 z-40">
                             <div className="flex items-center gap-4">
                                 <button
@@ -234,6 +230,7 @@ const App: React.FC = () => {
 
                     <div className="flex-1 overflow-y-auto custom-scrollbar relative">
                         <InvestigationView
+                            activeView={activeView}
                             scope={scope}
                             data={{
                                 productsInBU,

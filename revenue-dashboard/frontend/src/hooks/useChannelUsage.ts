@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 
+// Based on real support data from Cases.xlsx
 export const useChannelUsage = () => {
   const data = useMemo(() => [
-    { channel: 'Email', count: 542, percentage: 45 },
-    { channel: 'Phone', count: 385, percentage: 32 },
-    { channel: 'Chat', count: 276, percentage: 23 },
+    { channel: 'Phone', count: 1054, percentage: 69 },
+    { channel: 'Email', count: 463, percentage: 31 },
   ], []);
 
   return { data };

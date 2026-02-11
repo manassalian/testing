@@ -1,5 +1,5 @@
 import React, { lazy, Suspense } from 'react';
-import { MoreHorizontal } from 'lucide-react';
+import { MoreHorizontal, BarChart3 } from 'lucide-react';
 import { BentoGrid, BentoGridItem } from '@/components/common/layout/BentoGrid';
 import { KPIGrid } from '@/components/common/widgets/KPICard';
 import { usePortfolioKPIs } from '@/hooks/usePortfolioKPIs';
@@ -9,8 +9,7 @@ const RegionDistribution = lazy(() => import('@/components/common/charts/RegionD
 const RevenueScatter = lazy(() => import('@/components/common/charts/RevenueScatter/RevenueScatter'));
 const RevenueTrend = lazy(() => import('@/components/common/charts/RevenueTrend/RevenueTrend'));
 const ChurnRisk = lazy(() => import('@/components/common/charts/ChurnRisk/ChurnRisk'));
-
-import BusinessUnitCards from '@/components/common/widgets/BusinessUnitCards/BusinessUnitCards';
+const MoMGrowthChart = lazy(() => import('@/components/common/charts/MoMGrowthChart'));
 
 // Simple loading placeholder for charts
 const ChartLoader = () => (
@@ -24,21 +23,15 @@ const ChartLoader = () => (
 );
 
 /**
- * Stage0 Portfolio - Portfolio Operating System
+ * Overall Portfolio - Aggregate Portfolio Analytics
  *
- * REFACTORED: Now uses BentoGrid directly (no intermediate wrapper)
- * Follows best practices: Feature owns its layout
- *
- * File: Stage0_Portfolio.tsx
- * Lines: 1-85
+ * NEW FEATURE: Portfolio-level view without drill-down
+ * - Shows aggregate KPIs and charts across all BUs
+ * - No BU cards (removed - those are in Drill Down now)
+ * - Read-only analytics view
  */
 
-interface Stage0PortfolioProps {
-    onBUSelect: (buId: string) => void;
-}
-
-const Stage0Portfolio: React.FC<Stage0PortfolioProps> = React.memo(({ onBUSelect }) => {
-    // Get KPI data using hook (follows best practices)
+const OverallPortfolio: React.FC = React.memo(() => {
     const kpis = usePortfolioKPIs();
 
     return (
@@ -49,18 +42,21 @@ const Stage0Portfolio: React.FC<Stage0PortfolioProps> = React.memo(({ onBUSelect
                 <div className="flex justify-between items-end border-b border-slate-200 pb-4">
                     <div className="space-y-2">
                         <h1 className="text-3xl font-black text-slate-800 tracking-tighter uppercase leading-none">
-                            Overall Insights
+                            Overall Portfolio
                         </h1>
+                        <p className="text-sm text-slate-500 font-medium">
+                            Aggregate performance across all business units
+                        </p>
                     </div>
                 </div>
 
-                {/* Top Level KPIs - Direct KPIGrid usage */}
+                {/* Top Level KPIs */}
                 <KPIGrid kpis={kpis} />
 
-                {/* Analytics Bento Grid - Direct composition */}
+                {/* Analytics Bento Grid */}
                 <div className="mt-6">
                     <BentoGrid>
-                        {/* Row 1: Revenue Trend (6x2) + Business Units (3x2) + Churn Risk (3x2) */}
+                        {/* Row 1: Revenue Trend (6x2) + Placeholder (3x2) + Churn Risk (3x2) */}
                         <BentoGridItem size="6x2" title="Revenue Trend" description="Monthly Revenue over Time" showHeader>
                             <div className="flex flex-col h-full w-full">
                                 <div className="flex justify-end mb-2">
@@ -77,10 +73,11 @@ const Stage0Portfolio: React.FC<Stage0PortfolioProps> = React.memo(({ onBUSelect
                             </div>
                         </BentoGridItem>
 
-                        <BentoGridItem size="3x2" noPadding className="!bg-transparent !border-0 !shadow-none">
-                            <div className="h-full w-full">
-                                <BusinessUnitCards onBUSelect={onBUSelect} />
-                            </div>
+                        {/* MoM Growth Chart */}
+                        <BentoGridItem size="3x2" noPadding>
+                            <Suspense fallback={<ChartLoader />}>
+                                <MoMGrowthChart />
+                            </Suspense>
                         </BentoGridItem>
 
                         <BentoGridItem size="3x2" title="Churn Risk" showHeader>
@@ -119,6 +116,6 @@ const Stage0Portfolio: React.FC<Stage0PortfolioProps> = React.memo(({ onBUSelect
     );
 });
 
-Stage0Portfolio.displayName = 'Stage0Portfolio';
+OverallPortfolio.displayName = 'OverallPortfolio';
 
-export default Stage0Portfolio;
+export default OverallPortfolio;

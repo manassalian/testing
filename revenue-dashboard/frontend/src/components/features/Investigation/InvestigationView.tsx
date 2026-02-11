@@ -1,11 +1,12 @@
 import React, { useMemo, lazy, Suspense } from 'react';
 
-// Lazy load Stage0 and Stage1 since they have heavy charts
-const Stage0 = lazy(() => import('../Stage0_Portfolio/Stage0_Portfolio'));
+// Lazy load all stages
+const OverallPortfolio = lazy(() => import('../OverallPortfolio/OverallPortfolio'));
+const BUCardsView = lazy(() => import('../DrillDown/BUCardsView'));
 const Stage1BU = lazy(() => import('../Stage1_BU/Stage1_BU'));
+const Stage2Product = lazy(() => import('../Stage2_Product/Stage2_Product'));
+const Stage3SubProduct = lazy(() => import('../Stage3_SubProduct/Stage3_SubProduct'));
 
-import Stage2Product from '../Stage2_Product/Stage2_Product';
-import Stage3SubProduct from '../Stage3_SubProduct/Stage3_SubProduct';
 import Stage4Item from '../Stage4_Item/Stage4_Item';
 // Stage 5 is usually an overlay but could be a stage
 
@@ -31,12 +32,23 @@ const Stage0LoadingSkeleton = () => (
 );
 
 interface InvestigationViewProps {
+    activeView: 'portfolio' | 'drilldown';
     scope: any;
     data: any; // Unified data bucket or individual props
     actions: any; // updateScope, etc.
 }
 
-const InvestigationView: React.FC<InvestigationViewProps> = ({ scope, data, actions }) => {
+const InvestigationView: React.FC<InvestigationViewProps> = ({ activeView, scope, data, actions }) => {
+    // Overall Portfolio mode - show aggregate view only
+    if (activeView === 'portfolio') {
+        return (
+            <Suspense fallback={<Stage0LoadingSkeleton />}>
+                <OverallPortfolio />
+            </Suspense>
+        );
+    }
+
+    // Drill Down mode - hierarchical navigation
     // Stage Determination Logic
     const currentStageId = useMemo(() => {
         if (!scope.buId) return 0;
@@ -46,12 +58,12 @@ const InvestigationView: React.FC<InvestigationViewProps> = ({ scope, data, acti
         return 4;
     }, [scope]);
 
-    // This is the "Registry" in action
+    // Drill Down stage registry
     switch (currentStageId) {
         case 0:
             return (
                 <Suspense fallback={<Stage0LoadingSkeleton />}>
-                    <Stage0 onBUSelect={(id: string) => actions.updateScope('buId', id)} />
+                    <BUCardsView onBUSelect={(id: string) => actions.updateScope('buId', id)} />
                 </Suspense>
             );
         case 1:
@@ -69,22 +81,26 @@ const InvestigationView: React.FC<InvestigationViewProps> = ({ scope, data, acti
             );
         case 2:
             return (
-                <Stage2Product
-                    productsInBU={data.productsInBU}
-                    scope={scope}
-                    subItems={data.subItems}
-                    updateScope={actions.updateScope}
-                />
+                <Suspense fallback={<Stage0LoadingSkeleton />}>
+                    <Stage2Product
+                        productsInBU={data.productsInBU}
+                        scope={scope}
+                        subItems={data.subItems}
+                        updateScope={actions.updateScope}
+                    />
+                </Suspense>
             );
         case 3:
             return (
-                <Stage3SubProduct
-                    subItems={data.subItems}
-                    scope={scope}
-                    productItems={data.productItems}
-                    enrichedItemMetrics={data.enrichedItemMetrics}
-                    updateScope={actions.updateScope}
-                />
+                <Suspense fallback={<Stage0LoadingSkeleton />}>
+                    <Stage3SubProduct
+                        subItems={data.subItems}
+                        scope={scope}
+                        productItems={data.productItems}
+                        enrichedItemMetrics={data.enrichedItemMetrics}
+                        updateScope={actions.updateScope}
+                    />
+                </Suspense>
             );
         case 4:
             return (

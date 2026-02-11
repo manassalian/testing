@@ -41,7 +41,7 @@ interface Stage1BUProps {
     adaptiveViewType: 'visual' | 'dense';
 }
 
-const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ updateScope }) => {
+const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ productsInBU, updateScope }) => {
     const kpis = useBUKPIs();
 
     return (
@@ -57,7 +57,7 @@ const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ updateScope }) => {
                         {/* Row 1: Products in BU (12x2) */}
                         <BentoGridItem size="12x2" title="Products in Business Unit" description="Click any product to drill down" showHeader>
                             <Suspense fallback={<ChartLoader />}>
-                                <ProductsBarChart onProductClick={(name) => updateScope('productId', name)} />
+                                <ProductsBarChart products={productsInBU} onProductClick={(name) => updateScope('productId', name)} />
                             </Suspense>
                         </BentoGridItem>
 

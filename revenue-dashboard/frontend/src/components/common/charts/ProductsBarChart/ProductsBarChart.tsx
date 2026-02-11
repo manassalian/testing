@@ -19,11 +19,12 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 };
 
 interface ProductsBarChartProps {
+    products: any[];
     onProductClick?: (productName: string) => void;
 }
 
-const ProductsBarChart: React.FC<ProductsBarChartProps> = ({ onProductClick }) => {
-    const { data } = useProductsInBU();
+const ProductsBarChart: React.FC<ProductsBarChartProps> = ({ products, onProductClick }) => {
+    const { data } = useProductsInBU(products);
 
     return (
         <ResponsiveContainer width="100%" height="100%">
@@ -31,7 +32,7 @@ const ProductsBarChart: React.FC<ProductsBarChartProps> = ({ onProductClick }) =
                 data={data}
                 onClick={(chartData) => {
                     if (chartData?.activeLabel && onProductClick) {
-                        onProductClick(chartData.activeLabel);
+                        onProductClick(String(chartData.activeLabel));
                     }
                 }}
             >
