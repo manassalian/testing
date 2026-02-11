@@ -1,5 +1,5 @@
 import React from 'react';
-import PortfolioBeeswarm from '../PortfolioBeeswarm/PortfolioBeeswarm';
+import PortfolioBeeswarm from '@/components/storage/widgets/PortfolioBeeswarm';
 
 interface DensityCloudProps {
     products: any[];

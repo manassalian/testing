@@ -84,18 +84,8 @@ const RegionDistribution: React.FC = () => {
         <div className="w-full h-full flex gap-3 bg-white rounded-2xl overflow-hidden">
             {/* LEFT: Map Section */}
             <div className="flex-[3] flex flex-col">
-                {/* Header with Controls */}
-                <div className="px-3 pt-2 pb-2 border-b border-slate-200/50 flex items-center justify-between">
-                    <div>
-                        <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider">
-                            European Operations
-                        </h3>
-                        <p className="text-[9px] text-slate-500 font-medium mt-0.5">
-                            {data.totalCustomers.toLocaleString()} customers • {formatRevenue(data.totalRevenue)}
-                        </p>
-                    </div>
-
-                    {/* Zoom Controls */}
+                {/* Zoom Controls */}
+                <div className="px-3 py-1.5 border-b border-slate-200/50 flex items-center justify-end">
                     <div className="flex items-center gap-1 bg-slate-50 rounded-lg p-0.5 border border-slate-200">
                         <button
                             onClick={handleZoomOut}

@@ -1,9 +1,9 @@
 import React, { useMemo, lazy, Suspense } from 'react';
 
-// Lazy load Stage0 since it has heavy charts
+// Lazy load Stage0 and Stage1 since they have heavy charts
 const Stage0 = lazy(() => import('../Stage0_Portfolio/Stage0_Portfolio'));
+const Stage1BU = lazy(() => import('../Stage1_BU/Stage1_BU'));
 
-import Stage1BU from '../Stage1_BU/Stage1_BU';
 import Stage2Product from '../Stage2_Product/Stage2_Product';
 import Stage3SubProduct from '../Stage3_SubProduct/Stage3_SubProduct';
 import Stage4Item from '../Stage4_Item/Stage4_Item';
@@ -56,14 +56,16 @@ const InvestigationView: React.FC<InvestigationViewProps> = ({ scope, data, acti
             );
         case 1:
             return (
-                <Stage1BU
-                    productsInBU={data.productsInBU}
-                    timeWindow={data.timeWindow}
-                    updateScope={actions.updateScope}
-                    searchQuery={data.searchQuery}
-                    setSearchQuery={actions.setSearchQuery}
-                    adaptiveViewType={data.adaptiveViewType}
-                />
+                <Suspense fallback={<Stage0LoadingSkeleton />}>
+                    <Stage1BU
+                        productsInBU={data.productsInBU}
+                        timeWindow={data.timeWindow}
+                        updateScope={actions.updateScope}
+                        searchQuery={data.searchQuery}
+                        setSearchQuery={actions.setSearchQuery}
+                        adaptiveViewType={data.adaptiveViewType}
+                    />
+                </Suspense>
             );
         case 2:
             return (

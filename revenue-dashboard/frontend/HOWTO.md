@@ -351,6 +351,85 @@ Mock hook → Real hook (1 line change per component: none!)
 
 ## 🐛 Troubleshooting
 
+### "White screen / Stage won't load" ⚠️ CRITICAL
+**Symptom:** Clicking to navigate to a stage shows white screen or blank page
+
+**Root Cause:** Invalid BentoGrid sizes or missing default exports
+
+**Common Errors:**
+1. **Invalid BentoGrid size** (most common for Stage1+)
+   ```tsx
+   // ❌ WRONG - "9x3", "9x4", "8x2" don't exist
+   <BentoGridItem size="9x3">...</BentoGridItem>
+   <BentoGridItem size="9x4">...</BentoGridItem>
+
+   // ✅ CORRECT - Use valid sizes only
+   <BentoGridItem size="6x3">...</BentoGridItem>
+   <BentoGridItem size="12x4">...</BentoGridItem>
+   ```
+
+2. **Missing/wrong default export in index.ts**
+   ```ts
+   // ❌ WRONG - Named export when expecting default
+   export { default as ComponentName } from './ComponentName';
+
+   // ✅ CORRECT - Default export
+   export { default } from './ComponentName';
+   ```
+
+**Valid BentoGrid Sizes (REFERENCE):**
+- **1-6, 12 columns** supported (not 7, 8, 9, 10, 11)
+- **1-4 rows** supported
+- Valid examples: `3x2`, `6x3`, `12x4`, `4x4`
+- Invalid examples: `9x3` ❌, `8x2` ❌, `5x1` ❌
+
+3. **Component import fails - module not found**
+   ```
+   Failed to resolve import "@/components/common/charts/MyChart"
+   ```
+   **Cause:** Missing index.ts or wrong import path
+   ```bash
+   # Check if index.ts exists
+   ls src/components/common/charts/MyChart/index.ts
+
+   # Fix: Create index.ts
+   echo 'export { default } from "./MyChart";' > src/components/common/charts/MyChart/index.ts
+
+   # OR: Use full path in import
+   lazy(() => import('@/components/common/charts/MyChart/MyChart'))
+   ```
+
+**How to Fix:**
+```bash
+# 1. Check build errors
+npm run build 2>&1 | grep -i "error.*BentoSize\|export\|resolve import"
+
+# 2. Fix invalid sizes in Stage component
+# Replace 9x3 → 6x3 or 12x3
+# Replace 9x4 → 6x4 or 12x4
+# Replace 5x2 → 4x2 or 6x2
+
+# 3. Check all index.ts files have correct exports
+find src/components -name "index.ts" -exec grep -L "export { default }" {} \;
+
+# 4. Verify component paths exist
+# If using: import('@/components/common/charts/MyChart')
+# Check: src/components/common/charts/MyChart/index.ts exists
+
+# 5. Test dev server
+npm run dev
+```
+
+**Prevent This Error:**
+- ✅ **ALWAYS check BentoSize type** before using new sizes
+- ✅ **Valid columns only:** 1, 2, 3, 4, 6, 12 (NOT 5, 7, 8, 9, 10, 11)
+- ✅ **All index.ts must have:** `export { default } from './ComponentName';`
+- ✅ **Create index.ts immediately** when moving components to common/storage
+- ✅ **Run build before testing** to catch TypeScript errors early
+- ✅ **Use full import paths** if index.ts missing (safer during refactoring)
+
+---
+
 ### "Back button still slow"
 - ✅ Check if Stage component is lazy loaded
 - ✅ Check if heavy charts are lazy loaded
