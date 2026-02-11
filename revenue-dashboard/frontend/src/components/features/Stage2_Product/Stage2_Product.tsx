@@ -1,7 +1,7 @@
 import React from 'react';
 import TopKPIs from './TopKPIs/TopKPIs';
 import ModuleComposition from './ModuleComposition/ModuleComposition';
-import TenureDistribution from '../Global/TenureDistribution/TenureDistribution';
+import TenureDistribution from '@/components/storage/components/TenureDistribution/TenureDistribution';
 import { ModuleCrossSellMatrix, ModuleAdoptionFunnel } from './ModuleInsights';
 
 interface Stage2ProductProps {

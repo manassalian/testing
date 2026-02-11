@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { TrendingUp, Users, Target, DollarSign, ArrowRight, Info } from 'lucide-react';
+import { cn } from '@/utils/classnames';
 
 export interface ModuleAdoption {
     moduleName: string;
@@ -100,7 +101,7 @@ export const ModuleAdoptionFunnel: React.FC<{ subItems: any[] }> = ({ subItems }
                         </div>
                         <div className="w-full h-6 bg-slate-50 rounded-md overflow-hidden relative">
                             <div
-                                className={`h-full ${getBarColor(m.adoptionRate)} transition-all duration-1000 ease-out opacity-80 group-hover:opacity-100`}
+                                className={cn('h-full transition-all duration-1000 ease-out opacity-80 group-hover:opacity-100', getBarColor(m.adoptionRate))}
                                 style={{ width: `${m.adoptionRate}%` }}
                             />
                             {/* Hover Tooltip */}
@@ -200,10 +201,10 @@ export const ModuleCrossSellMatrix: React.FC<{ subItems: any[] }> = ({ subItems 
                                     key={j}
                                     onMouseEnter={() => setHoveredCell({ i, j })}
                                     onMouseLeave={() => setHoveredCell(null)}
-                                    className={`w-16 h-12 border border-white relative cursor-pointer transition-all hover:scale-105 hover:z-10 hover:shadow-lg ${i === j ? 'bg-slate-900' : getColorFromAffinity(cell.score)}`}
+                                    className={cn('w-16 h-12 border border-white relative cursor-pointer transition-all hover:scale-105 hover:z-10 hover:shadow-lg', i === j ? 'bg-slate-900' : getColorFromAffinity(cell.score))}
                                 >
                                     <div className="absolute inset-0 flex items-center justify-center">
-                                        <span className={`text-[10px] font-black ${i === j ? 'text-white' : cell.score < 30 ? 'text-slate-500' : 'text-white/90'}`}>
+                                        <span className={cn('text-[10px] font-black', i === j ? 'text-white' : cell.score < 30 ? 'text-slate-500' : 'text-white/90')}>
                                             {cell.score}
                                         </span>
                                     </div>

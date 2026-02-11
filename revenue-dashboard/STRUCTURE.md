@@ -1,3 +1,8 @@
+> **Document:** Drill-Down-First Diagnostic System | Project Architecture
+> **Created:** 2026-01-10
+> **Last Updated:** 2026-02-10
+> **Status:** Reference
+
 # Drill-Down-First Diagnostic System | Project Architecture
 
 This document outlines the technical architecture, design philosophy, and implementation roadmap for the Revenue Diagnostic Dashboard. The system is engineered for **investigative depth**, moving beyond static metric tracking into a scoped, multi-level analytical deep-dive.

@@ -18,6 +18,7 @@ import {
     PolarRadiusAxis,
     YAxis
 } from 'recharts';
+import { cn } from '@/utils/classnames';
 
 const TopKPIs: React.FC = () => {
     const [expandedCard, setExpandedCard] = useState<number | null>(null);
@@ -167,10 +168,10 @@ const TopKPIs: React.FC = () => {
                     <div
                         key={kpi.id}
                         onClick={() => toggleCard(kpi.id)}
-                        className={`
-                            relative flex-1 bg-white border border-slate-200 rounded-3xl p-6 shadow-sm cursor-pointer transition-all duration-500 ease-[cubic-bezier(0.25,0.1,0.25,1)] overflow-hidden group
-                            ${isExpanded ? 'flex-[3] ring-4 ring-offset-2 ' + baseColor.split(' ')[3] : 'hover:-translate-y-1 hover:shadow-md'}
-                        `}
+                        className={cn(
+                            'relative flex-1 bg-white border border-slate-200 rounded-3xl p-6 shadow-sm cursor-pointer transition-all duration-500 ease-[cubic-bezier(0.25,0.1,0.25,1)] overflow-hidden group',
+                            isExpanded ? 'flex-[3] ring-4 ring-offset-2 ' + baseColor.split(' ')[3] : 'hover:-translate-y-1 hover:shadow-md'
+                        )}
                     >
                         <div className="relative z-10 flex flex-col h-full justify-between">
                             <div className="flex justify-between items-start">
@@ -178,7 +179,7 @@ const TopKPIs: React.FC = () => {
                                     <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">{kpi.label}</span>
                                     <div className="flex items-baseline gap-3">
                                         <h3 className="text-3xl font-black text-slate-800 tracking-tighter">{kpi.value}</h3>
-                                        <div className={`flex items-center gap-1 text-[11px] font-black bg-slate-50 px-2 py-1 rounded-full border border-slate-100 ${kpi.trendColorOverride || (kpi.trendUp ? 'text-emerald-600' : 'text-rose-600')}`}>
+                                        <div className={cn('flex items-center gap-1 text-[11px] font-black bg-slate-50 px-2 py-1 rounded-full border border-slate-100', kpi.trendColorOverride || (kpi.trendUp ? 'text-emerald-600' : 'text-rose-600'))}>
                                             {kpi.trend}
                                         </div>
                                     </div>
@@ -186,7 +187,7 @@ const TopKPIs: React.FC = () => {
                                         <span className="text-[10px] font-bold text-slate-400 mt-1 block">{kpi.subValue}</span>
                                     )}
                                 </div>
-                                <div className={`p-3 rounded-2xl ${baseColor.split(' ').slice(1, 3).join(' ')}`}>
+                                <div className={cn('p-3 rounded-2xl', baseColor.split(' ').slice(1, 3).join(' '))}>
                                     <Icon size={20} className={baseColor.split(' ')[0]} />
                                 </div>
                             </div>

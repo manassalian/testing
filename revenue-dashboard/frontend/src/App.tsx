@@ -25,7 +25,7 @@ import {
 // --- Component Imports ---
 import { InvestigationView } from '@components/features/Investigation';
 import { Stage5Customer } from '@components/features/Stage5_Customer';
-import { Selector } from '@components/features/Shared';
+import Selector from '@/components/common/widgets/Selector/Selector';
 import { enrichItemData } from '@components/features/Stage3_SubProduct/ItemInsights';
 import { HIERARCHY_DATA } from './config/hierarchy';
 
@@ -112,7 +112,11 @@ const App: React.FC = () => {
         setScopeState(newState);
     };
 
+    const canGoBack = scope.itemId || scope.subProductId || scope.productId || scope.buId;
+
     const goBack = () => {
+        if (!canGoBack) return; // Prevent action if nowhere to go back to
+
         if (scope.itemId) updateScope('itemId', null);
         else if (scope.subProductId) updateScope('subProductId', null);
         else if (scope.productId) updateScope('productId', null);
@@ -124,9 +128,9 @@ const App: React.FC = () => {
             <div
                 className="flex origin-top-left transition-all duration-500"
                 style={{
-                    width: '125vw',
-                    height: '125vh',
-                    transform: 'scale(0.8)'
+                    width: '153.85vw',
+                    height: '153.85vh',
+                    transform: 'scale(0.65)'
                 }}
             >
 
@@ -134,17 +138,17 @@ const App: React.FC = () => {
                 <Stage5Customer customer={selectedCustomer} onClose={() => setSelectedCustomer(null)} />
 
                 {/* Sidebar / Control Plane */}
-                <aside className="w-72 h-full bg-indigo-50/20 border-r border-slate-200 flex flex-col shrink-0 z-50 pastel-grid">
-                    <div className="p-6 border-b border-slate-100 flex items-center gap-4 bg-white/40 backdrop-blur-sm">
-                        <div className="w-12 h-12 bg-slate-900 rounded-2xl flex items-center justify-center text-white shadow-xl shadow-slate-200 group">
-                            <Zap size={24} className="group-hover:scale-110 transition-transform fill-indigo-400" />
+                <aside className="w-[15%] h-full bg-indigo-50/20 border-r border-slate-200 flex flex-col shrink-0 z-50 pastel-grid">
+                    <div className="p-5 border-b border-slate-100 flex items-center gap-3 bg-white/40 backdrop-blur-sm">
+                        <div className="w-14 h-14 bg-white rounded-2xl flex items-center justify-center shadow-xl shadow-slate-200 p-2">
+                            <img src="/assets/logo.png" alt="Logo" className="w-full h-full object-contain" />
                         </div>
                         <div className="flex flex-col">
-                            <span className="text-[13px] font-black uppercase tracking-tighter leading-none text-slate-800">Diagnostic Hub</span>
+                            <span className="text-xl font-black uppercase tracking-tighter leading-none text-slate-800">Insights</span>
                         </div>
                     </div>
 
-                    <div className="flex-1 overflow-y-auto px-6 py-6 space-y-8">
+                    <div className="flex-1 overflow-y-auto px-5 py-5 space-y-8">
                         <div className="space-y-6">
                             <Selector label="Business Unit" value={scope.buId} options={HIERARCHY_DATA} onChange={(v: any) => updateScope('buId', v)} />
                             <Selector label="Product" value={scope.productId} options={productsInBU} onChange={(v: any) => updateScope('productId', v)} disabled={!scope.buId} />
@@ -153,14 +157,14 @@ const App: React.FC = () => {
                         </div>
 
                         <div className={`space-y-8 transition-opacity duration-300 ${!scope.buId ? 'opacity-30 grayscale pointer-events-none' : ''}`}>
-                            <div className="space-y-2">
-                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none">Diagnostic Range</label>
+                            <div className="space-y-3">
+                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] leading-none ml-1">Diagnostic Range</label>
                                 <div className="grid grid-cols-4 gap-1 p-1 bg-slate-100/50 rounded-lg border border-slate-200/50">
                                     {['3m', '6m', '1y', 'all'].map(t => (
                                         <button
                                             key={t}
                                             onClick={() => setTimeWindow(t)}
-                                            className={`py-1.5 text-[9px] font-black uppercase rounded-md transition-all ${timeWindow === t ? 'bg-white shadow-sm border border-slate-200 text-indigo-700' : 'text-slate-400 hover:text-slate-600'}`}
+                                            className={`py-2 text-[11px] font-black uppercase rounded-md transition-all ${timeWindow === t ? 'bg-white shadow-sm border border-slate-200 text-indigo-700' : 'text-slate-400 hover:text-slate-600'}`}
                                         >
                                             {t}
                                         </button>
@@ -179,7 +183,12 @@ const App: React.FC = () => {
                             <div className="flex items-center gap-4">
                                 <button
                                     onClick={goBack}
-                                    className="p-2 mr-2 hover:bg-slate-50 rounded-lg transition-colors text-slate-400 hover:text-slate-900 border border-transparent hover:border-slate-200"
+                                    disabled={!canGoBack}
+                                    className={`p-2 mr-2 rounded-lg transition-all border ${canGoBack
+                                            ? 'hover:bg-slate-50 text-slate-400 hover:text-slate-900 border-transparent hover:border-slate-200 cursor-pointer'
+                                            : 'text-slate-200 border-transparent cursor-not-allowed opacity-40'
+                                        }`}
+                                    title="Go back"
                                 >
                                     <ArrowLeft size={18} />
                                 </button>
@@ -223,7 +232,7 @@ const App: React.FC = () => {
                         </header>
                     )}
 
-                    <div className="flex-1 overflow-y-auto custom-scrollbar">
+                    <div className="flex-1 overflow-y-auto custom-scrollbar relative">
                         <InvestigationView
                             scope={scope}
                             data={{

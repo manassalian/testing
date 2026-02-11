@@ -1,5 +1,6 @@
 import React from 'react';
 import { User, ChevronRight } from 'lucide-react';
+import { cn } from '@/utils/classnames';
 
 interface CustomerRegistryProps {
     customers: any[];
@@ -45,7 +46,12 @@ const CustomerRegistry: React.FC<CustomerRegistryProps> = ({ customers, onSelect
                                 <div className="flex items-center justify-center gap-3">
                                     <div className="flex-1 max-w-[80px] h-1.5 bg-slate-100 rounded-full overflow-hidden">
                                         <div
-                                            className={`h-full rounded-full ${c.riskScore > 70 ? 'bg-rose-500' : c.riskScore > 30 ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                                            className={cn(
+                                                'h-full rounded-full',
+                                                c.riskScore > 70 && 'bg-rose-500',
+                                                c.riskScore > 30 && c.riskScore <= 70 && 'bg-amber-500',
+                                                c.riskScore <= 30 && 'bg-emerald-500'
+                                            )}
                                             style={{ width: `${c.riskScore}%` }}
                                         />
                                     </div>
@@ -54,8 +60,8 @@ const CustomerRegistry: React.FC<CustomerRegistryProps> = ({ customers, onSelect
                             </td>
                             <td className="px-8 py-6">
                                 <div className="flex items-center gap-2">
-                                    <div className={`w-2 h-2 rounded-full ${c.status === 'At Risk' ? 'bg-rose-500' : 'bg-emerald-500'}`} />
-                                    <span className={`text-[11px] font-bold uppercase tracking-widest ${c.status === 'At Risk' ? 'text-rose-600' : 'text-emerald-600'}`}>
+                                    <div className={cn('w-2 h-2 rounded-full', c.status === 'At Risk' ? 'bg-rose-500' : 'bg-emerald-500')} />
+                                    <span className={cn('text-[11px] font-bold uppercase tracking-widest', c.status === 'At Risk' ? 'text-rose-600' : 'text-emerald-600')}>
                                         {c.status}
                                     </span>
                                 </div>

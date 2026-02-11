@@ -1,3 +1,8 @@
+> **Document:** Revenue Dashboard - Backend API
+> **Created:** 2026-01-15
+> **Last Updated:** 2026-02-10
+> **Status:** Active
+
 # Revenue Dashboard - Backend API
 
 Express.js API server for the Revenue Dashboard application.

@@ -1,6 +1,5 @@
 // Feature components barrel export
 export * from './Investigation';
-export * from './Shared';
 export * from './Stage0_Portfolio';
 export * from './Stage1_BU';
 export * from './Stage2_Product';

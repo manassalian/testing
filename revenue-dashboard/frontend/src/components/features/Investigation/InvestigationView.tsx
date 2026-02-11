@@ -1,10 +1,34 @@
-import React, { useMemo } from 'react';
-import Stage0 from '../Stage0_Portfolio/Stage0_Portfolio';
+import React, { useMemo, lazy, Suspense } from 'react';
+
+// Lazy load Stage0 since it has heavy charts
+const Stage0 = lazy(() => import('../Stage0_Portfolio/Stage0_Portfolio'));
+
 import Stage1BU from '../Stage1_BU/Stage1_BU';
 import Stage2Product from '../Stage2_Product/Stage2_Product';
 import Stage3SubProduct from '../Stage3_SubProduct/Stage3_SubProduct';
 import Stage4Item from '../Stage4_Item/Stage4_Item';
 // Stage 5 is usually an overlay but could be a stage
+
+// Loading skeleton for Stage0
+const Stage0LoadingSkeleton = () => (
+    <div className="pt-6 px-12 pb-8 animate-pulse">
+        <div className="max-w-[2200px] mx-auto w-full space-y-4">
+            <div className="h-8 bg-slate-200 rounded w-64 mb-4"></div>
+            <div className="grid grid-cols-6 gap-4 mb-6">
+                {[...Array(6)].map((_, i) => (
+                    <div key={i} className="h-32 bg-slate-200 rounded-xl"></div>
+                ))}
+            </div>
+            <div className="grid grid-cols-12 gap-4">
+                <div className="col-span-6 h-64 bg-slate-200 rounded-xl"></div>
+                <div className="col-span-3 h-64 bg-slate-200 rounded-xl"></div>
+                <div className="col-span-3 h-64 bg-slate-200 rounded-xl"></div>
+                <div className="col-span-6 h-96 bg-slate-200 rounded-xl"></div>
+                <div className="col-span-6 h-96 bg-slate-200 rounded-xl"></div>
+            </div>
+        </div>
+    </div>
+);
 
 interface InvestigationViewProps {
     scope: any;
@@ -25,7 +49,11 @@ const InvestigationView: React.FC<InvestigationViewProps> = ({ scope, data, acti
     // This is the "Registry" in action
     switch (currentStageId) {
         case 0:
-            return <Stage0 onBUSelect={(id: string) => actions.updateScope('buId', id)} />;
+            return (
+                <Suspense fallback={<Stage0LoadingSkeleton />}>
+                    <Stage0 onBUSelect={(id: string) => actions.updateScope('buId', id)} />
+                </Suspense>
+            );
         case 1:
             return (
                 <Stage1BU

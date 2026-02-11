@@ -1,5 +1,10 @@
 # Revenue Dashboard v2 - Drill-Down Diagnostic System
 
+> **Document:** Project README
+> **Created:** 2026-01-XX (Initial project setup)
+> **Last Updated:** 2026-02-10
+> **Status:** Active - Main project documentation
+
 A multi-stage investigative dashboard for analyzing revenue, products, and customer risk across business units.
 
 ---

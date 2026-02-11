@@ -1,3 +1,8 @@
+> **Document:** Migration Example - From Hardcoded to Data Layer
+> **Created:** 2026-01-15
+> **Last Updated:** 2026-02-10
+> **Status:** Reference
+
 # Migration Example: From Hardcoded to Data Layer
 
 This shows how to update existing components to use the new data layer.

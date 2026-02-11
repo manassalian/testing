@@ -1,3 +1,8 @@
+> **Document:** Data Layer Architecture
+> **Created:** 2026-01-15
+> **Last Updated:** 2026-02-10
+> **Status:** Reference
+
 # Data Layer Architecture
 
 This document explains how data flows through the application and how to switch between demo data and real APIs.

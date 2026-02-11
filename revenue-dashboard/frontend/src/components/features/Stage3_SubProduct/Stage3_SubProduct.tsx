@@ -2,7 +2,7 @@ import React from 'react';
 import TopKPIs from './TopKPIs/TopKPIs';
 import ItemLevelDistribution from './ItemLevelDistribution/ItemLevelDistribution';
 import { ItemChurnRiskDashboard, ItemPerformanceLeaderboard } from './ItemInsights';
-import TenureDistribution from '../Global/TenureDistribution/TenureDistribution';
+import TenureDistribution from '@/components/storage/components/TenureDistribution/TenureDistribution';
 
 interface Stage3SubProductProps {
     subItems: any[];

@@ -1,5 +1,5 @@
 import React from 'react';
-import { MosaicGrid } from '@components/charts';
+import MosaicGrid from '@/components/storage/components/MosaicGrid/MosaicGrid';
 
 interface ModuleCompositionProps {
     items: any[];
