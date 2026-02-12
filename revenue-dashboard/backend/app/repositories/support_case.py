@@ -1,81 +1,123 @@
 import logging
-from sqlalchemy import select, func
+from sqlalchemy import select, func, and_,case,cast,Numeric
 from sqlalchemy.ext.asyncio import AsyncSession
-from typing import Optional, Dict, Any
-from ..models.bronze_layer import CaseData
+from sqlalchemy.exc import SQLAlchemyError
+from typing import Optional, Dict, Any, List
+from ..models.gold_layer import MVCaseData
 from ..schemas.support_case import CaseMetricResponse
+from .queries import CASE_LEVEL_MAP, CASE_METRIC_MAP
+
 
 logger = logging.getLogger(__name__)
 
-class CaseQueryManager:
+
+class CaseMetricRepository:
 
     @classmethod
-    async def get_case_statistics(
+    async def get_metric_report(
         cls,
         db: AsyncSession,
-        metric_name: str,
-        filters: Optional[Dict[str, Any]] = None
-    ):
+        level: str,
+        metric_name: Optional[str] = None,
+        filters: Optional[Dict[str, Any]] = None,
+    ) -> List[CaseMetricResponse]:
+
         try:
-            logger.info("Fetching case statistics for metric: %s", metric_name)
+            filters = filters or {}
+            LEVEL_MAP=CASE_LEVEL_MAP
+            METRIC_MAP = CASE_METRIC_MAP
 
-            metric_column = getattr(CaseData, metric_name)
+            if level not in LEVEL_MAP:
+                raise ValueError(f"Invalid level: {level}")
 
-            query = select(
-                metric_column.label("metric_value"),
-                func.count(CaseData.CaseNumber).label("case_count")
-            )
+            level_column = LEVEL_MAP[level]
 
-            if filters:
-                logger.info("Applying filters: %s", filters)
+            select_columns = []
+            group_columns = []
 
-                for col_name, value in filters.items():
-                    column_attr = getattr(CaseData, col_name)
+            # ------------------------------
+            # CASE 1: KPI MODE (metric_name is None)
+            # ------------------------------
+            if metric_name is None:
 
-                    # Range filter (e.g. YYYYMM)
-                    if isinstance(value, tuple) and len(value) == 2:
-                        logger.info(
-                            "Applying range filter on %s: %s to %s",
-                            col_name, value[0], value[1]
-                        )
-                        query = query.where(column_attr.between(value[0], value[1]))
+                total_cases = func.count(MVCaseData.CaseNumber)
 
-                    # IN clause
-                    elif isinstance(value, list):
-                        logger.info(
-                            "Applying IN filter on %s: %s",
-                            col_name, value
-                        )
-                        query = query.where(column_attr.in_(value))
-
-                    # Equality
-                    else:
-                        logger.info(
-                            "Applying equality filter on %s: %s",
-                            col_name, value
-                        )
-                        query = query.where(column_attr == value)
-
-            query = query.group_by(metric_column)
-
-            logger.info("Executing case statistics query")
-            result = await db.execute(query)
-            rows = result.all()
-
-            logger.info("Query returned %d rows", len(rows))
-
-            return [
-                CaseMetricResponse(
-                    metric_type=metric_name,
-                    metric_value=str(r.metric_value),
-                    case_count=int(r.case_count or 0)
+                resolved_cases = func.count(
+                    case((MVCaseData.Status == "Resolved", 1))
                 )
-                for r in rows
-            ]
+
+                resolution_rate = func.round(
+                    cast(
+                        (resolved_cases * 100.0) / total_cases,
+                        Numeric
+                    ),
+                    2
+                )
+
+                # Add grouping column if not overall
+                if level_column is not None:
+                    select_columns.append(level_column.label(level))
+                    group_columns.append(level_column)
+
+                select_columns.extend([
+                    total_cases.label("total_support_tickets"),
+                    resolved_cases.label("resolved_tickets"),
+                    resolution_rate.label("resolution_rate_percent"),
+                ])
+
+            # ------------------------------
+            # CASE 2: DIMENSION MODE
+            # ------------------------------
+            else:
+                if metric_name not in METRIC_MAP:
+                    raise ValueError(f"Invalid metric_name: {metric_name}")
+
+                metric_column = METRIC_MAP[metric_name]
+
+                select_columns.append(metric_column.label(metric_name))
+                group_columns.append(metric_column)
+
+                if level_column is not None:
+                    select_columns.append(level_column.label(level))
+                    group_columns.append(level_column)
+
+                select_columns.append(
+                    func.count(MVCaseData.CaseNumber).label("total_support_tickets")
+                )
+
+            query = select(*select_columns)
+
+            # Apply filters
+            conditions = []
+            for col_name, value in filters.items():
+                column_attr = getattr(MVCaseData, col_name, None)
+                if not column_attr:
+                    continue
+
+                if isinstance(value, list) and len(value) == 2 and col_name in ["Opened_YYYYMM", "Resolved_YYYYMM"]:
+                    conditions.append(column_attr.between(value[0], value[1]))
+                elif isinstance(value, list):
+                    conditions.append(column_attr.in_(value))
+                else:
+                    conditions.append(column_attr == value)
+
+            if conditions:
+                query = query.where(and_(*conditions))
+
+            if group_columns:
+                query = query.group_by(*group_columns)
+
+            print("Query Used:",query)
+
+            result = await db.execute(query)
+            rows = result.mappings().all()
+
+            return [CaseMetricResponse(**row) for row in rows]
+
+        except SQLAlchemyError as db_error:
+            logger.exception("Database error while fetching case metrics")
+            raise RuntimeError("Database error occurred while fetching case metrics") from db_error
 
         except Exception as e:
-            logger.exception(
-                "Error while fetching case statistics for metric: %s",
-                metric_name
-            )
-            raise e
+            logger.exception("Unexpected error in CaseMetricRepository")
+            raise RuntimeError("Unexpected error while fetching case metrics") from e
