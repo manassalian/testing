@@ -1,30 +1,38 @@
 import logging
-from typing import Optional, Dict, Any, List
 from sqlalchemy.ext.asyncio import AsyncSession
-from  ..repositories.support_case import CaseQueryManager
-from ..schemas.support_case import MetricData,CaseMetricGroupedResponse
+from typing import Optional, Dict, Any, List
+from ..repositories.support_case import CaseMetricRepository
+from ..schemas.support_case import CaseMetricResponse
+
 
 logger = logging.getLogger(__name__)
 
 
-class CaseService:
-    """
-    Service layer for CaseData using staticmethods.
-    """
-    @staticmethod
-    async def get_case_statistics(
-        db: AsyncSession,
-        metric_name:str,
-        filters: Optional[Dict[str, Any]] = None
-    ) -> CaseMetricGroupedResponse:
-        try:
-            logger.info("Fetching case statistics for metric: %s", metric_name)
-            rows= await CaseQueryManager.get_case_statistics(db=db,metric_name=metric_name, filters=filters)
-            data = [
-                MetricData(metric_value=r.metric_value, case_count=r.case_count)
-                for r in rows
-            ]
+class CaseMetricService:
 
-            return CaseMetricGroupedResponse( metric_type=metric_name,data=data)
+    @staticmethod
+    async def get_metric_report(
+        db: AsyncSession,
+        level: str,
+        metric_name: Optional[str],
+        filters: Optional[Dict[str, Any]] = None,
+    ) -> List[CaseMetricResponse]:
+
+        try:
+            return await CaseMetricRepository.get_metric_report(
+                db=db,
+                level=level,
+                metric_name=metric_name,
+                filters=filters,
+            )
+
+        except ValueError as ve:
+            logger.warning(f"Invalid request parameters: {ve}")
+            raise
+
+        except RuntimeError:
+            raise
+
         except Exception as e:
-            raise e
+            logger.exception("Unexpected error in CaseMetricService")
+            raise RuntimeError("Service layer error while fetching case metrics") from e
