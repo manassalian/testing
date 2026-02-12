@@ -5,7 +5,14 @@ import { KPICardProps } from '@/components/common/widgets/KPICard';
 import { useRevenueTrend } from './useRevenueTrend';
 import { useTicketTrends } from './useTicketTrends';
 import { useChurnTimeline } from './useChurnTimeline';
+import { useOverallSupportMetrics } from './useOverallSupportMetrics';
+import { useBUSupportMetrics } from './useBUSupportMetrics';
+import { useMainProductSupportMetrics } from './useMainProductSupportMetrics';
+import { useSubProductSupportMetrics } from './useSubProductSupportMetrics';
+import { useProductItemSupportMetrics } from './useProductItemSupportMetrics';
+import { useOverallRevenueMetrics } from './useOverallRevenueMetrics';
 import { getBUNameFromId, getProductNameFromId } from '@/config/hierarchy';
+import { formatRevenue } from '@/utils/formatters';
 
 interface KPIParams {
     buId?: string | null;
@@ -46,18 +53,42 @@ export function useDiagnosticKPIs(params: KPIParams): KPICardProps[] {
     const { data: ticketData, trend: ticketTrend, resolutionRate, resolutionTrend, resolutionData } = useTicketTrends(hookParams);
     const { data: churnData, avgChurnRate, churnTrend } = useChurnTimeline(hookParams);
 
+    // Fetch real overall revenue metrics from API
+    const { totalRevenue, totalCustomers, isLoading: revenueLoading } = useOverallRevenueMetrics();
+
+    // Fetch real support case metrics from backend based on level
+    const overallMetrics = useOverallSupportMetrics();
+    const buMetrics = useBUSupportMetrics(buName);
+    const productMetrics = useMainProductSupportMetrics(productName);
+    const subProductMetrics = useSubProductSupportMetrics(subProductId);
+    const itemMetrics = useProductItemSupportMetrics(itemProductName);
+
+    // Select the appropriate metrics based on level
+    const realSupportMetrics = level === 'portfolio' ? overallMetrics
+        : level === 'bu' ? buMetrics
+        : level === 'product' ? productMetrics
+        : level === 'sub-product' ? subProductMetrics
+        : level === 'item' ? itemMetrics
+        : overallMetrics; // fallback
+
     const prefix = level.charAt(0).toUpperCase() + level.slice(1);
 
     // Log data for debugging
     console.log(`[useDiagnosticKPIs] Level: ${level}, Revenue data points: ${revenueData.length}, Latest revenue:`, revenueData[revenueData.length - 1]);
     console.log(`[useDiagnosticKPIs] Ticket data points: ${ticketData.length}, Churn data points: ${churnData.length}`);
+    console.log(`[useDiagnosticKPIs] Real Support Metrics:`, realSupportMetrics);
 
     return useMemo(() => {
         const kpis: KPICardProps[] = [
             {
                 id: `${level}-revenue`,
                 label: level === 'portfolio' ? 'Total Revenue' : `${prefix} Revenue`,
-                value: revenueData.length > 0 ? `$${(revenueData[revenueData.length - 1].revenue / 1000).toFixed(1)}M` : '$0M',
+                // Use real API data for portfolio level, fallback to mock for other levels
+                value: level === 'portfolio' && !revenueLoading
+                    ? formatRevenue(totalRevenue)
+                    : revenueData.length > 0
+                    ? formatRevenue(revenueData[revenueData.length - 1].revenue * 1000) // Mock data is in thousands
+                    : '$0',
                 trend: `${revenueGrowth > 0 ? '+' : ''}${revenueGrowth}%`,
                 trendUp: revenueGrowth >= 0,
                 icon: DollarSign,
@@ -96,7 +127,7 @@ export function useDiagnosticKPIs(params: KPIParams): KPICardProps[] {
             {
                 id: `${level}-avg-revenue`,
                 label: level === 'portfolio' ? 'Average Revenue' : `${prefix} Avg Revenue`,
-                value: avgRevenue > 0 ? `$${(avgRevenue / 1000).toFixed(1)}M` : '$0M',
+                value: avgRevenue > 0 ? formatRevenue(avgRevenue * 1000) : '$0', // Mock data is in thousands
                 trend: `per period`,
                 trendUp: true,
                 icon: DollarSign,
@@ -163,7 +194,10 @@ export function useDiagnosticKPIs(params: KPIParams): KPICardProps[] {
             {
                 id: `${level}-tickets`,
                 label: level === 'portfolio' ? 'Support Volume' : `${prefix} Tickets`,
-                value: ticketData.length > 0 ? `${ticketData[ticketData.length - 1].tickets}` : '0',
+                // Use real backend data for all levels
+                value: !realSupportMetrics.isLoading
+                    ? `${realSupportMetrics.totalTickets.toLocaleString()}`
+                    : (ticketData.length > 0 ? `${ticketData[ticketData.length - 1].tickets}` : '0'),
                 trend: `${ticketTrend > 0 ? '+' : ''}${ticketTrend}%`,
                 trendUp: ticketTrend <= 0,
                 icon: Ticket,
@@ -194,7 +228,10 @@ export function useDiagnosticKPIs(params: KPIParams): KPICardProps[] {
             {
                 id: `${level}-resolution`,
                 label: 'Resolution Rate',
-                value: `${resolutionRate}%`,
+                // Use real backend data for all levels
+                value: !realSupportMetrics.isLoading
+                    ? `${realSupportMetrics.resolutionRate.toFixed(1)}%`
+                    : `${resolutionRate}%`,
                 trend: `${resolutionTrend > 0 ? '+' : ''}${resolutionTrend}%`,
                 trendUp: resolutionTrend >= 0,
                 icon: CheckCircle,
@@ -233,5 +270,5 @@ export function useDiagnosticKPIs(params: KPIParams): KPICardProps[] {
 
         console.log('[useDiagnosticKPIs] Generated KPIs:', kpis.map(k => ({ id: k.id, value: k.value, hasChart: !!k.chart })));
         return kpis;
-    }, [revenueData, revenueGrowth, avgRevenue, ticketData, ticketTrend, resolutionRate, resolutionTrend, resolutionData, churnData, avgChurnRate, churnTrend, level, prefix]);
+    }, [revenueData, revenueGrowth, avgRevenue, ticketData, ticketTrend, resolutionRate, resolutionTrend, resolutionData, churnData, avgChurnRate, churnTrend, level, prefix, realSupportMetrics, totalRevenue, revenueLoading]);
 }

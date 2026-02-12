@@ -6,13 +6,18 @@
  */
 
 const USE_MOCK_DATA = import.meta.env.VITE_USE_MOCK_DATA !== 'false';
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
 
 export const apiConfig = {
   useMockData: USE_MOCK_DATA,
   baseUrl: API_BASE_URL,
   timeout: 10000,
 };
+
+// Debug logging
+console.log('[API Config] USE_MOCK_DATA:', USE_MOCK_DATA);
+console.log('[API Config] API_BASE_URL:', API_BASE_URL);
+console.log('[API Config] VITE_USE_MOCK_DATA env:', import.meta.env.VITE_USE_MOCK_DATA);
 
 /**
  * Simulate network delay for demo data
@@ -37,23 +42,36 @@ export class ApiError extends Error {
 }
 
 /**
- * Fetch wrapper with error handling
- * (For when we switch to real APIs)
+ * Fetch wrapper with error handling and authentication
  */
 export async function apiFetch<T>(
   endpoint: string,
   options?: RequestInit
 ): Promise<T> {
   try {
-    const response = await fetch(`${apiConfig.baseUrl}${endpoint}`, {
+    // Get bearer token from localStorage
+    const token = localStorage.getItem('accessToken');
+
+    const url = `${apiConfig.baseUrl}${endpoint}`;
+    console.log('[apiFetch] Making request to:', url);
+    console.log('[apiFetch] Method:', options?.method || 'GET');
+    console.log('[apiFetch] Request body:', options?.body);
+    console.log('[apiFetch] Has token:', !!token);
+
+    const response = await fetch(url, {
       ...options,
       headers: {
         'Content-Type': 'application/json',
+        ...(token && { 'Authorization': `Bearer ${token}` }),
         ...options?.headers,
       },
     });
 
+    console.log('[apiFetch] Response status:', response.status);
+
     if (!response.ok) {
+      const errorText = await response.text();
+      console.error('[apiFetch] Error response:', errorText);
       throw new ApiError(
         `API request failed: ${response.statusText}`,
         response.status,
@@ -61,8 +79,11 @@ export async function apiFetch<T>(
       );
     }
 
-    return await response.json();
+    const data = await response.json();
+    console.log('[apiFetch] Response data:', data);
+    return data;
   } catch (error) {
+    console.error('[apiFetch] Error:', error);
     if (error instanceof ApiError) throw error;
     throw new ApiError(`Network error: ${error}`, undefined, endpoint);
   }

@@ -1,106 +1,188 @@
-import React from 'react';
-import { ChevronRight, TrendingUp, TrendingDown, AlertCircle } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { ChevronRight, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { cn } from '@/utils/classnames';
+import { formatRevenue } from '@/utils/formatters';
+import { useProductRevenueInBU } from '@/hooks/useProductRevenueInBU';
 
 /**
  * ProductsList - Interactive list of products with drill-down capability
  * Shows key metrics for each product with click-through navigation
  * PRD Section 5.2 - BU Dashboard Chart #1
+ *
+ * Uses real API data from:
+ * POST /subscription_revenue/metrics?level=product
+ * Body: { "bu_id": ["BU_300210"] }
  */
 
 interface Product {
     id: string;
     name: string;
-    revenue: string;
+    revenue: number;
+    revenueDisplay: string;
     customers: number;
-    churnRate: number;
-    churnTrend: 'up' | 'down' | 'stable';
-    riskLevel: 'low' | 'medium' | 'high';
+    churnRisk: string | null; // Placeholder for future churn data
 }
 
+type SortField = 'name' | 'revenue' | 'customers' | 'churnRisk';
+type SortDirection = 'asc' | 'desc';
+
 interface ProductsListProps {
+    buId?: string | null;
     onProductClick?: (productId: string) => void;
 }
 
-const ProductsList: React.FC<ProductsListProps> = ({ onProductClick }) => {
-    // TODO: Replace with actual API call
-    const products: Product[] = [
-        {
-            id: 'prod-1',
-            name: 'Cloud Infrastructure Suite',
-            revenue: '$2.4M',
-            customers: 342,
-            churnRate: 3.8,
-            churnTrend: 'down',
-            riskLevel: 'low',
-        },
-        {
-            id: 'prod-2',
-            name: 'Data Analytics Platform',
-            revenue: '$1.9M',
-            customers: 267,
-            churnRate: 5.2,
-            churnTrend: 'stable',
-            riskLevel: 'low',
-        },
-        {
-            id: 'prod-3',
-            name: 'Security & Compliance Tools',
-            revenue: '$1.6M',
-            customers: 189,
-            churnRate: 7.5,
-            churnTrend: 'up',
-            riskLevel: 'medium',
-        },
-        {
-            id: 'prod-4',
-            name: 'API Management Gateway',
-            revenue: '$1.2M',
-            customers: 156,
-            churnRate: 4.1,
-            churnTrend: 'down',
-            riskLevel: 'low',
-        },
-        {
-            id: 'prod-5',
-            name: 'DevOps Automation Suite',
-            revenue: '$1.1M',
-            customers: 134,
-            churnRate: 11.2,
-            churnTrend: 'up',
-            riskLevel: 'high',
-        },
-    ];
+const ProductsList: React.FC<ProductsListProps> = ({ buId, onProductClick }) => {
+    console.log('[ProductsList] Rendered with buId:', buId);
 
-    const getRiskBadgeClasses = (risk: string) => {
-        switch (risk) {
-            case 'high':
-                return 'bg-rose-100 text-rose-700 border-rose-300';
-            case 'medium':
-                return 'bg-amber-100 text-amber-700 border-amber-300';
-            case 'low':
-                return 'bg-emerald-100 text-emerald-700 border-emerald-300';
-            default:
-                return 'bg-slate-100 text-slate-700 border-slate-300';
+    // Fetch products for this BU from API
+    const { products: apiProducts, isLoading } = useProductRevenueInBU(buId);
+
+    // Sorting state
+    const [sortField, setSortField] = useState<SortField>('revenue');
+    const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
+
+    // Transform API data to component format
+    const products: Product[] = useMemo(() => {
+        if (!apiProducts || apiProducts.length === 0) return [];
+
+        return apiProducts.map((product) => ({
+            id: product.productName, // Use product name as ID for drill-down
+            name: product.productName,
+            revenue: product.revenue,
+            revenueDisplay: formatRevenue(product.revenue),
+            customers: product.customers,
+            churnRisk: null, // Placeholder - will be populated when churn API is ready
+        }));
+    }, [apiProducts]);
+
+    // Sort products
+    const sortedProducts = useMemo(() => {
+        const sorted = [...products];
+
+        sorted.sort((a, b) => {
+            let aValue: any = a[sortField];
+            let bValue: any = b[sortField];
+
+            // Handle null values for churnRisk
+            if (sortField === 'churnRisk') {
+                if (aValue === null && bValue === null) return 0;
+                if (aValue === null) return 1;
+                if (bValue === null) return -1;
+            }
+
+            // Handle string comparison (name)
+            if (typeof aValue === 'string' && typeof bValue === 'string') {
+                return sortDirection === 'asc'
+                    ? aValue.localeCompare(bValue)
+                    : bValue.localeCompare(aValue);
+            }
+
+            // Handle numeric comparison (revenue, customers)
+            if (sortDirection === 'asc') {
+                return aValue - bValue;
+            } else {
+                return bValue - aValue;
+            }
+        });
+
+        return sorted;
+    }, [products, sortField, sortDirection]);
+
+    // Handle column header click for sorting
+    const handleSort = (field: SortField) => {
+        if (sortField === field) {
+            // Toggle direction if same field
+            setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+        } else {
+            // Set new field with default direction
+            setSortField(field);
+            setSortDirection(field === 'revenue' || field === 'customers' ? 'desc' : 'asc');
         }
     };
 
+    // Render sort icon
+    const renderSortIcon = (field: SortField) => {
+        if (sortField !== field) {
+            return <ArrowUpDown size={12} className="text-slate-400" />;
+        }
+        return sortDirection === 'asc' ? (
+            <ArrowUp size={12} className="text-blue-600" />
+        ) : (
+            <ArrowDown size={12} className="text-blue-600" />
+        );
+    };
+
+    // Show loading state
+    if (isLoading) {
+        return (
+            <div className="h-full flex items-center justify-center">
+                <div className="flex flex-col items-center gap-3">
+                    <div className="flex gap-2">
+                        <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
+                        <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
+                        <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+                    </div>
+                    <p className="text-sm font-semibold text-slate-500">Loading products...</p>
+                </div>
+            </div>
+        );
+    }
+
+    // Show empty state
+    if (sortedProducts.length === 0) {
+        return (
+            <div className="h-full flex items-center justify-center">
+                <p className="text-sm font-semibold text-slate-400">No products available</p>
+            </div>
+        );
+    }
+
     return (
         <div className="h-full flex flex-col">
-            {/* Header */}
+            {/* Header with Sortable Columns */}
             <div className="px-4 py-3 border-b-2 border-slate-200 bg-slate-50">
                 <div className="grid grid-cols-12 gap-2 text-xs font-bold text-slate-600 uppercase tracking-wider">
-                    <div className="col-span-4">Product</div>
-                    <div className="col-span-2 text-right">Revenue</div>
-                    <div className="col-span-2 text-center">Customers</div>
-                    <div className="col-span-2 text-center">Churn</div>
-                    <div className="col-span-2 text-center">Risk</div>
+                    {/* Product Name - Sortable */}
+                    <button
+                        onClick={() => handleSort('name')}
+                        className="col-span-4 flex items-center gap-1.5 hover:text-blue-600 transition-colors"
+                    >
+                        <span>Product</span>
+                        {renderSortIcon('name')}
+                    </button>
+
+                    {/* Revenue - Sortable */}
+                    <button
+                        onClick={() => handleSort('revenue')}
+                        className="col-span-2 flex items-center justify-end gap-1.5 hover:text-blue-600 transition-colors"
+                    >
+                        <span>Revenue</span>
+                        {renderSortIcon('revenue')}
+                    </button>
+
+                    {/* Customers - Sortable */}
+                    <button
+                        onClick={() => handleSort('customers')}
+                        className="col-span-2 flex items-center justify-center gap-1.5 hover:text-blue-600 transition-colors"
+                    >
+                        <span>Customers</span>
+                        {renderSortIcon('customers')}
+                    </button>
+
+                    {/* Churn Risk - Sortable (but no data yet) */}
+                    <button
+                        onClick={() => handleSort('churnRisk')}
+                        className="col-span-4 flex items-center justify-center gap-1.5 hover:text-blue-600 transition-colors"
+                    >
+                        <span>Churn Risk</span>
+                        {renderSortIcon('churnRisk')}
+                    </button>
                 </div>
             </div>
 
-            {/* List */}
+            {/* List - Scrollable */}
             <div className="flex-1 overflow-y-auto">
-                {products.map((product) => (
+                {sortedProducts.map((product) => (
                     <button
                         key={product.id}
                         onClick={() => onProductClick?.(product.id)}
@@ -120,34 +202,20 @@ const ProductsList: React.FC<ProductsListProps> = ({ onProductClick }) => {
 
                             {/* Revenue */}
                             <div className="col-span-2 text-right">
-                                <span className="text-sm font-bold text-slate-800">{product.revenue}</span>
+                                <span className="text-sm font-bold text-slate-800">{product.revenueDisplay}</span>
                             </div>
 
                             {/* Customers */}
                             <div className="col-span-2 text-center">
-                                <span className="text-sm font-semibold text-slate-600">{product.customers}</span>
+                                <span className="text-sm font-semibold text-slate-600">
+                                    {product.customers.toLocaleString()}
+                                </span>
                             </div>
 
-                            {/* Churn */}
-                            <div className="col-span-2 flex items-center justify-center gap-1">
-                                <span className="text-sm font-bold text-slate-800">{product.churnRate}%</span>
-                                {product.churnTrend === 'up' && (
-                                    <TrendingUp size={14} className="text-rose-500" />
-                                )}
-                                {product.churnTrend === 'down' && (
-                                    <TrendingDown size={14} className="text-emerald-500" />
-                                )}
-                            </div>
-
-                            {/* Risk */}
-                            <div className="col-span-2 flex justify-center">
-                                <span
-                                    className={cn(
-                                        'px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase border',
-                                        getRiskBadgeClasses(product.riskLevel)
-                                    )}
-                                >
-                                    {product.riskLevel}
+                            {/* Churn Risk - Placeholder */}
+                            <div className="col-span-4 text-center">
+                                <span className="text-xs font-medium text-slate-400 italic">
+                                    Pending Integration
                                 </span>
                             </div>
                         </div>
@@ -155,11 +223,14 @@ const ProductsList: React.FC<ProductsListProps> = ({ onProductClick }) => {
                 ))}
             </div>
 
-            {/* Data Pending Badge */}
-            <div className="px-4 py-2 border-t border-slate-200 bg-amber-50/50">
-                <div className="flex items-center gap-2 text-xs text-amber-700">
-                    <AlertCircle size={14} />
-                    <span className="font-semibold">Data Pending Integration</span>
+            {/* Footer with Live Data Badge */}
+            <div className="px-4 py-2 border-t border-slate-200 bg-slate-50/50 flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-600">
+                    {sortedProducts.length} {sortedProducts.length === 1 ? 'Product' : 'Products'}
+                </span>
+                <div className="flex items-center gap-1 text-xs text-emerald-600">
+                    <div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
+                    <span className="font-semibold">Live Data</span>
                 </div>
             </div>
         </div>

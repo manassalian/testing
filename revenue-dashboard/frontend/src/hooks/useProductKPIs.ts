@@ -1,61 +1,79 @@
 import { useMemo } from 'react';
-import { DollarSign, TrendingUp, CheckCircle, AlertTriangle, Ticket } from 'lucide-react';
+import { DollarSign, TrendingUp, CheckCircle, Ticket, Package } from 'lucide-react';
 import { KPICardProps } from '@/components/common/widgets/KPICard';
+import { useProductRevenueMetrics } from './useProductRevenueMetrics';
+import { useProductSupportMetrics } from './useProductSupportMetrics';
+import { formatRevenue } from '@/utils/formatters';
 
 /**
  * useProductKPIs - Product-level KPI data hook
- * Returns KPI data for a specific product
+ * Returns KPI data for a specific product using real API data
+ *
+ * Fetches from:
+ * - POST /subscription_revenue/metrics?level=product
+ * - POST /support_case/metric-report?level=product
+ *
+ * PRD Section 5.3: Product Dashboard Scorecards
  */
-export const useProductKPIs = (productId?: string): KPICardProps[] => {
-    return useMemo(() => {
-        // TODO: Replace with actual API call when ready
-        // For now, returning mock data
+export const useProductKPIs = (productName?: string): KPICardProps[] => {
+    // Fetch Product-specific revenue metrics (filtered by product_name)
+    const { totalRevenue, totalCustomers, totalSubProducts, averageRevenue, isLoading: revenueLoading } = useProductRevenueMetrics(productName);
+
+    // Fetch Product-specific support metrics
+    const supportMetrics = useProductSupportMetrics(productName);
+
+    // Memoize the KPIs array
+    const kpis = useMemo(() => {
+        console.log('[useProductKPIs] Generating KPIs for Product:', productName, 'Revenue:', totalRevenue);
+
         return [
             {
-                id: 'total-revenue',
+                id: 'product-total-revenue',
                 label: 'Total Revenue',
-                value: '$2.4M',
-                trend: '+18.2% vs last month',
+                value: revenueLoading ? 'Loading...' : formatRevenue(totalRevenue),
+                trend: '+0% growth', // TODO: Calculate from historical data
                 trendUp: true,
                 icon: DollarSign,
-                color: 'emerald',
+                color: 'emerald' as const,
             },
             {
-                id: 'avg-revenue',
+                id: 'product-avg-revenue',
                 label: 'Average Revenue',
-                value: '$48.3K',
-                trend: '+12.5% vs last month',
+                value: revenueLoading ? 'Loading...' : formatRevenue(averageRevenue, 2),
+                trend: 'per customer',
                 trendUp: true,
                 icon: TrendingUp,
-                color: 'indigo',
+                color: 'indigo' as const,
             },
             {
-                id: 'ticket-resolution',
+                id: 'product-ticket-resolution',
                 label: 'Ticket Resolution %',
-                value: '87.2%',
-                trend: '+3.8% vs last month',
-                trendUp: true,
+                value: supportMetrics.isLoading ? 'Loading...' : `${supportMetrics.resolutionRate.toFixed(1)}%`,
+                trend: 'ticket resolution',
+                trendUp: supportMetrics.resolutionRate > 50,
                 icon: CheckCircle,
-                color: 'blue',
+                color: 'blue' as const,
             },
             {
-                id: 'churn-rate',
-                label: 'Churn Rate',
-                value: '6.8%',
-                trend: '-1.2% vs last month',
-                trendUp: false,
-                icon: AlertTriangle,
-                color: 'rose',
+                id: 'product-total-subproducts',
+                label: 'Total Sub-Products',
+                value: revenueLoading ? 'Loading...' : totalSubProducts.toString(),
+                trend: 'sub-product offerings',
+                trendUp: true,
+                icon: Package,
+                color: 'violet' as const,
             },
             {
-                id: 'support-tickets',
+                id: 'product-support-tickets',
                 label: 'Total Support Tickets',
-                value: '284',
-                trend: '+42 vs last month',
+                value: supportMetrics.isLoading ? 'Loading...' : supportMetrics.totalTickets.toLocaleString(),
+                trend: `${supportMetrics.resolvedTickets} resolved`,
                 trendUp: true,
                 icon: Ticket,
-                color: 'violet',
+                color: 'amber' as const,
             },
         ];
-    }, [productId]);
+    }, [productName, totalRevenue, totalCustomers, totalSubProducts, averageRevenue, revenueLoading, supportMetrics]);
+
+    return kpis;
 };

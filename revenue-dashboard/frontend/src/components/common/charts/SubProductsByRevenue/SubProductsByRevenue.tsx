@@ -1,10 +1,16 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
-import { AlertCircle, DollarSign } from 'lucide-react';
+import { DollarSign } from 'lucide-react';
+import { formatRevenue } from '@/utils/formatters';
+import { useSubProductRevenueInProduct } from '@/hooks/useSubProductRevenueInProduct';
 
 /**
- * SubProductsByRevenue - Bar chart showing subproducts ranked by revenue
- * Displays revenue with gradient color coding
+ * SubProductsByRevenue - Bar chart showing sub-products ranked by revenue
+ * PRD Section 5.3 - Product Dashboard Chart #2
+ *
+ * Uses real API data from:
+ * POST /subscription_revenue/metrics?level=sub_product
+ * Body: { "product_name": ["EG Care"] }
  */
 
 interface SubProductRevenueData {
@@ -14,28 +20,86 @@ interface SubProductRevenueData {
 }
 
 interface SubProductsByRevenueProps {
+    productName?: string | null;  // Product Name to filter sub-products
     height?: number | string;
     onSubProductClick?: (id: string) => void;
 }
 
-const SubProductsByRevenue: React.FC<SubProductsByRevenueProps> = ({ height = '100%', onSubProductClick }) => {
-    // TODO: Replace with actual API call
-    const data: SubProductRevenueData[] = [
-        { name: 'Enterprise Suite Pro', revenue: 842, displayRevenue: '$842K' },
-        { name: 'Business Analytics Plus', revenue: 624, displayRevenue: '$624K' },
-        { name: 'Standard Edition', revenue: 518, displayRevenue: '$518K' },
-        { name: 'Starter Pack', revenue: 416, displayRevenue: '$416K' },
-    ];
+const SubProductsByRevenue: React.FC<SubProductsByRevenueProps> = ({ productName, height = '100%', onSubProductClick }) => {
+    console.log('[SubProductsByRevenue] Rendered with productName:', productName);
 
-    // Generate gradient colors from highest to lowest revenue
+    // Fetch sub-products for this Product from API
+    const { subProducts, isLoading } = useSubProductRevenueInProduct(productName);
+
+    console.log('[SubProductsByRevenue] Sub-Products from hook:', {
+        count: subProducts?.length,
+        isLoading,
+        firstSubProduct: subProducts?.[0]?.subProductName,
+        firstRevenue: subProducts?.[0]?.revenue
+    });
+
+    // Transform API data to chart format
+    const data: SubProductRevenueData[] = useMemo(() => {
+        if (!subProducts || subProducts.length === 0) {
+            console.log('[SubProductsByRevenue] No sub-products to display');
+            return [];
+        }
+
+        // Take top 10 sub-products by revenue
+        const chartData = subProducts.slice(0, 10).map(subProduct => ({
+            name: subProduct.subProductName,
+            revenue: subProduct.revenue / 1000, // Convert to thousands for chart Y-axis
+            displayRevenue: formatRevenue(subProduct.revenue), // Format with K/M suffix
+        }));
+
+        console.log('[SubProductsByRevenue] Chart data:', {
+            count: chartData.length,
+            data: chartData
+        });
+
+        return chartData;
+    }, [subProducts]);
+
+    // Show loading state
+    if (isLoading) {
+        return (
+            <div className="h-full flex items-center justify-center">
+                <div className="flex flex-col items-center gap-3">
+                    <div className="flex gap-2">
+                        <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
+                        <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
+                        <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+                    </div>
+                    <p className="text-sm font-semibold text-slate-500">Loading sub-products...</p>
+                </div>
+            </div>
+        );
+    }
+
+    // Show empty state if no data
+    if (data.length === 0) {
+        return (
+            <div className="h-full flex items-center justify-center">
+                <p className="text-sm font-semibold text-slate-400">No sub-product data available</p>
+            </div>
+        );
+    }
+
+    // Generate gradient colors from highest to lowest revenue - Enhanced contrast
     const getRevenueColor = (index: number) => {
         const colors = [
-            '#1e40af', // Blue-800 - Highest
+            '#1e3a8a', // Blue-900 - Highest (darker for better contrast)
+            '#1e40af', // Blue-800
+            '#2563eb', // Blue-600
             '#3b82f6', // Blue-500
             '#60a5fa', // Blue-400
-            '#93c5fd', // Blue-300 - Lowest
+            '#7dd3fc', // Sky-300
+            '#93c5fd', // Blue-300
+            '#bfdbfe', // Blue-200
+            '#dbeafe', // Blue-100
+            '#eff6ff', // Blue-50 - Lowest
         ];
-        return colors[index] || '#93c5fd';
+        return colors[index] || '#dbeafe';
     };
 
     const CustomTooltip = ({ active, payload }: any) => {
@@ -56,13 +120,13 @@ const SubProductsByRevenue: React.FC<SubProductsByRevenueProps> = ({ height = '1
 
     return (
         <div className="h-full flex flex-col">
-            {/* Chart */}
-            <div className="flex-1">
+            {/* Chart Container - Increased height, reduced white space */}
+            <div className="flex-1 min-h-[480px]">
                 <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                         data={data}
                         layout="horizontal"
-                        margin={{ top: 10, right: 30, left: 20, bottom: 40 }}
+                        margin={{ top: 20, right: 30, left: 20, bottom: 80 }}
                     >
                         <CartesianGrid
                             strokeDasharray="3 3"
@@ -74,14 +138,15 @@ const SubProductsByRevenue: React.FC<SubProductsByRevenueProps> = ({ height = '1
                             dataKey="name"
                             angle={-45}
                             textAnchor="end"
-                            height={80}
-                            tick={{ fill: '#64748b', fontSize: 14, fontWeight: 600 }}
+                            height={70}
+                            interval={0}
+                            tick={{ fill: '#475569', fontSize: 11, fontWeight: 600 }}
                             axisLine={{ stroke: '#cbd5e1', strokeWidth: 2 }}
                             tickLine={false}
                         />
                         <YAxis
-                            label={{ value: 'Revenue ($K)', angle: -90, position: 'insideLeft', style: { fill: '#64748b', fontSize: 14, fontWeight: 700 } }}
-                            tick={{ fill: '#64748b', fontSize: 14, fontWeight: 600 }}
+                            label={{ value: 'Revenue ($K)', angle: -90, position: 'insideLeft', style: { fill: '#475569', fontSize: 13, fontWeight: 700 } }}
+                            tick={{ fill: '#475569', fontSize: 12, fontWeight: 600 }}
                             axisLine={{ stroke: '#cbd5e1', strokeWidth: 2 }}
                             tickLine={false}
                             width={70}
@@ -112,16 +177,13 @@ const SubProductsByRevenue: React.FC<SubProductsByRevenueProps> = ({ height = '1
                         <div className="w-2.5 h-2.5 rounded-full bg-blue-500" />
                         <div className="w-2.5 h-2.5 rounded-full bg-blue-400" />
                         <div className="w-2.5 h-2.5 rounded-full bg-blue-300" />
+                        <div className="w-2.5 h-2.5 rounded-full bg-blue-200" />
                     </div>
                     <span className="text-xs font-bold text-slate-700">Revenue (Highest to Lowest)</span>
                 </div>
-            </div>
-
-            {/* Data Pending Badge */}
-            <div className="px-4 py-2 border-t border-slate-200 bg-amber-50/50">
-                <div className="flex items-center gap-2 text-xs text-amber-700">
-                    <AlertCircle size={14} />
-                    <span className="font-semibold">Data Pending Integration</span>
+                <div className="flex items-center gap-1 text-xs text-emerald-600">
+                    <div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
+                    <span className="font-semibold">Live Data</span>
                 </div>
             </div>
         </div>

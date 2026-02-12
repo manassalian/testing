@@ -69,7 +69,7 @@ const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ buId, productsInBU, upda
                         noPadding
                     >
                         <Suspense fallback={<ChartLoader />}>
-                            <ProductsList onProductClick={(id) => updateScope('productId', id)} />
+                            <ProductsList buId={buId} onProductClick={(id) => updateScope('productId', id)} />
                         </Suspense>
                     </BentoGridItem>
 
@@ -80,9 +80,9 @@ const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ buId, productsInBU, upda
                         showHeader
                         noPadding
                     >
-                        <div className="h-full w-full p-4">
+                        <div className="h-[580px] w-full p-4">
                             <Suspense fallback={<ChartLoader />}>
-                                <ProductsByRevenue height="100%" onProductClick={(id) => updateScope('productId', id)} />
+                                <ProductsByRevenue buId={buId} height="100%" onProductClick={(id) => updateScope('productId', id)} />
                             </Suspense>
                         </div>
                     </BentoGridItem>

@@ -50,7 +50,9 @@ const OverallPortfolio: React.FC = React.memo(() => {
                             Aggregate performance across all business units
                         </p>
                     </div>
-                </div> {/* Top Level KPIs - Static Display */}
+                </div>
+
+                {/* Top Level KPIs - Static Display */}
                 <KPIGrid kpis={kpis} />
 
                 {/* Analytics Charts - Bento Grid Layout */}

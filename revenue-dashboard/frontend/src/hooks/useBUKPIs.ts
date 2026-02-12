@@ -1,10 +1,17 @@
 import { useMemo } from 'react';
-import { DollarSign, TrendingUp, CheckCircle, AlertTriangle, Ticket } from 'lucide-react';
+import { DollarSign, TrendingUp, Users, Package, Ticket, CheckCircle } from 'lucide-react';
 import { KPICardProps } from '@/components/common/widgets/KPICard';
+import { useBURevenueMetrics } from './useBURevenueMetrics';
+import { useBUSupportMetrics } from './useBUSupportMetrics';
+import { getBUNameFromId } from '@/config/hierarchy';
+import { formatRevenue } from '@/utils/formatters';
 
 /**
  * useBUKPIs - Business Unit-level KPI data hook
- * Returns KPI data for a specific Business Unit
+ * Returns KPI data for a specific Business Unit using real API data
+ *
+ * Fetches from: POST /subscription_revenue/metrics?level=bu
+ * With filter: {"bu_id": ["BU_300210"]}
  *
  * PRD Section 5.2: BU Dashboard Scorecards
  */
@@ -14,55 +21,80 @@ interface UseBUKPIsProps {
 }
 
 export const useBUKPIs = ({ buId }: UseBUKPIsProps): KPICardProps[] => {
-    return useMemo(() => {
-        // TODO: Replace with actual API call when ready
-        // For now, returning mock data
+    // IMPORTANT: Call useMemo FIRST to maintain consistent hook order
+    // This must match the original implementation's hook call order
+
+    // Get BU name for support metrics (not a hook, safe to call conditionally)
+    const buName = useMemo(() => getBUNameFromId(buId), [buId]);
+
+    // Fetch BU-specific revenue metrics (filtered by bu_id)
+    // Always call this hook, even if buId is null (hook handles it internally)
+    const { totalRevenue, totalCustomers, totalProducts, averageRevenue, isLoading } = useBURevenueMetrics(buId);
+
+    // Fetch BU-specific support metrics
+    const supportMetrics = useBUSupportMetrics(buName);
+
+    // Memoize the KPIs array
+    const kpis = useMemo(() => {
+        console.log('[useBUKPIs] Generating KPIs for BU:', buId, 'Revenue:', totalRevenue, 'Customers:', totalCustomers);
+
         return [
             {
-                id: 'total-revenue',
+                id: 'bu-total-revenue',
                 label: 'Total Revenue',
-                value: '$8.2M',
-                trend: '+15.3% vs last month',
+                value: isLoading ? 'Loading...' : formatRevenue(totalRevenue),
+                trend: '+0% growth', // TODO: Calculate from historical data
                 trendUp: true,
                 icon: DollarSign,
-                color: 'emerald',
+                color: 'emerald' as const,
             },
             {
-                id: 'avg-revenue',
+                id: 'bu-avg-revenue',
                 label: 'Average Revenue',
-                value: '$156.4K',
-                trend: '+8.7% vs last month',
+                value: isLoading ? 'Loading...' : formatRevenue(averageRevenue, 2),
+                trend: 'per customer',
                 trendUp: true,
                 icon: TrendingUp,
-                color: 'indigo',
+                color: 'indigo' as const,
             },
             {
-                id: 'ticket-resolution',
-                label: 'Ticket Resolution %',
-                value: '92.5%',
-                trend: '+5.2% vs last month',
+                id: 'bu-total-customers',
+                label: 'Total Customers',
+                value: isLoading ? 'Loading...' : totalCustomers.toLocaleString(),
+                trend: 'active customers',
                 trendUp: true,
-                icon: CheckCircle,
-                color: 'blue',
+                icon: Users,
+                color: 'blue' as const,
             },
             {
-                id: 'churn-rate',
-                label: 'Churn Rate',
-                value: '4.8%',
-                trend: '-0.9% vs last month',
-                trendUp: false,
-                icon: AlertTriangle,
-                color: 'rose',
-            },
-            {
-                id: 'support-tickets',
-                label: 'Total Support Tickets',
-                value: '1,247',
-                trend: '+183 vs last month',
+                id: 'bu-total-products',
+                label: 'Total Products',
+                value: isLoading ? 'Loading...' : totalProducts.toString(),
+                trend: 'product offerings',
                 trendUp: true,
+                icon: Package,
+                color: 'violet' as const,
+            },
+            {
+                id: 'bu-support-tickets',
+                label: 'Support Tickets',
+                value: supportMetrics.isLoading ? 'Loading...' : supportMetrics.totalTickets.toLocaleString(),
+                trend: `${supportMetrics.resolutionRate.toFixed(1)}% resolved`,
+                trendUp: supportMetrics.resolutionRate > 50,
                 icon: Ticket,
-                color: 'violet',
+                color: 'amber' as const,
+            },
+            {
+                id: 'bu-resolution-rate',
+                label: 'Resolution Rate',
+                value: supportMetrics.isLoading ? 'Loading...' : `${supportMetrics.resolutionRate.toFixed(1)}%`,
+                trend: 'ticket resolution',
+                trendUp: supportMetrics.resolutionRate > 50,
+                icon: CheckCircle,
+                color: 'rose' as const,
             },
         ];
-    }, [buId]);
+    }, [buId, totalRevenue, totalCustomers, totalProducts, averageRevenue, isLoading, supportMetrics]);
+
+    return kpis;
 };

@@ -56,3 +56,21 @@ export * from './useActionImpact';
 export * from './useItemRevenueWaterfall';
 export * from './useTicketTimeline';
 export * from './useCustomerTicketHistory';
+
+// API Integration Hooks
+export * from './useBUDimensions';
+export * from './useRevenueDrillDown';
+export * from './useOverallSupportMetrics';
+export * from './useBUSupportMetrics';
+export * from './useMainProductSupportMetrics';
+export * from './useSubProductSupportMetrics';
+export * from './useProductItemSupportMetrics';
+export * from './useOverallRevenueMetrics';
+export * from './useBURevenueMetrics';
+export * from './useProductRevenueInBU';
+export * from './useSubProductRevenueInProduct';
+export * from './useProductItemRevenueInSubProduct';
+export * from './useProductRevenueMetrics';
+export * from './useProductSupportMetrics';
+export * from './useSubProductRevenueMetrics';
+export * from './useSubProductSupportMetrics';

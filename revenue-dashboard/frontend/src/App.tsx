@@ -11,7 +11,7 @@ import { Stage5Customer } from '@components/features/Stage5_Customer';
 import Selector from '@/components/common/widgets/Selector/Selector';
 import Sidebar from '@/components/common/layout/Sidebar';
 import { enrichItemData } from '@/components/storage/widgets/ItemInsights';
-import { useProductsInBU, useSubProducts, useProductItems } from '@/hooks';
+import { useProductsInBU, useSubProducts, useProductItems, useBusinessUnits } from '@/hooks';
 import { HIERARCHY_DATA } from './config/hierarchy';
 
 // DEBUG: Check data generation
@@ -47,8 +47,25 @@ const App: React.FC = () => {
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedCustomer, setSelectedCustomer] = useState<any | null>(null);
 
+    // --- Fetch Real BU Data from Revenue Metrics ---
+    // Using POST /subscription_revenue/metrics?level=bu
+    // Returns: bu_id, bu_name, total_revenue, total_customer, total_product, average_revenue
+    const businessUnits = useBusinessUnits();
+
+    // Transform BU data to match Selector format
+    const buOptions = useMemo(() => {
+        if (!businessUnits || businessUnits.length === 0) {
+            console.warn('[App.tsx] No BU data available, falling back to HIERARCHY_DATA');
+            return HIERARCHY_DATA;
+        }
+        return businessUnits.map(bu => ({
+            id: bu.id,        // bu_id from API
+            name: bu.name     // bu_name from API
+        }));
+    }, [businessUnits]);
+
     // --- Derived Data ---
-    const currentBU = useMemo(() => HIERARCHY_DATA.find(b => b.id === scope.buId), [scope.buId]);
+    const currentBU = useMemo(() => buOptions.find(b => b.id === scope.buId), [scope.buId, buOptions]);
 
     const { data: rawProducts } = useProductsInBU(scope.buId);
 
@@ -129,7 +146,7 @@ const App: React.FC = () => {
                     drillDownSelectors={
                         activeView === 'drilldown' ? (
                             <div className="ml-4 mt-3 space-y-4">
-                                <Selector label="Business Unit" value={scope.buId} options={HIERARCHY_DATA} onChange={(v: any) => updateScope('buId', v)} />
+                                <Selector label="Business Unit" value={scope.buId} options={buOptions} onChange={(v: any) => updateScope('buId', v)} />
                                 <Selector label="Product" value={scope.productId} options={productsInBU} onChange={(v: any) => updateScope('productId', v)} disabled={!scope.buId} />
                                 <Selector label="Sub-Product" value={scope.subProductId} options={subItems} onChange={(v: any) => updateScope('subProductId', v)} disabled={!scope.productId} />
                                 <Selector label="System Item" value={scope.itemId} options={productItems} onChange={(v: any) => updateScope('itemId', v)} disabled={!scope.subProductId} />

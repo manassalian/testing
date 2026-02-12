@@ -5,7 +5,8 @@ import { useSubProductKPIs } from '@/hooks/useSubProductKPIs';
 import { RESPONSIVE_CONFIG } from '@/config/responsive.config';
 
 // Lazy load chart components
-const ProductItemsBarChart = lazy(() => import('@/components/common/widgets/ProductItemsBarChart'));
+const ProductItemsList = lazy(() => import('@/components/common/charts/ProductItemsList/ProductItemsList'));
+const ProductItemsByRevenue = lazy(() => import('@/components/common/charts/ProductItemsByRevenue/ProductItemsByRevenue'));
 const SubProductRevenueTrendChart = lazy(() => import('@/components/common/charts/SubProductRevenueTrendChart'));
 const ItemsByRevenueChart = lazy(() => import('@/components/common/charts/ItemsByRevenueChart'));
 const ItemsByRiskChart = lazy(() => import('@/components/common/charts/ItemsByRiskChart'));
@@ -37,8 +38,11 @@ interface Stage3SubProductProps {
     updateScope: (key: string, id: string | null) => void;
 }
 
-const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productItems, updateScope, scope }) => {
-    const kpis = useSubProductKPIs(scope.subProductId || undefined);
+const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productItems, updateScope, scope, subItems }) => {
+    // scope.subProductId contains the sub-product name (from SubProductsList.id = subProductName)
+    const mainSubProductName = scope.subProductId || undefined;
+
+    const kpis = useSubProductKPIs(mainSubProductName);
 
     return (
         <div className={`min-h-screen bg-slate-50 ${RESPONSIVE_CONFIG.container.padding.mobile} ${RESPONSIVE_CONFIG.container.padding.desktop} animate-in fade-in duration-700`}>
@@ -48,11 +52,19 @@ const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productI
 
                 <div className="mt-6">
                     <BentoGrid>
-                        {/* Row 1: Product Items (12x2) */}
-                        <BentoGridItem size="12x2" title="Product Items in Sub-Product" description="Click to drill down" showHeader>
+                        {/* Row 1: Product Items List (6x3) + Product Items by Revenue (6x3) */}
+                        <BentoGridItem size="6x3" title="Product Items" description="Interactive list with drill-down capability" showHeader noPadding>
                             <Suspense fallback={<ChartLoader />}>
-                                <ProductItemsBarChart items={productItems} onItemClick={(name) => updateScope('itemId', name)} />
+                                <ProductItemsList subProductName={mainSubProductName} onProductItemClick={(name) => updateScope('itemId', name)} />
                             </Suspense>
+                        </BentoGridItem>
+
+                        <BentoGridItem size="6x3" title="Top Product Items by Revenue" description="Bar chart showing product item revenue ranking" showHeader noPadding>
+                            <div className="h-[580px] w-full p-4">
+                                <Suspense fallback={<ChartLoader />}>
+                                    <ProductItemsByRevenue subProductName={mainSubProductName} height="100%" onProductItemClick={(name) => updateScope('itemId', name)} />
+                                </Suspense>
+                            </div>
                         </BentoGridItem>
 
                         {/* Row 2: Revenue Trend (4x2) + Items by Revenue (4x2) + Items by Risk (4x2) */}

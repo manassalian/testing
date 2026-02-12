@@ -10,6 +10,21 @@ interface BusinessUnitCardsProps {
 const BusinessUnitCards: React.FC<BusinessUnitCardsProps> = ({ onBUSelect }) => {
     const businessUnits = useBusinessUnits();
 
+    // Show loading skeleton while data loads
+    if (!businessUnits || businessUnits.length === 0) {
+        return (
+            <div className="grid grid-cols-2 gap-3 h-full">
+                {[1, 2, 3, 4].map((i) => (
+                    <div key={i} className="bg-white border border-slate-200 rounded-2xl p-3 min-h-[140px] animate-pulse">
+                        <div className="h-4 bg-slate-200 rounded w-1/2 mb-2"></div>
+                        <div className="h-6 bg-slate-200 rounded w-3/4 mb-2"></div>
+                        <div className="h-4 bg-slate-200 rounded w-1/3"></div>
+                    </div>
+                ))}
+            </div>
+        );
+    }
+
     return (
         <div className="grid grid-cols-2 gap-3 h-full">
             {businessUnits.map((bu) => {
@@ -18,7 +33,10 @@ const BusinessUnitCards: React.FC<BusinessUnitCardsProps> = ({ onBUSelect }) => 
                 return (
                     <div
                         key={bu.id}
-                        onClick={() => onBUSelect(bu.id)}
+                        onClick={() => {
+                            console.log('[BusinessUnitCards] Clicked BU:', { id: bu.id, name: bu.name });
+                            onBUSelect(bu.id);
+                        }}
                         className="group relative bg-white border border-slate-200 rounded-2xl p-3 flex flex-col justify-between cursor-pointer transition-all hover:border-indigo-300 hover:shadow-lg hover:scale-[1.02] active:scale-95 shadow-sm min-h-[140px]"
                     >
                         {/* Growth Badge */}
@@ -44,8 +62,13 @@ const BusinessUnitCards: React.FC<BusinessUnitCardsProps> = ({ onBUSelect }) => 
                         </div>
 
                         {/* Footer */}
-                        <div className="pt-2 border-t border-slate-100">
-                            <span className="text-[8px] font-bold text-slate-500 uppercase tracking-wider">{bu.products.length} Products</span>
+                        <div className="pt-2 border-t border-slate-100 flex justify-between items-center">
+                            <span className="text-[8px] font-bold text-slate-500 uppercase tracking-wider">
+                                {bu.stats.products} Products
+                            </span>
+                            <span className="text-[8px] font-bold text-slate-500 uppercase tracking-wider">
+                                {bu.stats.customers.toLocaleString()} Customers
+                            </span>
                         </div>
 
                         {/* Decorative accent */}

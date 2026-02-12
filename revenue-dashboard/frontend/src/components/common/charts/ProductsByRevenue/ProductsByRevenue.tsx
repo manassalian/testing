@@ -1,10 +1,16 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
-import { AlertCircle, DollarSign } from 'lucide-react';
+import { DollarSign } from 'lucide-react';
+import { formatRevenue } from '@/utils/formatters';
+import { useProductRevenueInBU } from '@/hooks/useProductRevenueInBU';
 
 /**
  * ProductsByRevenue - Bar chart showing products ranked by revenue
  * PRD Section 5.2 - BU Dashboard Chart #2
+ *
+ * Uses real API data from:
+ * POST /subscription_revenue/metrics?level=product
+ * Body: { "bu_id": ["BU_300210"] }
  */
 
 interface ProductRevenueData {
@@ -14,30 +20,86 @@ interface ProductRevenueData {
 }
 
 interface ProductsByRevenueProps {
+    buId?: string | null;  // BU ID to filter products
     height?: number | string;
     onProductClick?: (id: string) => void;
 }
 
-const ProductsByRevenue: React.FC<ProductsByRevenueProps> = ({ height = '100%', onProductClick }) => {
-    // TODO: Replace with actual API call
-    const data: ProductRevenueData[] = [
-        { name: 'Cloud Infrastructure Suite', revenue: 2400, displayRevenue: '$2.4M' },
-        { name: 'Data Analytics Platform', revenue: 1900, displayRevenue: '$1.9M' },
-        { name: 'Security & Compliance Tools', revenue: 1600, displayRevenue: '$1.6M' },
-        { name: 'API Management Gateway', revenue: 1200, displayRevenue: '$1.2M' },
-        { name: 'DevOps Automation Suite', revenue: 1100, displayRevenue: '$1.1M' },
-    ];
+const ProductsByRevenue: React.FC<ProductsByRevenueProps> = ({ buId, height = '100%', onProductClick }) => {
+    console.log('[ProductsByRevenue] Rendered with buId:', buId);
 
-    // Generate gradient colors from highest to lowest revenue
+    // Fetch products for this BU from API
+    const { products, isLoading } = useProductRevenueInBU(buId);
+
+    console.log('[ProductsByRevenue] Products from hook:', {
+        count: products?.length,
+        isLoading,
+        firstProduct: products?.[0]?.productName,
+        firstRevenue: products?.[0]?.revenue
+    });
+
+    // Transform API data to chart format
+    const data: ProductRevenueData[] = useMemo(() => {
+        if (!products || products.length === 0) {
+            console.log('[ProductsByRevenue] No products to display');
+            return [];
+        }
+
+        // Take top 10 products by revenue
+        const chartData = products.slice(0, 10).map(product => ({
+            name: product.productName,
+            revenue: product.revenue / 1000, // Convert to thousands for chart Y-axis
+            displayRevenue: formatRevenue(product.revenue), // Format with K/M suffix
+        }));
+
+        console.log('[ProductsByRevenue] Chart data:', {
+            count: chartData.length,
+            data: chartData
+        });
+
+        return chartData;
+    }, [products]);
+
+    // Show loading state
+    if (isLoading) {
+        return (
+            <div className="h-full flex items-center justify-center">
+                <div className="flex flex-col items-center gap-3">
+                    <div className="flex gap-2">
+                        <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
+                        <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
+                        <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+                    </div>
+                    <p className="text-sm font-semibold text-slate-500">Loading products...</p>
+                </div>
+            </div>
+        );
+    }
+
+    // Show empty state if no data
+    if (data.length === 0) {
+        return (
+            <div className="h-full flex items-center justify-center">
+                <p className="text-sm font-semibold text-slate-400">No product data available</p>
+            </div>
+        );
+    }
+
+    // Generate gradient colors from highest to lowest revenue - Enhanced contrast
     const getRevenueColor = (index: number) => {
         const colors = [
-            '#1e40af', // Blue-800 - Highest
+            '#1e3a8a', // Blue-900 - Highest (darker for better contrast)
+            '#1e40af', // Blue-800
+            '#2563eb', // Blue-600
             '#3b82f6', // Blue-500
             '#60a5fa', // Blue-400
+            '#7dd3fc', // Sky-300
             '#93c5fd', // Blue-300
-            '#bfdbfe', // Blue-200 - Lowest
+            '#bfdbfe', // Blue-200
+            '#dbeafe', // Blue-100
+            '#eff6ff', // Blue-50 - Lowest
         ];
-        return colors[index] || '#bfdbfe';
+        return colors[index] || '#dbeafe';
     };
 
     const CustomTooltip = ({ active, payload }: any) => {
@@ -58,13 +120,13 @@ const ProductsByRevenue: React.FC<ProductsByRevenueProps> = ({ height = '100%', 
 
     return (
         <div className="h-full flex flex-col">
-            {/* Chart */}
-            <div className="flex-1">
+            {/* Chart Container - Increased height, reduced white space */}
+            <div className="flex-1 min-h-[480px]">
                 <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                         data={data}
                         layout="horizontal"
-                        margin={{ top: 10, right: 30, left: 20, bottom: 60 }}
+                        margin={{ top: 20, right: 30, left: 20, bottom: 80 }}
                     >
                         <CartesianGrid
                             strokeDasharray="3 3"
@@ -76,14 +138,15 @@ const ProductsByRevenue: React.FC<ProductsByRevenueProps> = ({ height = '100%', 
                             dataKey="name"
                             angle={-45}
                             textAnchor="end"
-                            height={100}
-                            tick={{ fill: '#64748b', fontSize: 12, fontWeight: 600 }}
+                            height={70}
+                            interval={0}
+                            tick={{ fill: '#475569', fontSize: 11, fontWeight: 600 }}
                             axisLine={{ stroke: '#cbd5e1', strokeWidth: 2 }}
                             tickLine={false}
                         />
                         <YAxis
-                            label={{ value: 'Revenue ($K)', angle: -90, position: 'insideLeft', style: { fill: '#64748b', fontSize: 14, fontWeight: 700 } }}
-                            tick={{ fill: '#64748b', fontSize: 14, fontWeight: 600 }}
+                            label={{ value: 'Revenue ($K)', angle: -90, position: 'insideLeft', style: { fill: '#475569', fontSize: 13, fontWeight: 700 } }}
+                            tick={{ fill: '#475569', fontSize: 12, fontWeight: 600 }}
                             axisLine={{ stroke: '#cbd5e1', strokeWidth: 2 }}
                             tickLine={false}
                             width={70}
@@ -118,13 +181,9 @@ const ProductsByRevenue: React.FC<ProductsByRevenueProps> = ({ height = '100%', 
                     </div>
                     <span className="text-xs font-bold text-slate-700">Revenue (Highest to Lowest)</span>
                 </div>
-            </div>
-
-            {/* Data Pending Badge */}
-            <div className="px-4 py-2 border-t border-slate-200 bg-amber-50/50">
-                <div className="flex items-center gap-2 text-xs text-amber-700">
-                    <AlertCircle size={14} />
-                    <span className="font-semibold">Data Pending Integration</span>
+                <div className="flex items-center gap-1 text-xs text-emerald-600">
+                    <div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
+                    <span className="font-semibold">Live Data</span>
                 </div>
             </div>
         </div>
