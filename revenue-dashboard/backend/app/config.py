@@ -5,10 +5,10 @@ import os
 from pathlib import Path
 from dotenv import load_dotenv
 
-# Get the directory containing the script
+# Get the directory containing the app
 BASE_DIR = Path(__file__).resolve().parent
-# Load environment variables from .env file
-load_dotenv(BASE_DIR / '.env')
+# Load environment variables from .env file in the root directory (parent of app/)
+load_dotenv(BASE_DIR.parent / '.env')
 
 
 class Settings(BaseSettings):

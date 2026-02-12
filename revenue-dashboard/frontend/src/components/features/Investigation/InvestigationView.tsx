@@ -53,7 +53,7 @@ interface InvestigationData {
 }
 
 interface InvestigationActions {
-    updateScope: (key: string, value: string | null) => void;
+    updateScope: (key: any, value: string | null) => void;
     setSearchQuery: (query: string) => void;
     onCustomerSelect: (customer: CustomerData) => void;
 }
