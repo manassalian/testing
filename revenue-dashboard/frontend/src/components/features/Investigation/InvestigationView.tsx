@@ -6,8 +6,7 @@ const BUCardsView = lazy(() => import('../DrillDown/BUCardsView'));
 const Stage1BU = lazy(() => import('../Stage1_BU/Stage1_BU'));
 const Stage2Product = lazy(() => import('../Stage2_Product/Stage2_Product'));
 const Stage3SubProduct = lazy(() => import('../Stage3_SubProduct/Stage3_SubProduct'));
-
-import Stage4Item from '../Stage4_Item/Stage4_Item';
+const Stage4Item = lazy(() => import('../Stage4_Item/Stage4_Item'));
 // Stage 5 is usually an overlay but could be a stage
 
 // Loading skeleton for Stage0
@@ -104,10 +103,12 @@ const InvestigationView: React.FC<InvestigationViewProps> = ({ activeView, scope
             );
         case 4:
             return (
-                <Stage4Item
-                    itemId={scope.itemId}
-                    onCustomerSelect={actions.onCustomerSelect}
-                />
+                <Suspense fallback={<Stage0LoadingSkeleton />}>
+                    <Stage4Item
+                        itemId={scope.itemId}
+                        onCustomerSelect={actions.onCustomerSelect}
+                    />
+                </Suspense>
             );
         default:
             return <div>Unknown Stage</div>;

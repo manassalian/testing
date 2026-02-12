@@ -4,7 +4,7 @@ import { KPIGrid } from '@/components/common/widgets/KPICard';
 import { useBUKPIs } from '@/hooks/useBUKPIs';
 
 // Lazy load chart components
-const ProductsBarChart = lazy(() => import('@/components/common/charts/ProductsBarChart'));
+const ProductsBarChart = lazy(() => import('@/components/common/widgets/ProductsBarChart'));
 const TopProductsByRevenue = lazy(() => import('@/components/common/charts/TopProductsByRevenue'));
 const ProductChurnRisk = lazy(() => import('@/components/common/charts/ProductChurnRisk'));
 const RegionDistribution = lazy(() => import('@/components/common/charts/RegionDistribution/RegionDistribution'));

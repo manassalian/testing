@@ -2,8 +2,12 @@ import React from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useSubProductsByRevenue } from '@/hooks';
 
-const SubProductsByRevenue: React.FC = () => {
-    const { data } = useSubProductsByRevenue();
+interface ChartProps {
+    mainProductName?: string;
+}
+
+const SubProductsByRevenue: React.FC<ChartProps> = ({ mainProductName }) => {
+    const { data } = useSubProductsByRevenue(mainProductName);
 
     return (
         <ResponsiveContainer width="100%" height="100%">

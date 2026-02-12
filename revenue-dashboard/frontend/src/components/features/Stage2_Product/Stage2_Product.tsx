@@ -4,7 +4,7 @@ import { KPIGrid } from '@/components/common/widgets/KPICard';
 import { useProductKPIs } from '@/hooks/useProductKPIs';
 
 // Lazy load chart components
-const SubProductsBarChart = lazy(() => import('@/components/common/charts/SubProductsBarChart'));
+const SubProductsBarChart = lazy(() => import('@/components/common/widgets/SubProductsBarChart'));
 const ProductRevenueTrend = lazy(() => import('@/components/common/charts/ProductRevenueTrend'));
 const SubProductsByRevenue = lazy(() => import('@/components/common/charts/SubProductsByRevenue'));
 const SubProductsByChurn = lazy(() => import('@/components/common/charts/SubProductsByChurn'));
@@ -40,8 +40,16 @@ interface Stage2ProductProps {
     updateScope: (key: string, id: string | null) => void;
 }
 
-const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, updateScope }) => {
+const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, updateScope, productsInBU, scope }) => {
     const kpis = useProductKPIs();
+
+
+    // Derive product name from scope.productId
+    // Assuming productsInBU contains the current product metadata
+    // scope.productId is the ID (e.g. 'prod-1'). We need the Name (e.g. 'Construction Cloud').
+    // BUT wait, productsInBU is list of products in the BU.
+    const currentProduct = productsInBU?.find(p => p.id === scope.productId);
+    const mainProductName = currentProduct?.name;
 
     return (
         <div className="pt-4 px-12 pb-8 animate-in fade-in duration-700">
@@ -63,19 +71,19 @@ const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, upda
                         {/* Row 2: Revenue Trend (4x2) + Sub by Revenue (4x2) + Sub by Churn (4x2) */}
                         <BentoGridItem size="4x2" title="Product Revenue Trend" description="Monthly revenue" showHeader>
                             <Suspense fallback={<ChartLoader />}>
-                                <ProductRevenueTrend />
+                                <ProductRevenueTrend mainProductName={mainProductName} />
                             </Suspense>
                         </BentoGridItem>
 
                         <BentoGridItem size="4x2" title="Sub-Products by Revenue" description="Top performers" showHeader>
                             <Suspense fallback={<ChartLoader />}>
-                                <SubProductsByRevenue />
+                                <SubProductsByRevenue mainProductName={mainProductName} />
                             </Suspense>
                         </BentoGridItem>
 
                         <BentoGridItem size="4x2" title="Sub-Products by Churn" description="Risk distribution" showHeader>
                             <Suspense fallback={<ChartLoader />}>
-                                <SubProductsByChurn />
+                                <SubProductsByChurn mainProductName={mainProductName} />
                             </Suspense>
                         </BentoGridItem>
 
@@ -95,13 +103,13 @@ const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, upda
                         {/* Row 4: Ticket Volume (4x2) + Resolution Time (4x2) + LTV (4x2) */}
                         <BentoGridItem size="4x2" title="Ticket Volume by Sub-Product" showHeader>
                             <Suspense fallback={<ChartLoader />}>
-                                <TicketVolumeChart />
+                                <TicketVolumeChart mainProductName={mainProductName} />
                             </Suspense>
                         </BentoGridItem>
 
                         <BentoGridItem size="4x2" title="Resolution Time Comparison" showHeader>
                             <Suspense fallback={<ChartLoader />}>
-                                <ResolutionTimeBox />
+                                <ResolutionTimeBox mainProductName={mainProductName} />
                             </Suspense>
                         </BentoGridItem>
 

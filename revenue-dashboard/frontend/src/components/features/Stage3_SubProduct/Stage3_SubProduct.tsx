@@ -4,7 +4,7 @@ import { KPIGrid } from '@/components/common/widgets/KPICard';
 import { useSubProductKPIs } from '@/hooks/useSubProductKPIs';
 
 // Lazy load chart components
-const ProductItemsBarChart = lazy(() => import('@/components/common/charts/ProductItemsBarChart'));
+const ProductItemsBarChart = lazy(() => import('@/components/common/widgets/ProductItemsBarChart'));
 const SubProductRevenueTrendChart = lazy(() => import('@/components/common/charts/SubProductRevenueTrendChart'));
 const ItemsByRevenueChart = lazy(() => import('@/components/common/charts/ItemsByRevenueChart'));
 const ItemsByRiskChart = lazy(() => import('@/components/common/charts/ItemsByRiskChart'));
@@ -33,7 +33,7 @@ interface Stage3SubProductProps {
     updateScope: (key: string, id: string | null) => void;
 }
 
-const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productItems, updateScope }) => {
+const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productItems, updateScope, scope }) => {
     const kpis = useSubProductKPIs();
 
     return (
@@ -53,7 +53,7 @@ const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productI
 
                         {/* Row 2: Revenue Trend (4x2) + Items by Revenue (4x2) + Items by Risk (4x2) */}
                         <BentoGridItem size="4x2" title="Sub-Product Revenue Trend" showHeader>
-                            <Suspense fallback={<ChartLoader />}><SubProductRevenueTrendChart /></Suspense>
+                            <Suspense fallback={<ChartLoader />}><SubProductRevenueTrendChart subProductId={scope.subProductId} /></Suspense>
                         </BentoGridItem>
 
                         <BentoGridItem size="4x2" title="Product Items by Revenue" showHeader>

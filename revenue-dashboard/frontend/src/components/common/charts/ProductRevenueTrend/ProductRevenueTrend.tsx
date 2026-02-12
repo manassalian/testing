@@ -2,8 +2,12 @@ import React from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useProductRevenueTrend } from '@/hooks';
 
-const ProductRevenueTrend: React.FC = () => {
-    const { data } = useProductRevenueTrend();
+interface ChartProps {
+    mainProductName?: string;
+}
+
+const ProductRevenueTrend: React.FC<ChartProps> = ({ mainProductName }) => {
+    const { data } = useProductRevenueTrend(mainProductName);
 
     return (
         <ResponsiveContainer width="100%" height="100%">

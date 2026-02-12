@@ -1,23 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import {
     ChevronRight,
-    ChevronDown,
-    Filter,
-    Search,
-    Activity,
-    Users,
-    Box,
-    AlertCircle,
-    ArrowRight,
-    TrendingUp,
-    MoreHorizontal,
-    Info,
-    Globe,
-    ArrowUpRight,
-    ArrowDownRight,
-    Zap,
-    BarChart3,
-    Calendar,
     UserCircle,
     ArrowLeft
 } from 'lucide-react';
@@ -28,6 +11,7 @@ import { Stage5Customer } from '@components/features/Stage5_Customer';
 import Selector from '@/components/common/widgets/Selector/Selector';
 import Sidebar from '@/components/common/layout/Sidebar';
 import { enrichItemData } from '@/components/storage/widgets/ItemInsights';
+import { useProductsInBU, useSubProducts, useProductItems } from '@/hooks';
 import { HIERARCHY_DATA } from './config/hierarchy';
 
 // --- Types ---
@@ -63,39 +47,18 @@ const App: React.FC = () => {
     // --- Derived Data ---
     const currentBU = useMemo(() => HIERARCHY_DATA.find(b => b.id === scope.buId), [scope.buId]);
 
+    const { data: rawProducts } = useProductsInBU(scope.buId);
+
     const productsInBU = useMemo(() => {
-        if (!currentBU) return [];
-        return currentBU.products.map((p, idx) => ({
-            ...p,
-            revenue: `$${(2.5 - (idx * 0.1)).toFixed(1)}M`,
-            churn: `${(Math.random() * 8 + 1).toFixed(1)}%`,
-            share: Math.floor(Math.random() * 40 + 10),
-            trend: Math.random() > 0.7 ? 'risk' : 'good',
-            isNew: idx === 0 && currentBU.products.length > 5
-        })).filter(p => p.name.toLowerCase().includes(searchQuery.toLowerCase()));
-    }, [currentBU, searchQuery]);
+        if (!rawProducts) return [];
+        return rawProducts.filter(p => p.name.toLowerCase().includes(searchQuery.toLowerCase()));
+    }, [rawProducts, searchQuery]);
 
     const adaptiveViewType = productsInBU.length > 6 ? 'dense' : 'visual';
 
-    const subItems = useMemo(() => {
-        if (!scope.productId) return [];
-        return Array.from({ length: 8 }).map((_, i) => ({
-            id: `sub-${i}`,
-            name: `${scope.productId}-Module-${String.fromCharCode(65 + i)}`,
-            revenue: Math.random() * 20,
-            risk: Math.random() * 100
-        }));
-    }, [scope.productId]);
+    const { data: subItems } = useSubProducts(scope.productId);
 
-    const productItems = useMemo(() => {
-        if (!scope.subProductId) return [];
-        return Array.from({ length: 12 }).map((_, i) => ({
-            id: `item-${i}`,
-            name: `${scope.subProductId}-Item-${i + 1}`,
-            revenue: Math.random() * 5,
-            risk: Math.random() * 100
-        }));
-    }, [scope.subProductId]);
+    const { data: productItems } = useProductItems(scope.subProductId);
 
     const enrichedItemMetrics = useMemo(() => {
         if (productItems.length === 0) return [];
@@ -176,53 +139,52 @@ const App: React.FC = () => {
                 <main className="flex-1 flex flex-col h-full bg-slate-50 overflow-hidden pastel-grid">
                     {activeView === 'drilldown' && scope.buId && (
                         <header className="h-16 bg-white border-b border-slate-200 flex items-center px-10 justify-between shrink-0 sticky top-0 z-40">
-                            <div className="flex items-center gap-4">
+                            <div className="flex items-center gap-3 min-w-0 overflow-x-auto flex-1 no-scrollbar">
                                 <button
                                     onClick={goBack}
                                     disabled={!canGoBack}
-                                    className={`p-2 mr-2 rounded-lg transition-all border ${canGoBack
-                                            ? 'hover:bg-slate-50 text-slate-400 hover:text-slate-900 border-transparent hover:border-slate-200 cursor-pointer'
-                                            : 'text-slate-200 border-transparent cursor-not-allowed opacity-40'
+                                    className={`p-2 rounded-lg transition-all border flex-shrink-0 ${canGoBack
+                                        ? 'hover:bg-slate-50 text-slate-400 hover:text-slate-900 border-transparent hover:border-slate-200 cursor-pointer'
+                                        : 'text-slate-200 border-transparent cursor-not-allowed opacity-40'
                                         }`}
                                     title="Go back"
                                 >
                                     <ArrowLeft size={18} />
                                 </button>
-                                <div className="flex items-center gap-2 px-4 py-1.5 bg-slate-900 rounded-lg text-white text-[11px] font-black uppercase tracking-widest shadow-xl shadow-slate-100">
+                                <button
+                                    onClick={() => { updateScope('productId', null); }}
+                                    className={`flex-shrink-0 max-w-[180px] truncate px-4 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-widest shadow-sm transition-colors cursor-pointer border ${scope.productId ? 'bg-white text-slate-500 hover:text-slate-900 border-slate-200 hover:border-slate-300' : 'bg-slate-900 text-white border-slate-900 shadow-xl shadow-slate-100'}`}
+                                    title={currentBU?.name}
+                                >
                                     {currentBU?.name}
-                                </div>
+                                </button>
                                 {scope.productId && (
-                                    <div className="flex items-center gap-3 animate-in fade-in slide-in-from-left duration-300">
-                                        <ChevronRight size={18} className="text-slate-300" />
-                                        <button onClick={() => updateScope('productId', scope.productId)} className={`px-4 py-1.5 text-[11px] font-black uppercase tracking-widest rounded-lg border shadow-sm transition-colors ${scope.subProductId ? 'bg-white text-slate-500 hover:text-slate-900 border-slate-200' : 'bg-indigo-50 text-indigo-700 border-indigo-100'}`}>
+                                    <div className="flex items-center gap-3 animate-in fade-in slide-in-from-left duration-300 flex-shrink-0 min-w-0">
+                                        <ChevronRight size={16} className="text-slate-300 flex-shrink-0" />
+                                        <button onClick={() => updateScope('subProductId', null)} className={`max-w-[200px] truncate px-4 py-1.5 text-[11px] font-black uppercase tracking-widest rounded-lg border shadow-sm transition-colors cursor-pointer ${scope.subProductId ? 'bg-white text-slate-500 hover:text-slate-900 border-slate-200' : 'bg-indigo-50 text-indigo-700 border-indigo-100'}`} title={productsInBU.find(p => p.id === scope.productId)?.name || scope.productId}>
                                             {productsInBU.find(p => p.id === scope.productId)?.name || scope.productId}
                                         </button>
                                     </div>
                                 )}
                                 {scope.subProductId && (
-                                    <div className="flex items-center gap-3 animate-in fade-in slide-in-from-left duration-300">
-                                        <ChevronRight size={18} className="text-slate-300" />
-                                        <button onClick={() => updateScope('subProductId', scope.subProductId)} className={`px-4 py-1.5 text-[11px] font-black uppercase tracking-widest rounded-lg border shadow-sm transition-colors ${scope.itemId ? 'bg-white text-slate-500 hover:text-slate-900 border-slate-200' : 'bg-emerald-50 text-emerald-700 border-emerald-100'}`}>
+                                    <div className="flex items-center gap-3 animate-in fade-in slide-in-from-left duration-300 flex-shrink-0 min-w-0">
+                                        <ChevronRight size={16} className="text-slate-300 flex-shrink-0" />
+                                        <button onClick={() => updateScope('itemId', null)} className={`max-w-[200px] truncate px-4 py-1.5 text-[11px] font-black uppercase tracking-widest rounded-lg border shadow-sm transition-colors cursor-pointer ${scope.itemId ? 'bg-white text-slate-500 hover:text-slate-900 border-slate-200' : 'bg-emerald-50 text-emerald-700 border-emerald-100'}`} title={subItems.find(p => p.id === scope.subProductId)?.name || scope.subProductId}>
                                             {subItems.find(p => p.id === scope.subProductId)?.name || scope.subProductId}
                                         </button>
                                     </div>
                                 )}
                                 {scope.itemId && (
-                                    <div className="flex items-center gap-3 animate-in fade-in slide-in-from-left duration-300">
-                                        <ChevronRight size={18} className="text-slate-300" />
-                                        <div className="px-4 py-1.5 bg-rose-50 text-rose-700 text-[11px] font-black uppercase tracking-widest rounded-lg border border-rose-100 shadow-sm">
+                                    <div className="flex items-center gap-3 animate-in fade-in slide-in-from-left duration-300 flex-shrink-0 min-w-0">
+                                        <ChevronRight size={16} className="text-slate-300 flex-shrink-0" />
+                                        <div className="max-w-[200px] truncate px-4 py-1.5 bg-rose-50 text-rose-700 text-[11px] font-black uppercase tracking-widest rounded-lg border border-rose-100 shadow-sm" title={productItems.find(i => i.id === scope.itemId)?.name || scope.itemId}>
                                             {productItems.find(i => i.id === scope.itemId)?.name || scope.itemId}
                                         </div>
                                     </div>
                                 )}
                             </div>
 
-                            <div className="flex items-center gap-8">
-                                <div className="flex items-center gap-3 bg-indigo-50 px-4 py-1.5 rounded-full border border-indigo-100">
-                                    <span className="text-[10px] font-black text-indigo-700 uppercase tracking-widest flex items-center gap-1.5">
-                                        <Globe size={12} /> GLOBAL CONTEXT ENABLED
-                                    </span>
-                                </div>
+                            <div className="flex items-center flex-shrink-0 ml-4">
                                 <UserCircle size={24} className="text-slate-300 cursor-pointer hover:text-slate-900 transition-colors" />
                             </div>
                         </header>

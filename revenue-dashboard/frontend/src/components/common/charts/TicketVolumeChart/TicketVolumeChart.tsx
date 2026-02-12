@@ -2,8 +2,12 @@ import React from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useTicketVolume } from '@/hooks';
 
-const TicketVolumeChart: React.FC = () => {
-    const { data } = useTicketVolume();
+interface ChartProps {
+    mainProductName?: string;
+}
+
+const TicketVolumeChart: React.FC<ChartProps> = ({ mainProductName }) => {
+    const { data } = useTicketVolume(mainProductName);
 
     return (
         <ResponsiveContainer width="100%" height="100%">

@@ -1,12 +1,9 @@
 import React from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { useTicketTrends } from '@/hooks';
 
 const TicketTrendsLine: React.FC = () => {
-    const data = [
-        { month: 'Jan', tickets: 45 }, { month: 'Feb', tickets: 38 },
-        { month: 'Mar', tickets: 42 }, { month: 'Apr', tickets: 35 },
-        { month: 'May', tickets: 28 }, { month: 'Jun', tickets: 24 }
-    ];
+    const { data } = useTicketTrends();
 
     return (
         <ResponsiveContainer width="100%" height="100%">

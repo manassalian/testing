@@ -1,71 +1,79 @@
-import React, { useMemo, useState } from 'react';
-import { Search, Filter, Download } from 'lucide-react';
-import CustomerRegistry from './CustomerRegistry/CustomerRegistry';
+import React, { lazy, Suspense } from 'react';
+import { BentoGrid, BentoGridItem } from '@/components/common/layout/BentoGrid';
+import { KPIGrid } from '@/components/common/widgets/KPICard';
+import { useItemKPIs } from '@/hooks/useItemKPIs';
+
+const ItemRevenueWaterfall = lazy(() => import('@/components/common/charts/ItemRevenueWaterfall'));
+const CustomerRevenueHist = lazy(() => import('@/components/common/charts/CustomerRevenueHist'));
+const ChurnRiskSegmentation = lazy(() => import('@/components/common/charts/ChurnRiskSegmentation'));
+const TopCustomersTable = lazy(() => import('@/components/common/widgets/TopCustomersTable'));
+const RegionDistribution = lazy(() => import('@/components/common/charts/RegionDistribution/RegionDistribution'));
+const CustomerChurnTimeline = lazy(() => import('@/components/common/charts/CustomerChurnTimeline'));
+const RevenueVsTicketsScatter = lazy(() => import('@/components/common/charts/RevenueVsTicketsScatter'));
+const SurvivalCurve = lazy(() => import('@/components/common/charts/SurvivalCurve'));
+const ResolutionSLAGauge = lazy(() => import('@/components/common/charts/ResolutionSLAGauge'));
+const TicketTimelineGantt = lazy(() => import('@/components/common/charts/TicketTimelineGantt'));
+
+const ChartLoader = () => (
+    <div className="w-full h-full flex items-center justify-center bg-slate-50/50 rounded-xl">
+        <div className="flex gap-2">
+            <div className="w-2.5 h-2.5 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
+            <div className="w-2.5 h-2.5 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
+            <div className="w-2.5 h-2.5 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+        </div>
+    </div>
+);
 
 interface Stage4ItemProps {
-    itemId: string;
+    itemId: string | null;
     onCustomerSelect: (customer: any) => void;
 }
 
-const Stage4Item: React.FC<Stage4ItemProps> = ({ itemId, onCustomerSelect }) => {
-    const [searchQuery, setSearchQuery] = useState('');
-
-    // Mock Customer Data (Logic-Hook target)
-    const customers = useMemo(() => {
-        return Array.from({ length: 15 }).map((_, i) => ({
-            id: `CUST-${1000 + i}`,
-            name: ['Global Tech', 'Nexus Corp', 'Starlight Inc', 'Veridian Solutions', 'Aether systems'][i % 5] + ` ${i + 1}`,
-            revenue: (Math.random() * 50000 + 5000).toLocaleString('en-US', { style: 'currency', currency: 'USD' }),
-            riskScore: Math.floor(Math.random() * 100),
-            status: Math.random() > 0.7 ? 'At Risk' : 'Healthy',
-            lastActive: `${Math.floor(Math.random() * 30)} days ago`,
-            trend: Math.random() > 0.5 ? 'up' : 'down'
-        }));
-    }, [itemId]);
-
-    const filteredCustomers = customers.filter(c =>
-        c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        c.id.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, onCustomerSelect }) => {
+    const kpis = useItemKPIs();
 
     return (
-        <div className="flex flex-col h-full space-y-6 p-10 animate-in fade-in duration-700">
-            <div className="flex justify-between items-center">
-                {/* Header & Search logic */}
-                <div className="space-y-1">
-                    <h3 className="text-[14px] font-black text-slate-800 uppercase tracking-widest leading-none">
-                        Granular Customer Matrix for {itemId}
-                    </h3>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                        Total Records: {filteredCustomers.length} • Diagnostic Scan Active
-                    </p>
-                </div>
-
-                <div className="flex gap-4">
-                    {/* Search Bar... */}
-                    <div className="relative group">
-                        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-600 transition-colors" />
-                        <input
-                            type="text"
-                            placeholder="SEARCH BY CUST ID OR NAME..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            className="h-10 w-80 bg-white/80 border border-slate-200 rounded-xl pl-10 pr-4 text-[11px] font-bold text-slate-800 placeholder:text-slate-300 focus:outline-none focus:border-indigo-200 focus:ring-4 focus:ring-indigo-50/50 transition-all shadow-sm"
-                        />
-                    </div>
-                    <button className="flex items-center gap-2 px-5 bg-white border border-slate-200 text-slate-600 rounded-xl text-[11px] font-black uppercase hover:bg-slate-50 transition-colors shadow-sm">
-                        <Filter size={14} /> Filter
-                    </button>
-                    <button className="flex items-center gap-2 px-5 bg-slate-900 text-white rounded-xl text-[11px] font-black uppercase hover:bg-slate-800 transition-colors shadow-xl shadow-slate-200">
-                        <Download size={14} /> Export CSV
-                    </button>
+        <div className="pt-4 px-12 pb-8 animate-in fade-in duration-700">
+            <div className="max-w-[2200px] mx-auto w-full space-y-4">
+                <KPIGrid kpis={kpis} />
+                <div className="mt-6">
+                    <BentoGrid>
+                        <BentoGridItem size="6x2" title="Item Revenue Waterfall" showHeader>
+                            <Suspense fallback={<ChartLoader />}><ItemRevenueWaterfall /></Suspense>
+                        </BentoGridItem>
+                        <BentoGridItem size="3x2" title="Customer Revenue Distribution" showHeader>
+                            <Suspense fallback={<ChartLoader />}><CustomerRevenueHist /></Suspense>
+                        </BentoGridItem>
+                        <BentoGridItem size="3x2" title="Churn Risk Segmentation" showHeader>
+                            <Suspense fallback={<ChartLoader />}><ChurnRiskSegmentation /></Suspense>
+                        </BentoGridItem>
+                        <BentoGridItem size="12x3" title="Top Customers" description="Click to view customer details" showHeader>
+                            <Suspense fallback={<ChartLoader />}><TopCustomersTable itemId={itemId} onCustomerClick={onCustomerSelect} /></Suspense>
+                        </BentoGridItem>
+                        <BentoGridItem size="6x3" title="Geographic Heat Map" showHeader>
+                            <Suspense fallback={<ChartLoader />}><RegionDistribution /></Suspense>
+                        </BentoGridItem>
+                        <BentoGridItem size="6x3" title="Ticket Timeline" showHeader>
+                            <div className="flex items-center justify-center h-full text-slate-400"><TicketTimelineGantt /></div>
+                        </BentoGridItem>
+                        <BentoGridItem size="3x3" title="Customer Churn Timeline" showHeader>
+                            <Suspense fallback={<ChartLoader />}><CustomerChurnTimeline /></Suspense>
+                        </BentoGridItem>
+                        <BentoGridItem size="3x3" title="Revenue vs Tickets" showHeader>
+                            <Suspense fallback={<ChartLoader />}><RevenueVsTicketsScatter /></Suspense>
+                        </BentoGridItem>
+                        <BentoGridItem size="3x3" title="Survival Curve" showHeader>
+                            <Suspense fallback={<ChartLoader />}><SurvivalCurve /></Suspense>
+                        </BentoGridItem>
+                        <BentoGridItem size="3x3" title="Resolution SLA Compliance" showHeader>
+                            <Suspense fallback={<ChartLoader />}><ResolutionSLAGauge /></Suspense>
+                        </BentoGridItem>
+                    </BentoGrid>
                 </div>
             </div>
-
-            {/* Customer Registry Feature */}
-            <CustomerRegistry customers={filteredCustomers} onSelect={onCustomerSelect} />
         </div>
     );
-};
+});
 
+Stage4Item.displayName = 'Stage4Item';
 export default Stage4Item;
