@@ -28,50 +28,52 @@ const OpenVsClosedTickets: React.FC<OpenVsClosedTicketsProps> = ({
   }
 
   return (
-    <ResponsiveContainer width="100%" height={height}>
+    <ResponsiveContainer width="100%" height="100%">
       <BarChart
         data={data}
-        margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
+        margin={{ top: 20, right: 30, left: 20, bottom: 10 }}
       >
         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
         <XAxis
           dataKey="month"
-          tick={{ fontSize: 12, fill: '#64748b' }}
+          tick={{ fontSize: 14, fill: '#64748b', fontWeight: 600 }}
           tickLine={false}
-          axisLine={{ stroke: '#e2e8f0' }}
+          axisLine={{ stroke: '#e2e8f0', strokeWidth: 2 }}
         />
         <YAxis
-          tick={{ fontSize: 12, fill: '#64748b' }}
+          tick={{ fontSize: 14, fill: '#64748b', fontWeight: 600 }}
           tickLine={false}
-          axisLine={{ stroke: '#e2e8f0' }}
+          axisLine={{ stroke: '#e2e8f0', strokeWidth: 2 }}
+          width={60}
         />
         <Tooltip
           contentStyle={{
             borderRadius: '12px',
             border: 'none',
             boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
-            fontSize: '12px',
-            padding: '12px'
+            fontSize: '14px',
+            padding: '12px 16px'
           }}
           cursor={{ fill: 'rgba(203, 213, 225, 0.3)' }}
         />
         <Legend
-          wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }}
+          wrapperStyle={{ fontSize: '14px', paddingTop: '15px', fontWeight: 600 }}
           iconType="circle"
+          iconSize={10}
         />
         <Bar
           dataKey="open"
           name="Open Tickets"
           fill="#f59e0b"
-          radius={[4, 4, 0, 0]}
-          maxBarSize={40}
+          radius={[6, 6, 0, 0]}
+          maxBarSize={50}
         />
         <Bar
           dataKey="closed"
           name="Closed Tickets"
           fill="#10b981"
-          radius={[4, 4, 0, 0]}
-          maxBarSize={40}
+          radius={[6, 6, 0, 0]}
+          maxBarSize={50}
         />
       </BarChart>
     </ResponsiveContainer>

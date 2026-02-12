@@ -2,34 +2,38 @@ import React, { lazy, Suspense } from 'react';
 import { BentoGrid, BentoGridItem } from '@/components/common/layout/BentoGrid';
 import { KPIGrid } from '@/components/common/widgets/KPICard';
 import { useBUKPIs } from '@/hooks/useBUKPIs';
+import { RESPONSIVE_CONFIG } from '@/config/responsive.config';
 
-// Lazy load chart components
-const ProductsBarChart = lazy(() => import('@/components/common/widgets/ProductsBarChart'));
-const TopProductsByRevenue = lazy(() => import('@/components/common/charts/TopProductsByRevenue'));
-const ProductChurnRisk = lazy(() => import('@/components/common/charts/ProductChurnRisk'));
+// Lazy load chart components (PRD Section 5.2 - 10 Charts)
+const ProductsList = lazy(() => import('@/components/common/charts/ProductsList/ProductsList'));
+const ProductsByRevenue = lazy(() => import('@/components/common/charts/ProductsByRevenue/ProductsByRevenue'));
+const ProductsByChurnRisk = lazy(() => import('@/components/common/charts/ProductsByChurnRisk/ProductsByChurnRisk'));
+const RevenueTrend = lazy(() => import('@/components/common/charts/RevenueTrend/RevenueTrend'));
+const OpenVsClosedTickets = lazy(() => import('@/components/common/charts/OpenVsClosedTickets/OpenVsClosedTickets'));
+const ChurnRisk = lazy(() => import('@/components/common/charts/ChurnRisk/ChurnRisk'));
 const RegionDistribution = lazy(() => import('@/components/common/charts/RegionDistribution/RegionDistribution'));
-const ResolutionTimeChart = lazy(() => import('@/components/common/charts/ResolutionTimeChart'));
-const ChannelUsageChart = lazy(() => import('@/components/common/charts/ChannelUsageChart'));
-const CustomerRetentionTrend = lazy(() => import('@/components/common/charts/CustomerRetentionTrend'));
+const MonthlyChurnRate = lazy(() => import('@/components/common/charts/MonthlyChurnRate/MonthlyChurnRate'));
+const MonthlyTicketsRaised = lazy(() => import('@/components/common/charts/MonthlyTicketsRaised/MonthlyTicketsRaised'));
+const ChannelUsage = lazy(() => import('@/components/common/charts/ChannelUsage/ChannelUsage'));
 
 const ChartLoader = () => (
-    <div className="w-full h-full flex items-center justify-center bg-slate-50/50 rounded-xl">
+    <div className="w-full h-full flex items-center justify-center bg-slate-50 rounded-lg">
         <div className="flex gap-2">
-            <div className="w-2.5 h-2.5 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
-            <div className="w-2.5 h-2.5 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
-            <div className="w-2.5 h-2.5 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+            <div className="w-2 h-2 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
+            <div className="w-2 h-2 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
+            <div className="w-2 h-2 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
         </div>
     </div>
 );
 
 /**
- * Stage1_BU - Business Unit Operating System
+ * Stage1_BU - Business Unit Dashboard
  *
- * REFACTORED: Follows Stage0 pattern
- * - Feature folder only has composition
- * - All charts in common/charts/
- * - All hooks in hooks/
- * - Clean, maintainable structure
+ * PRD Section 5.2: BUSINESS UNIT DASHBOARD
+ * - 5 KPIs (Total Revenue, Average Revenue, Ticket Resolution %, Churn Rate, Total Support Tickets)
+ * - 10 Charts (Top Products, Revenue Ranking, Churn Risk, Monthly Revenue, Tickets, Churn, Geography, Churn Timeline, Tickets Raised, Channels)
+ * - Reuses components from Overall Portfolio where applicable
+ * - Responsive design using responsive.config.ts
  */
 
 import { Product } from '@/hooks/useProductsInBU';
@@ -48,63 +52,157 @@ const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ buId, productsInBU, upda
     const kpis = useBUKPIs({ buId });
 
     return (
-        <div className="pt-4 px-12 pb-8 animate-in fade-in duration-700">
-            <div className="max-w-[2200px] mx-auto w-full space-y-4">
+        <div className={`min-h-screen bg-slate-50 ${RESPONSIVE_CONFIG.container.padding.mobile} ${RESPONSIVE_CONFIG.container.padding.desktop}`}>
+            <div className={`${RESPONSIVE_CONFIG.container.maxWidth} mx-auto w-full ${RESPONSIVE_CONFIG.container.spacing.mobile} ${RESPONSIVE_CONFIG.container.spacing.desktop}`}>
 
-                {/* KPI Cards */}
+                {/* Top Level KPIs - Static Display */}
                 <KPIGrid kpis={kpis} />
 
-                {/* Analytics Bento Grid */}
-                <div className="mt-6">
-                    <BentoGrid>
-                        {/* Row 1: Products in BU (12x2) */}
-                        <BentoGridItem size="12x2" title="Products in Business Unit" description="Click any product to drill down" showHeader>
-                            <Suspense fallback={<ChartLoader />}>
-                                <ProductsBarChart products={productsInBU} onProductClick={(name) => updateScope('productId', name)} />
-                            </Suspense>
-                        </BentoGridItem>
+                {/* Analytics Charts - Bento Grid Layout */}
+                <BentoGrid gap="md">
+                    {/* Row 1: Top Products List (6x3) + Products by Revenue (6x3) */}
+                    <BentoGridItem
+                        size="6x3"
+                        title="Top Products"
+                        description="Interactive list with drill-down capability"
+                        showHeader
+                        noPadding
+                    >
+                        <Suspense fallback={<ChartLoader />}>
+                            <ProductsList onProductClick={(id) => updateScope('productId', id)} />
+                        </Suspense>
+                    </BentoGridItem>
 
-                        {/* Row 2: Revenue (4x2) + Churn Risk (4x2) + Retention (4x2) */}
-                        <BentoGridItem size="4x2" title="Top Products by Revenue" description="Highest performing products" showHeader>
+                    <BentoGridItem
+                        size="6x3"
+                        title="Top Products by Revenue"
+                        description="Bar chart showing product revenue ranking"
+                        showHeader
+                        noPadding
+                    >
+                        <div className="h-full w-full p-4">
                             <Suspense fallback={<ChartLoader />}>
-                                <TopProductsByRevenue />
+                                <ProductsByRevenue height="100%" onProductClick={(id) => updateScope('productId', id)} />
                             </Suspense>
-                        </BentoGridItem>
+                        </div>
+                    </BentoGridItem>
 
-                        <BentoGridItem size="4x2" title="Products by Churn Risk" description="Risk level distribution" showHeader>
+                    {/* Row 2: Products by Churn Risk (12x2) */}
+                    <BentoGridItem
+                        size="12x2"
+                        title="Top Products by Churn Risk"
+                        description="Risk-ranked product list"
+                        showHeader
+                        noPadding
+                    >
+                        <div className="h-full w-full p-4">
                             <Suspense fallback={<ChartLoader />}>
-                                <ProductChurnRisk />
+                                <ProductsByChurnRisk height="100%" />
                             </Suspense>
-                        </BentoGridItem>
+                        </div>
+                    </BentoGridItem>
 
-                        <BentoGridItem size="4x2" title="Customer Retention Trend" description="Active customers over time" showHeader>
+                    {/* Row 3: Monthly Revenue (6x2) + Open vs Closed Tickets (6x2) */}
+                    <BentoGridItem
+                        size="6x2"
+                        title="Monthly Revenue"
+                        description="Area/Line chart for BU revenue trends"
+                        showHeader
+                        noPadding
+                    >
+                        <div className="h-full w-full p-4">
                             <Suspense fallback={<ChartLoader />}>
-                                <CustomerRetentionTrend />
+                                <RevenueTrend height="100%" />
                             </Suspense>
-                        </BentoGridItem>
+                        </div>
+                    </BentoGridItem>
 
-                        {/* Row 3: Geographic (6x3) + Resolution (3x3) + Channel (3x3) */}
-                        <BentoGridItem size="6x3" title="BU Geographic Distribution" description="Countries served by this Business Unit" showHeader>
+                    <BentoGridItem
+                        size="6x2"
+                        title="Open vs Closed Tickets"
+                        description="Ticket status comparison"
+                        showHeader
+                        noPadding
+                    >
+                        <div className="h-full w-full p-4">
+                            <Suspense fallback={<ChartLoader />}>
+                                <OpenVsClosedTickets height="100%" />
+                            </Suspense>
+                        </div>
+                    </BentoGridItem>
+
+                    {/* Row 4: Churn Distribution (4x2) + Monthly Churn Rate (4x2) + Monthly Tickets Raised (4x2) */}
+                    <BentoGridItem
+                        size="4x2"
+                        title="Churn Distribution"
+                        description="Pie chart of churn categories"
+                        showHeader
+                        noPadding
+                    >
+                        <div className="h-full w-full p-4 flex items-center justify-center">
+                            <Suspense fallback={<ChartLoader />}>
+                                <ChurnRisk height="100%" />
+                            </Suspense>
+                        </div>
+                    </BentoGridItem>
+
+                    <BentoGridItem
+                        size="4x2"
+                        title="Monthly Churn Rate Timeline"
+                        description="Time series churn analysis"
+                        showHeader
+                        noPadding
+                    >
+                        <div className="h-full w-full p-4">
+                            <Suspense fallback={<ChartLoader />}>
+                                <MonthlyChurnRate height="100%" />
+                            </Suspense>
+                        </div>
+                    </BentoGridItem>
+
+                    <BentoGridItem
+                        size="4x2"
+                        title="Monthly Tickets Raised"
+                        description="Ticket volume trends"
+                        showHeader
+                        noPadding
+                    >
+                        <div className="h-full w-full p-4">
+                            <Suspense fallback={<ChartLoader />}>
+                                <MonthlyTicketsRaised height="100%" />
+                            </Suspense>
+                        </div>
+                    </BentoGridItem>
+
+                    {/* Row 5: Geographic Count (6x3) + Channel Usage (6x3) */}
+                    <BentoGridItem
+                        size="6x3"
+                        title="Geographic Count"
+                        description="Map showing customers + revenue by region"
+                        showHeader
+                        noPadding
+                    >
+                        <div className="h-full w-full p-4">
                             <Suspense fallback={<ChartLoader />}>
                                 <RegionDistribution />
                             </Suspense>
-                        </BentoGridItem>
+                        </div>
+                    </BentoGridItem>
 
-                        <BentoGridItem size="3x3" title="Resolution Time by Product" description="Average support resolution" showHeader>
-                            <div className="flex flex-col h-full w-full justify-center">
-                                <Suspense fallback={<ChartLoader />}>
-                                    <ResolutionTimeChart />
-                                </Suspense>
-                            </div>
-                        </BentoGridItem>
-
-                        <BentoGridItem size="3x3" title="Support Channel Usage" description="Primary communication channels" showHeader>
+                    <BentoGridItem
+                        size="6x3"
+                        title="Channel Usage"
+                        description="Distribution of customer channels"
+                        showHeader
+                        noPadding
+                    >
+                        <div className="h-full w-full p-4">
                             <Suspense fallback={<ChartLoader />}>
-                                <ChannelUsageChart />
+                                <ChannelUsage height="100%" />
                             </Suspense>
-                        </BentoGridItem>
-                    </BentoGrid>
-                </div>
+                        </div>
+                    </BentoGridItem>
+                </BentoGrid>
             </div>
         </div>
     );

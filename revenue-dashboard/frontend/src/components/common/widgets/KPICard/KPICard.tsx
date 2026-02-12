@@ -1,6 +1,7 @@
 import React from 'react';
 import { LucideIcon } from 'lucide-react';
 import { cn } from '@/utils/classnames';
+import { RESPONSIVE_CONFIG } from '@/config/responsive.config';
 
 /**
  * KPICard Component - Shared design across all stages
@@ -114,8 +115,9 @@ const KPICard: React.FC<KPICardProps> = ({
     return (
         <div
             className={cn(
-                'relative rounded-2xl p-4 sm:p-5 transition-all duration-300 overflow-hidden border-2 shadow-sm hover:shadow-md',
-                'min-h-[130px] sm:min-h-[145px]',
+                'relative rounded-2xl transition-all duration-300 overflow-hidden border-2 shadow-sm hover:shadow-md',
+                RESPONSIVE_CONFIG.kpi.container.padding,
+                RESPONSIVE_CONFIG.kpi.container.height,
                 theme.bg,
                 theme.border,
                 className
@@ -123,28 +125,34 @@ const KPICard: React.FC<KPICardProps> = ({
         >
             {/* Static Display - No Click Expansion */}
             <div className="relative z-10 flex flex-col h-full justify-between">
-                <div className="flex justify-between items-start mb-3 sm:mb-4">
+                <div className="flex justify-between items-start mb-2 sm:mb-3 lg:mb-4">
                     <span className={cn(
-                        'text-[10px] sm:text-xs font-bold uppercase tracking-wider leading-tight',
+                        RESPONSIVE_CONFIG.kpi.label.size,
+                        RESPONSIVE_CONFIG.kpi.label.weight,
+                        'uppercase tracking-wider leading-tight',
                         theme.label
                     )}>
                         {label}
                     </span>
-                    <div className={cn('p-1.5 sm:p-2 rounded-lg flex-shrink-0', theme.icon)}>
-                        <Icon size={16} className="sm:w-5 sm:h-5" />
+                    <div className={cn(RESPONSIVE_CONFIG.kpi.icon.container, 'rounded-lg flex-shrink-0', theme.icon)}>
+                        <Icon className={RESPONSIVE_CONFIG.kpi.icon.size} />
                     </div>
                 </div>
 
-                <div className="flex flex-col gap-1 sm:gap-1.5">
+                <div className="flex flex-col gap-0.5 sm:gap-1 lg:gap-1.5">
                     <h3 className={cn(
-                        'text-2xl sm:text-3xl font-black tracking-tight leading-tight',
+                        RESPONSIVE_CONFIG.kpi.value.size,
+                        RESPONSIVE_CONFIG.kpi.value.weight,
+                        'tracking-tight leading-tight',
                         theme.text
                     )}>
                         {value}
                     </h3>
                     {trend && (
                         <div className={cn(
-                            'flex items-center gap-1 text-[10px] sm:text-xs font-bold',
+                            'flex items-center gap-1',
+                            RESPONSIVE_CONFIG.kpi.trend.size,
+                            'font-bold',
                             theme.label
                         )}>
                             <span className={trendUp ? 'text-emerald-600' : 'text-rose-600'}>
@@ -158,10 +166,10 @@ const KPICard: React.FC<KPICardProps> = ({
 
             {/* Decorative background icon */}
             <div className={cn(
-                'absolute -bottom-3 sm:-bottom-4 -right-3 sm:-right-4 opacity-5 pointer-events-none',
+                'absolute -bottom-2 sm:-bottom-3 lg:-bottom-5 -right-2 sm:-right-3 lg:-right-5 opacity-5 pointer-events-none',
                 theme.text
             )}>
-                <Icon size={60} className="sm:w-[75px] sm:h-[75px]" />
+                <Icon className={RESPONSIVE_CONFIG.kpi.decorative.size} />
             </div>
         </div>
     );

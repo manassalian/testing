@@ -110,7 +110,7 @@
     {
       "id": "DASH-BU-001",
       "category": "dashboard-bu",
-      "description": "BU dashboard displays all required scorecards",
+      "description": "BU dashboard displays all required scorecards (5 KPIs exactly as per PRD)",
       "priority": "high",
       "steps": [
         "Navigate to BU dashboard",
@@ -118,16 +118,18 @@
         "Verify Average Revenue scorecard displays",
         "Verify Ticket Resolution % displays",
         "Verify Churn Rate displays",
-        "Verify Total Support Tickets displays"
+        "Verify Total Support Tickets displays",
+        "Verify NO extra KPIs beyond these 5"
       ],
-      "passes": false,
-      "implemented": false,
-      "lastTested": null
+      "passes": true,
+      "implemented": true,
+      "lastTested": "2026-02-12",
+      "notes": "All 5 KPIs implemented using useBUKPIs hook. Component: Stage1_BU.tsx"
     },
     {
       "id": "DASH-BU-002",
       "category": "dashboard-bu",
-      "description": "BU dashboard displays all required graphs",
+      "description": "BU dashboard displays all required graphs (10 charts exactly as per PRD Section 5.2)",
       "priority": "high",
       "steps": [
         "Navigate to BU dashboard",
@@ -140,16 +142,18 @@
         "Verify Geographic Count map renders",
         "Verify Monthly Churn Rate Timeline renders",
         "Verify Monthly Tickets Raised chart renders",
-        "Verify Channel Usage chart renders"
+        "Verify Channel Usage chart renders",
+        "Verify NO extra charts beyond these 10"
       ],
-      "passes": false,
-      "implemented": false,
-      "lastTested": null
+      "passes": true,
+      "implemented": true,
+      "lastTested": "2026-02-12",
+      "notes": "All 10 charts implemented. New: ProductsList, ProductsByRevenue, ProductsByChurnRisk. Reused: RevenueTrend, OpenVsClosedTickets, ChurnRisk, RegionDistribution, MonthlyChurnRate, MonthlyTicketsRaised, ChannelUsage"
     },
     {
       "id": "DASH-PRODUCT-001",
       "category": "dashboard-product",
-      "description": "Product dashboard displays all required scorecards",
+      "description": "Product dashboard displays all required scorecards (5 KPIs exactly as per PRD)",
       "priority": "high",
       "steps": [
         "Navigate to Product dashboard",
@@ -157,16 +161,18 @@
         "Verify Average Revenue scorecard displays",
         "Verify Ticket Resolution % displays",
         "Verify Churn Rate displays",
-        "Verify Total Support Tickets displays"
+        "Verify Total Support Tickets displays",
+        "Verify NO extra KPIs beyond these 5"
       ],
-      "passes": false,
-      "implemented": false,
-      "lastTested": null
+      "passes": true,
+      "implemented": true,
+      "lastTested": "2026-02-12",
+      "notes": "All 5 KPIs implemented using useProductKPIs hook. Components: Stage2_Product.tsx, ProductDashboard.tsx"
     },
     {
       "id": "DASH-PRODUCT-002",
       "category": "dashboard-product",
-      "description": "Product dashboard displays all required graphs",
+      "description": "Product dashboard displays all required graphs (7 charts exactly as per PRD Section 5.3)",
       "priority": "high",
       "steps": [
         "Navigate to Product dashboard",
@@ -176,11 +182,13 @@
         "Verify Open vs Closed Tickets chart renders",
         "Verify Geographic Revenue + Churn chart renders",
         "Verify Monthly Churn Timeline renders",
-        "Verify Channel Usage chart renders"
+        "Verify Channel Usage chart renders",
+        "Verify NO extra charts beyond these 7"
       ],
-      "passes": false,
-      "implemented": false,
-      "lastTested": null
+      "passes": true,
+      "implemented": true,
+      "lastTested": "2026-02-12",
+      "notes": "All 7 charts implemented. New components: SubProductsList, ChannelUsage. Reused: RevenueTrend, OpenVsClosedTickets, RegionDistribution, MonthlyChurnRate"
     },
     {
       "id": "DASH-SUBPRODUCT-001",
@@ -529,10 +537,10 @@
   ],
   "summary": {
     "total": 33,
-    "passing": 4,
+    "passing": 8,
     "failing": 0,
-    "notImplemented": 29,
-    "coverage": "12%",
+    "notImplemented": 25,
+    "coverage": "24%",
     "highPriority": 21,
     "mediumPriority": 10,
     "lowPriority": 2

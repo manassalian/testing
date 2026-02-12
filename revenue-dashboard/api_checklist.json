@@ -320,9 +320,11 @@
       "endpoint": "/api/v1/product/{id}/revenue",
       "method": "GET",
       "status": "not_ready",
-      "integrated": false,
+      "integrated": true,
+      "usingMockData": true,
       "lastUpdated": "2026-02-12",
-      "mockDataPath": "/mocks/data/product/revenue.json"
+      "mockDataPath": "/hooks/useProductKPIs.ts (inline mock data)",
+      "component": "Stage2_Product.tsx, ProductDashboard.tsx"
     },
     {
       "id": "PRODUCT-API-002",
@@ -332,9 +334,11 @@
       "endpoint": "/api/v1/product/{id}/tickets",
       "method": "GET",
       "status": "not_ready",
-      "integrated": false,
+      "integrated": true,
+      "usingMockData": true,
       "lastUpdated": "2026-02-12",
-      "mockDataPath": "/mocks/data/product/tickets.json"
+      "mockDataPath": "/hooks/useProductKPIs.ts (inline mock data)",
+      "component": "Stage2_Product.tsx, ProductDashboard.tsx"
     },
     {
       "id": "PRODUCT-API-003",
@@ -344,9 +348,11 @@
       "endpoint": "/api/v1/product/{id}/churn",
       "method": "GET",
       "status": "not_ready",
-      "integrated": false,
+      "integrated": true,
+      "usingMockData": true,
       "lastUpdated": "2026-02-12",
-      "mockDataPath": "/mocks/data/product/churn.json"
+      "mockDataPath": "/hooks/useProductKPIs.ts (inline mock data)",
+      "component": "Stage2_Product.tsx, ProductDashboard.tsx"
     },
     {
       "id": "PRODUCT-API-004",
@@ -356,9 +362,11 @@
       "endpoint": "/api/v1/product/{id}/subproducts",
       "method": "GET",
       "status": "not_ready",
-      "integrated": false,
+      "integrated": true,
+      "usingMockData": true,
       "lastUpdated": "2026-02-12",
-      "mockDataPath": "/mocks/data/product/subproducts.json"
+      "mockDataPath": "/components/common/charts/SubProductsList/SubProductsList.tsx (inline mock data)",
+      "component": "SubProductsList.tsx"
     },
     {
       "id": "PRODUCT-API-005",
@@ -368,9 +376,11 @@
       "endpoint": "/api/v1/product/{id}/subproducts/by-churn-risk",
       "method": "GET",
       "status": "not_ready",
-      "integrated": false,
+      "integrated": true,
+      "usingMockData": true,
       "lastUpdated": "2026-02-12",
-      "mockDataPath": "/mocks/data/product/subproducts-by-churn-risk.json"
+      "mockDataPath": "/components/common/charts/SubProductsList/SubProductsList.tsx (inline mock data)",
+      "component": "SubProductsList.tsx"
     },
     {
       "id": "PRODUCT-API-006",
@@ -380,9 +390,11 @@
       "endpoint": "/api/v1/product/{id}/revenue/monthly",
       "method": "GET",
       "status": "not_ready",
-      "integrated": false,
+      "integrated": true,
+      "usingMockData": true,
       "lastUpdated": "2026-02-12",
-      "mockDataPath": "/mocks/data/product/revenue-monthly.json"
+      "mockDataPath": "/hooks/useRevenueTrend.ts (inline mock data)",
+      "component": "RevenueTrend.tsx"
     },
     {
       "id": "PRODUCT-API-007",
@@ -392,9 +404,11 @@
       "endpoint": "/api/v1/product/{id}/tickets/open-vs-closed",
       "method": "GET",
       "status": "not_ready",
-      "integrated": false,
+      "integrated": true,
+      "usingMockData": true,
       "lastUpdated": "2026-02-12",
-      "mockDataPath": "/mocks/data/product/tickets-open-vs-closed.json"
+      "mockDataPath": "/hooks/useOpenVsClosedTickets.ts (inline mock data)",
+      "component": "OpenVsClosedTickets.tsx"
     },
     {
       "id": "PRODUCT-API-008",
@@ -404,9 +418,11 @@
       "endpoint": "/api/v1/product/{id}/geography",
       "method": "GET",
       "status": "not_ready",
-      "integrated": false,
+      "integrated": true,
+      "usingMockData": true,
       "lastUpdated": "2026-02-12",
-      "mockDataPath": "/mocks/data/product/geography.json"
+      "mockDataPath": "/hooks/useRegionDistribution.ts (inline mock data)",
+      "component": "RegionDistribution.tsx"
     },
     {
       "id": "PRODUCT-API-009",
@@ -416,9 +432,11 @@
       "endpoint": "/api/v1/product/{id}/churn/monthly",
       "method": "GET",
       "status": "not_ready",
-      "integrated": false,
+      "integrated": true,
+      "usingMockData": true,
       "lastUpdated": "2026-02-12",
-      "mockDataPath": "/mocks/data/product/churn-monthly.json"
+      "mockDataPath": "/hooks/useChurnTimeline.ts (inline mock data)",
+      "component": "MonthlyChurnRate.tsx"
     },
     {
       "id": "PRODUCT-API-010",
@@ -428,9 +446,11 @@
       "endpoint": "/api/v1/product/{id}/channels",
       "method": "GET",
       "status": "not_ready",
-      "integrated": false,
+      "integrated": true,
+      "usingMockData": true,
       "lastUpdated": "2026-02-12",
-      "mockDataPath": "/mocks/data/product/channels.json"
+      "mockDataPath": "/components/common/charts/ChannelUsage/ChannelUsage.tsx (inline mock data)",
+      "component": "ChannelUsage.tsx"
     },
     {
       "id": "SUBPRODUCT-API-001",
@@ -666,8 +686,8 @@
     "ready": 0,
     "not_ready": 53,
     "pending": 0,
-    "integrated": 4,
-    "usingMockData": 4,
+    "integrated": 14,
+    "usingMockData": 14,
     "by_level": {
       "authentication": 3,
       "overall": 9,

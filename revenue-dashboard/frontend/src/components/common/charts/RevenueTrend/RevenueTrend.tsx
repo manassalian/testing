@@ -26,18 +26,18 @@ const RevenueTrend: React.FC<RevenueTrendProps> = ({ height = 250 }) => {
     return (
         <div className="w-full h-full flex flex-col">
             {/* Trend Indicator */}
-            <div className="px-2 pb-2 flex items-center justify-end gap-2">
-                <div className="flex items-center gap-1.5 bg-emerald-50 px-2 py-1 rounded-lg">
-                    <TrendingUp size={12} className="text-emerald-600" />
-                    <span className="text-[10px] font-black text-emerald-700">
+            <div className="px-2 pb-3 flex items-center justify-end gap-2">
+                <div className="flex items-center gap-2 bg-emerald-50 px-3 py-1.5 rounded-lg">
+                    <TrendingUp size={16} className="text-emerald-600" />
+                    <span className="text-sm font-black text-emerald-700">
                         +{growth.toFixed(1)}% YoY
                     </span>
                 </div>
             </div>
 
             {/* Chart */}
-            <div className="relative" style={{ height: 250 }}>
-                <ResponsiveContainer width="100%" height={250}>
+            <div className="relative flex-1">
+                <ResponsiveContainer width="100%" height="100%">
                     <AreaChart
                         data={revenueTrendData}
                         margin={{ top: 10, right: 10, left: 0, bottom: 10 }}
@@ -66,18 +66,18 @@ const RevenueTrend: React.FC<RevenueTrendProps> = ({ height = 250 }) => {
 
                         <XAxis
                             dataKey="month"
-                            axisLine={{ stroke: '#cbd5e1', strokeWidth: 1.5 }}
+                            axisLine={{ stroke: '#cbd5e1', strokeWidth: 2 }}
                             tickLine={false}
-                            tick={{ fill: '#64748b', fontSize: 11, fontWeight: 600 }}
-                            dy={8}
+                            tick={{ fill: '#64748b', fontSize: 14, fontWeight: 600 }}
+                            dy={10}
                         />
 
                         <YAxis
-                            axisLine={{ stroke: '#cbd5e1', strokeWidth: 1.5 }}
+                            axisLine={{ stroke: '#cbd5e1', strokeWidth: 2 }}
                             tickLine={false}
-                            tick={{ fill: '#64748b', fontSize: 11, fontWeight: 600 }}
+                            tick={{ fill: '#64748b', fontSize: 14, fontWeight: 600 }}
                             tickFormatter={(value) => `$${value}k`}
-                            width={50}
+                            width={65}
                         />
 
                         <Tooltip
@@ -85,32 +85,33 @@ const RevenueTrend: React.FC<RevenueTrendProps> = ({ height = 250 }) => {
                                 borderRadius: '12px',
                                 border: '2px solid #e2e8f0',
                                 boxShadow: '0 8px 16px -4px rgb(0 0 0 / 0.15)',
-                                padding: '8px 12px'
+                                padding: '10px 14px',
+                                fontSize: '14px'
                             }}
                             formatter={(value: any) => [
-                                <span className="font-bold text-slate-900">${Number(value).toFixed(1)}k</span>,
-                                <span className="text-slate-500 text-xs">Revenue</span>
+                                <span className="font-bold text-slate-900 text-sm">${Number(value).toFixed(1)}k</span>,
+                                <span className="text-slate-500 text-sm">Revenue</span>
                             ]}
-                            labelStyle={{ fontWeight: 'bold', color: '#1e293b', fontSize: '11px' }}
+                            labelStyle={{ fontWeight: 'bold', color: '#1e293b', fontSize: '14px' }}
                         />
 
                         <Area
                             type="monotone"
                             dataKey="revenue"
                             stroke="#3b82f6"
-                            strokeWidth={2.5}
+                            strokeWidth={3}
                             fill="url(#revenueGradient)"
                             dot={{
                                 fill: '#3b82f6',
                                 stroke: '#fff',
-                                strokeWidth: 2,
-                                r: 4
+                                strokeWidth: 2.5,
+                                r: 5
                             }}
                             activeDot={{
                                 fill: '#1e40af',
                                 stroke: '#fff',
-                                strokeWidth: 2.5,
-                                r: 6,
+                                strokeWidth: 3,
+                                r: 7,
                                 style: { filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.2))' }
                             }}
                         />

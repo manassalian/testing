@@ -28,10 +28,10 @@ const MonthlyTicketsRaised: React.FC<MonthlyTicketsRaisedProps> = ({
   }
 
   return (
-    <ResponsiveContainer width="100%" height={height}>
+    <ResponsiveContainer width="100%" height="100%">
       <BarChart
         data={data}
-        margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
+        margin={{ top: 20, right: 30, left: 20, bottom: 10 }}
       >
         <defs>
           <linearGradient id="ticketsGradient" x1="0" y1="0" x2="0" y2="1">
@@ -42,22 +42,23 @@ const MonthlyTicketsRaised: React.FC<MonthlyTicketsRaisedProps> = ({
         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
         <XAxis
           dataKey="month"
-          tick={{ fontSize: 12, fill: '#64748b' }}
+          tick={{ fontSize: 14, fill: '#64748b', fontWeight: 600 }}
           tickLine={false}
-          axisLine={{ stroke: '#e2e8f0' }}
+          axisLine={{ stroke: '#e2e8f0', strokeWidth: 2 }}
         />
         <YAxis
-          tick={{ fontSize: 12, fill: '#64748b' }}
+          tick={{ fontSize: 14, fill: '#64748b', fontWeight: 600 }}
           tickLine={false}
-          axisLine={{ stroke: '#e2e8f0' }}
+          axisLine={{ stroke: '#e2e8f0', strokeWidth: 2 }}
+          width={60}
         />
         <Tooltip
           contentStyle={{
             borderRadius: '12px',
             border: 'none',
             boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
-            fontSize: '12px',
-            padding: '12px'
+            fontSize: '14px',
+            padding: '12px 16px'
           }}
           formatter={(value: number) => [value, 'Tickets Raised']}
           cursor={{ fill: 'rgba(245, 158, 11, 0.1)' }}
@@ -66,7 +67,7 @@ const MonthlyTicketsRaised: React.FC<MonthlyTicketsRaisedProps> = ({
           dataKey="tickets"
           fill="url(#ticketsGradient)"
           radius={[8, 8, 0, 0]}
-          maxBarSize={50}
+          maxBarSize={55}
         />
       </BarChart>
     </ResponsiveContainer>

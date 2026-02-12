@@ -1,6 +1,7 @@
 import React, { lazy, Suspense } from 'react';
 import { X } from 'lucide-react';
 import { BentoGrid, BentoGridItem } from '@/components/common/layout/BentoGrid';
+import { RESPONSIVE_CONFIG } from '@/config/responsive.config';
 
 // Lazy load charts
 const CustomerRevenueTimeline = lazy(() => import('@/components/common/charts/CustomerRevenueTimeline'));
@@ -33,27 +34,30 @@ export const Stage5Customer: React.FC<Stage5CustomerProps> = ({ customer, onClos
     if (!customer) return null;
 
     return (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-[100] animate-in fade-in duration-300">
-            <div className="bg-white rounded-3xl shadow-2xl w-[95vw] h-[95vh] flex flex-col overflow-hidden">
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-[100] animate-in fade-in duration-300 p-2 sm:p-4 lg:p-6">
+            <div className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl w-full h-full sm:w-[95vw] sm:h-[95vh] lg:w-[90vw] lg:h-[90vh] flex flex-col overflow-hidden">
                 {/* Header */}
-                <div className="flex justify-between items-center px-8 py-6 border-b border-slate-200 bg-slate-50">
-                    <div>
-                        <h2 className="text-2xl font-black text-slate-800 uppercase tracking-tight">
+                <div className={`flex justify-between items-center border-b border-slate-200 bg-slate-50 ${RESPONSIVE_CONFIG.container.padding.mobile} ${RESPONSIVE_CONFIG.header.padding.desktop}`}>
+                    <div className={`${RESPONSIVE_CONFIG.header.spacing.mobile} ${RESPONSIVE_CONFIG.header.spacing.desktop}`}>
+                        <h2 className={`${RESPONSIVE_CONFIG.header.title.size} ${RESPONSIVE_CONFIG.header.title.weight} text-slate-800 tracking-tight`}>
                             {customer.name || 'Customer Details'}
                         </h2>
-                        <p className="text-sm text-slate-500 mt-1">Customer ID: {customer.id || 'N/A'}</p>
+                        <p className={`${RESPONSIVE_CONFIG.header.description.size} text-slate-500`}>
+                            Customer ID: {customer.id || 'N/A'}
+                        </p>
                     </div>
                     <button
                         onClick={onClose}
-                        className="p-2 hover:bg-slate-200 rounded-lg transition-colors"
+                        className="p-1.5 sm:p-2 hover:bg-slate-200 rounded-lg transition-colors flex-shrink-0"
+                        aria-label="Close customer details"
                     >
-                        <X size={24} className="text-slate-600" />
+                        <X size={20} className="sm:w-6 sm:h-6 text-slate-600" />
                     </button>
                 </div>
 
                 {/* Content */}
-                <div className="flex-1 overflow-y-auto p-8">
-                    <div className="max-w-[2000px] mx-auto">
+                <div className={`flex-1 overflow-y-auto ${RESPONSIVE_CONFIG.container.padding.mobile} ${RESPONSIVE_CONFIG.container.padding.desktop}`}>
+                    <div className={`${RESPONSIVE_CONFIG.container.maxWidth} mx-auto`}>
                         <BentoGrid>
                             {/* Row 1: Revenue Timeline (6x2) + Ticket History (6x2) */}
                             <BentoGridItem size="6x2" title="Revenue Timeline" showHeader>

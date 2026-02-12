@@ -2,6 +2,7 @@ import React, { lazy, Suspense } from 'react';
 import { BentoGrid, BentoGridItem } from '@/components/common/layout/BentoGrid';
 import { KPIGrid } from '@/components/common/widgets/KPICard';
 import { useItemKPIs } from '@/hooks/useItemKPIs';
+import { RESPONSIVE_CONFIG } from '@/config/responsive.config';
 
 const ItemRevenueWaterfall = lazy(() => import('@/components/common/charts/ItemRevenueWaterfall'));
 const CustomerRevenueHist = lazy(() => import('@/components/common/charts/CustomerRevenueHist'));
@@ -35,8 +36,8 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, onCustomerSe
     const kpis = useItemKPIs(itemId);
 
     return (
-        <div className="pt-4 px-12 pb-8 animate-in fade-in duration-700">
-            <div className="max-w-[2200px] mx-auto w-full space-y-4">
+        <div className={`min-h-screen bg-slate-50 ${RESPONSIVE_CONFIG.container.padding.mobile} ${RESPONSIVE_CONFIG.container.padding.desktop} animate-in fade-in duration-700`}>
+            <div className={`${RESPONSIVE_CONFIG.container.maxWidth} mx-auto w-full ${RESPONSIVE_CONFIG.container.spacing.mobile} ${RESPONSIVE_CONFIG.container.spacing.desktop}`}>
                 <KPIGrid kpis={kpis} />
                 <div className="mt-6">
                     <BentoGrid>
