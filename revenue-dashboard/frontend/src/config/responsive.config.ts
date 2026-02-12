@@ -20,55 +20,55 @@ export const RESPONSIVE_CONFIG = {
   // Header Section
   header: {
     title: {
-      size: 'text-2xl sm:text-3xl lg:text-5xl',
-      weight: 'font-black',
+      size: 'text-xl sm:text-2xl lg:text-3xl',
+      weight: 'font-bold',
     },
     description: {
-      size: 'text-xs sm:text-sm lg:text-lg',
+      size: 'text-xs sm:text-sm lg:text-base',
       weight: 'font-medium',
     },
     padding: {
-      mobile: 'pb-3',
-      desktop: 'lg:pb-5',
+      mobile: 'pb-2',
+      desktop: 'lg:pb-3',
     },
     spacing: {
-      mobile: 'space-y-1',
-      desktop: 'lg:space-y-2',
+      mobile: 'space-y-0.5',
+      desktop: 'lg:space-y-1',
     },
     gap: {
-      mobile: 'gap-3',
-      desktop: 'lg:gap-4',
+      mobile: 'gap-2',
+      desktop: 'lg:gap-3',
     },
   },
 
   // KPI Cards
   kpi: {
     container: {
-      height: 'min-h-[90px] sm:min-h-[110px] lg:min-h-[130px]',
-      padding: 'p-2 sm:p-3 lg:p-5',
+      height: 'min-h-[70px] sm:min-h-[85px] lg:min-h-[100px]',
+      padding: 'p-2 sm:p-2.5 lg:p-4',
     },
     grid: {
-      gap: 'gap-2 sm:gap-3 lg:gap-4',
-      margin: 'mb-4 lg:mb-6',
+      gap: 'gap-2 sm:gap-2.5 lg:gap-3',
+      margin: 'mb-3 lg:mb-4',
       cols: 'grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5',
     },
     label: {
-      size: 'text-[8px] sm:text-[10px] lg:text-xs',
+      size: 'text-[7px] sm:text-[9px] lg:text-[10px]',
       weight: 'font-bold',
     },
     value: {
-      size: 'text-lg sm:text-2xl lg:text-3xl',
-      weight: 'font-black',
+      size: 'text-base sm:text-xl lg:text-2xl',
+      weight: 'font-bold',
     },
     trend: {
-      size: 'text-[8px] sm:text-[10px] lg:text-xs',
+      size: 'text-[7px] sm:text-[9px] lg:text-[10px]',
     },
     icon: {
-      container: 'p-0.5 sm:p-1.5 lg:p-2',
-      size: 'w-[12px] h-[12px] sm:w-4 sm:h-4 lg:w-5 lg:h-5',
+      container: 'p-0.5 sm:p-1 lg:p-1.5',
+      size: 'w-[10px] h-[10px] sm:w-3.5 sm:h-3.5 lg:w-4 lg:h-4',
     },
     decorative: {
-      size: 'w-[40px] h-[40px] sm:w-[60px] sm:h-[60px] lg:w-[70px] lg:h-[70px]',
+      size: 'w-[35px] h-[35px] sm:w-[50px] sm:h-[50px] lg:w-[60px] lg:h-[60px]',
     },
   },
 

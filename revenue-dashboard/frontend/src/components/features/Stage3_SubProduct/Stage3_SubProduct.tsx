@@ -2,6 +2,7 @@ import React, { lazy, Suspense } from 'react';
 import { BentoGrid, BentoGridItem } from '@/components/common/layout/BentoGrid';
 import { KPIGrid } from '@/components/common/widgets/KPICard';
 import { useSubProductKPIs } from '@/hooks/useSubProductKPIs';
+import { RESPONSIVE_CONFIG } from '@/config/responsive.config';
 
 // Lazy load chart components
 const ProductItemsBarChart = lazy(() => import('@/components/common/widgets/ProductItemsBarChart'));
@@ -40,8 +41,8 @@ const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productI
     const kpis = useSubProductKPIs(scope.subProductId || undefined);
 
     return (
-        <div className="pt-4 px-12 pb-8 animate-in fade-in duration-700">
-            <div className="max-w-[2200px] mx-auto w-full space-y-4">
+        <div className={`min-h-screen bg-slate-50 ${RESPONSIVE_CONFIG.container.padding.mobile} ${RESPONSIVE_CONFIG.container.padding.desktop} animate-in fade-in duration-700`}>
+            <div className={`${RESPONSIVE_CONFIG.container.maxWidth} mx-auto w-full ${RESPONSIVE_CONFIG.container.spacing.mobile} ${RESPONSIVE_CONFIG.container.spacing.desktop}`}>
 
                 <KPIGrid kpis={kpis} />
 

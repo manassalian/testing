@@ -54,33 +54,34 @@ export type BentoSize =
 
 const SIZE_MAP: Record<BentoSize, { cols: string; rows: string; height: string }> = {
   // 1 row (150px)
-  '1x1': { cols: 'lg:col-span-1', rows: 'lg:row-span-1', height: 'min-h-[150px]' },
-  '2x1': { cols: 'lg:col-span-2', rows: 'lg:row-span-1', height: 'min-h-[150px]' },
-  '3x1': { cols: 'lg:col-span-3', rows: 'lg:row-span-1', height: 'min-h-[150px]' },
-  '4x1': { cols: 'lg:col-span-4', rows: 'lg:row-span-1', height: 'min-h-[150px]' },
-  '6x1': { cols: 'lg:col-span-6', rows: 'lg:row-span-1', height: 'min-h-[150px]' },
-  '12x1': { cols: 'lg:col-span-12', rows: 'lg:row-span-1', height: 'min-h-[150px]' },
+  // Mobile: full width | Tablet: varies | Desktop: as specified
+  '1x1': { cols: 'col-span-1 md:col-span-1 lg:col-span-1', rows: 'row-span-1', height: 'min-h-[200px] md:min-h-[150px]' },
+  '2x1': { cols: 'col-span-1 md:col-span-2 lg:col-span-2', rows: 'row-span-1', height: 'min-h-[200px] md:min-h-[150px]' },
+  '3x1': { cols: 'col-span-1 md:col-span-3 lg:col-span-3', rows: 'row-span-1', height: 'min-h-[200px] md:min-h-[150px]' },
+  '4x1': { cols: 'col-span-1 md:col-span-4 lg:col-span-4', rows: 'row-span-1', height: 'min-h-[200px] md:min-h-[150px]' },
+  '6x1': { cols: 'col-span-1 md:col-span-6 lg:col-span-6', rows: 'row-span-1', height: 'min-h-[200px] md:min-h-[150px]' },
+  '12x1': { cols: 'col-span-1 md:col-span-6 lg:col-span-12', rows: 'row-span-1', height: 'min-h-[200px] md:min-h-[150px]' },
 
   // 2 rows (300px)
-  '1x2': { cols: 'lg:col-span-1', rows: 'lg:row-span-2', height: 'min-h-[300px]' },
-  '2x2': { cols: 'lg:col-span-2', rows: 'lg:row-span-2', height: 'min-h-[300px]' },
-  '3x2': { cols: 'lg:col-span-3', rows: 'lg:row-span-2', height: 'min-h-[300px]' },
-  '4x2': { cols: 'lg:col-span-4', rows: 'lg:row-span-2', height: 'min-h-[300px]' },
-  '6x2': { cols: 'lg:col-span-6', rows: 'lg:row-span-2', height: 'min-h-[300px]' },
-  '12x2': { cols: 'lg:col-span-12', rows: 'lg:row-span-2', height: 'min-h-[300px]' },
+  '1x2': { cols: 'col-span-1 md:col-span-1 lg:col-span-1', rows: 'row-span-2', height: 'min-h-[300px]' },
+  '2x2': { cols: 'col-span-1 md:col-span-2 lg:col-span-2', rows: 'row-span-2', height: 'min-h-[300px]' },
+  '3x2': { cols: 'col-span-1 md:col-span-3 lg:col-span-3', rows: 'row-span-2', height: 'min-h-[300px]' },
+  '4x2': { cols: 'col-span-1 md:col-span-3 lg:col-span-4', rows: 'row-span-2', height: 'min-h-[300px]' },
+  '6x2': { cols: 'col-span-1 md:col-span-6 lg:col-span-6', rows: 'row-span-2', height: 'min-h-[300px]' },
+  '12x2': { cols: 'col-span-1 md:col-span-6 lg:col-span-12', rows: 'row-span-2', height: 'min-h-[300px]' },
 
   // 3 rows (450px)
-  '2x3': { cols: 'lg:col-span-2', rows: 'lg:row-span-3', height: 'min-h-[450px]' },
-  '3x3': { cols: 'lg:col-span-3', rows: 'lg:row-span-3', height: 'min-h-[450px]' },
-  '4x3': { cols: 'lg:col-span-4', rows: 'lg:row-span-3', height: 'min-h-[450px]' },
-  '6x3': { cols: 'lg:col-span-6', rows: 'lg:row-span-3', height: 'min-h-[450px]' },
-  '12x3': { cols: 'lg:col-span-12', rows: 'lg:row-span-3', height: 'min-h-[450px]' },
+  '2x3': { cols: 'col-span-1 md:col-span-2 lg:col-span-2', rows: 'row-span-3', height: 'min-h-[400px] md:min-h-[450px]' },
+  '3x3': { cols: 'col-span-1 md:col-span-3 lg:col-span-3', rows: 'row-span-3', height: 'min-h-[400px] md:min-h-[450px]' },
+  '4x3': { cols: 'col-span-1 md:col-span-3 lg:col-span-4', rows: 'row-span-3', height: 'min-h-[400px] md:min-h-[450px]' },
+  '6x3': { cols: 'col-span-1 md:col-span-6 lg:col-span-6', rows: 'row-span-3', height: 'min-h-[400px] md:min-h-[450px]' },
+  '12x3': { cols: 'col-span-1 md:col-span-6 lg:col-span-12', rows: 'row-span-3', height: 'min-h-[400px] md:min-h-[450px]' },
 
   // 4 rows (600px)
-  '3x4': { cols: 'lg:col-span-3', rows: 'lg:row-span-4', height: 'min-h-[600px]' },
-  '4x4': { cols: 'lg:col-span-4', rows: 'lg:row-span-4', height: 'min-h-[600px]' },
-  '6x4': { cols: 'lg:col-span-6', rows: 'lg:row-span-4', height: 'min-h-[600px]' },
-  '12x4': { cols: 'lg:col-span-12', rows: 'lg:row-span-4', height: 'min-h-[600px]' },
+  '3x4': { cols: 'col-span-1 md:col-span-3 lg:col-span-3', rows: 'row-span-4', height: 'min-h-[500px] md:min-h-[600px]' },
+  '4x4': { cols: 'col-span-1 md:col-span-3 lg:col-span-4', rows: 'row-span-4', height: 'min-h-[500px] md:min-h-[600px]' },
+  '6x4': { cols: 'col-span-1 md:col-span-6 lg:col-span-6', rows: 'row-span-4', height: 'min-h-[500px] md:min-h-[600px]' },
+  '12x4': { cols: 'col-span-1 md:col-span-6 lg:col-span-12', rows: 'row-span-4', height: 'min-h-[500px] md:min-h-[600px]' },
 };
 
 // ============================================
@@ -126,9 +127,10 @@ export const BentoGridItem: React.FC<BentoGridItemProps> = ({
   return (
     <div
       className={cn(
-        'bg-white rounded-2xl border border-slate-200 shadow-sm',
+        'bg-white rounded-xl md:rounded-2xl border border-slate-200 shadow-sm',
         'transition-all duration-300 hover:shadow-md',
         'overflow-hidden flex flex-col',
+        'w-full', // Ensure full width within grid cell
         sizeClasses.cols,
         sizeClasses.rows,
         sizeClasses.height,
@@ -136,16 +138,19 @@ export const BentoGridItem: React.FC<BentoGridItemProps> = ({
       )}
     >
       {showHeader && (title || description) && (
-        <div className="border-b border-slate-100 px-4 py-3">
+        <div className="border-b border-slate-100 px-3 py-2 md:px-4 md:py-3 flex-shrink-0">
           {title && (
-            <h3 className="text-sm font-bold text-slate-800">{title}</h3>
+            <h3 className="text-xs md:text-sm font-bold text-slate-800 truncate">{title}</h3>
           )}
           {description && (
-            <p className="text-xs text-slate-500 mt-0.5">{description}</p>
+            <p className="text-[10px] md:text-xs text-slate-500 mt-0.5 truncate">{description}</p>
           )}
         </div>
       )}
-      <div className={cn('flex-1 w-full min-h-0', !noPadding && 'p-4')}>
+      <div className={cn(
+        'flex-1 w-full min-h-0 overflow-hidden',
+        !noPadding && 'p-3 md:p-4'
+      )}>
         {children}
       </div>
     </div>
@@ -175,10 +180,10 @@ const BentoGrid: React.FC<BentoGridProps> = ({
   return (
     <div
       className={cn(
-        'grid grid-cols-1 md:grid-cols-6 lg:grid-cols-12',
-        'auto-rows-[150px]', // Each row = 150px (official unit height)
+        'grid w-full',
+        'grid-cols-1 md:grid-cols-6 lg:grid-cols-12',
+        'auto-rows-auto md:auto-rows-[150px]', // Mobile: auto height, Tablet+: 150px rows
         gapClasses[gap],
-        'w-full',
         className
       )}
     >
