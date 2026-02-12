@@ -1,6 +1,7 @@
 import React from 'react';
 import KPICard, { KPICardProps } from './KPICard';
 import { cn } from '@/utils/classnames';
+import { RESPONSIVE_CONFIG } from '@/config/responsive.config';
 
 /**
  * KPIGrid - Static grid layout for KPI cards
@@ -15,9 +16,10 @@ interface KPIGridProps {
 const KPIGrid: React.FC<KPIGridProps> = ({ kpis, className }) => {
     return (
         <div className={cn(
-            'grid gap-4 sm:gap-5 w-full mb-8',
-            // Responsive columns: 1 on xs, 2 on sm, 3 on md, 5 on lg+
-            'grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5',
+            'grid w-full',
+            RESPONSIVE_CONFIG.kpi.grid.gap,
+            RESPONSIVE_CONFIG.kpi.grid.margin,
+            RESPONSIVE_CONFIG.kpi.grid.cols,
             className
         )}>
             {kpis.map((kpi) => (

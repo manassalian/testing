@@ -28,42 +28,43 @@ const MonthlyChurnRate: React.FC<MonthlyChurnRateProps> = ({
   }
 
   return (
-    <ResponsiveContainer width="100%" height={height}>
+    <ResponsiveContainer width="100%" height="100%">
       <LineChart
         data={data}
-        margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
+        margin={{ top: 20, right: 30, left: 20, bottom: 10 }}
       >
         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
         <XAxis
           dataKey="month"
-          tick={{ fontSize: 12, fill: '#64748b' }}
+          tick={{ fontSize: 14, fill: '#64748b', fontWeight: 600 }}
           tickLine={false}
-          axisLine={{ stroke: '#e2e8f0' }}
+          axisLine={{ stroke: '#e2e8f0', strokeWidth: 2 }}
         />
         <YAxis
-          tick={{ fontSize: 12, fill: '#64748b' }}
+          tick={{ fontSize: 14, fill: '#64748b', fontWeight: 600 }}
           tickLine={false}
-          axisLine={{ stroke: '#e2e8f0' }}
+          axisLine={{ stroke: '#e2e8f0', strokeWidth: 2 }}
           tickFormatter={(value) => `${value}%`}
+          width={60}
         />
         <Tooltip
           contentStyle={{
             borderRadius: '12px',
             border: 'none',
             boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
-            fontSize: '12px',
-            padding: '12px'
+            fontSize: '14px',
+            padding: '12px 16px'
           }}
           formatter={(value: number) => [`${value}%`, 'Churn Rate']}
-          cursor={{ stroke: '#e11d48', strokeWidth: 1, strokeDasharray: '5 5' }}
+          cursor={{ stroke: '#e11d48', strokeWidth: 2, strokeDasharray: '5 5' }}
         />
         <Line
           type="monotone"
           dataKey="churnRate"
           stroke="#e11d48"
-          strokeWidth={3}
-          dot={{ fill: '#e11d48', r: 4 }}
-          activeDot={{ r: 6, fill: '#be123c' }}
+          strokeWidth={3.5}
+          dot={{ fill: '#e11d48', r: 5 }}
+          activeDot={{ r: 7, fill: '#be123c' }}
         />
       </LineChart>
     </ResponsiveContainer>

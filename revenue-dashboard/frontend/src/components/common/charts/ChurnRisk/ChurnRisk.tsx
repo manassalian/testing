@@ -34,17 +34,17 @@ const ChurnRisk: React.FC<ChurnRiskProps> = ({ height = 220 }) => {
                     className="h-1 w-full"
                     style={{ backgroundColor: data.color }}
                 />
-                <div className="px-3 py-2.5">
-                    <div className="flex items-center gap-2 mb-1.5">
+                <div className="px-4 py-3">
+                    <div className="flex items-center gap-2 mb-2">
                         <div
-                            className="w-2.5 h-2.5 rounded-full"
+                            className="w-3 h-3 rounded-full"
                             style={{ backgroundColor: data.color }}
                         />
-                        <span className="font-black text-sm text-slate-900">
+                        <span className="font-black text-base text-slate-900">
                             {data.label}
                         </span>
                     </div>
-                    <div className="text-xs pl-4 space-y-1">
+                    <div className="text-sm pl-5 space-y-1">
                         <div className="flex justify-between gap-4">
                             <span className="text-slate-500 font-medium">Count</span>
                             <span className="font-bold text-slate-900 tabular-nums">
@@ -66,8 +66,8 @@ const ChurnRisk: React.FC<ChurnRiskProps> = ({ height = 220 }) => {
     return (
         <div className="w-full h-full flex flex-col">
             {/* Chart with Center Metric */}
-            <div className="relative flex items-center justify-center" style={{ height: 200 }}>
-                <ResponsiveContainer width="100%" height={200}>
+            <div className="relative flex items-center justify-center flex-1">
+                <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                         <Pie
                             data={churnRiskData}
@@ -97,30 +97,30 @@ const ChurnRisk: React.FC<ChurnRiskProps> = ({ height = 220 }) => {
 
                 {/* Center Metric */}
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                    <div className="text-2xl font-black text-slate-900 tabular-nums">
+                    <div className="text-4xl lg:text-5xl font-black text-slate-900 tabular-nums">
                         {highRiskCount}
                     </div>
-                    <div className="text-[9px] font-bold text-slate-500 uppercase tracking-wider">
+                    <div className="text-xs lg:text-sm font-bold text-slate-500 uppercase tracking-wider mt-1">
                         High Risk
                     </div>
                 </div>
             </div>
 
             {/* Legend */}
-            <div className="flex flex-wrap justify-center gap-x-3 gap-y-1.5 px-2 pt-2">
+            <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 px-2 pt-4">
                 {churnRiskData.map((item) => (
-                    <div key={item.name} className="flex items-center gap-1.5">
+                    <div key={item.name} className="flex items-center gap-2">
                         <div
-                            className="w-2.5 h-2.5 rounded-full ring-2 ring-offset-1"
+                            className="w-3 h-3 lg:w-3.5 lg:h-3.5 rounded-full ring-2 ring-offset-1"
                             style={{
                                 backgroundColor: item.color,
                                 ringColor: `${item.color}30`
                             }}
                         />
-                        <span className="text-[9px] font-bold text-slate-600 uppercase tracking-wide">
+                        <span className="text-xs lg:text-sm font-bold text-slate-600 uppercase tracking-wide">
                             {item.name}
                         </span>
-                        <span className="text-[9px] font-black text-slate-400 tabular-nums">
+                        <span className="text-xs lg:text-sm font-black text-slate-400 tabular-nums">
                             {item.value}
                         </span>
                     </div>
