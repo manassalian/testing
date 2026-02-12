@@ -65,7 +65,7 @@ const RevenueTrend: React.FC<RevenueTrendProps> = ({ height = 250 }) => {
                         />
 
                         <XAxis
-                            dataKey="name"
+                            dataKey="month"
                             axisLine={{ stroke: '#cbd5e1', strokeWidth: 1.5 }}
                             tickLine={false}
                             tick={{ fill: '#64748b', fontSize: 11, fontWeight: 600 }}
@@ -96,7 +96,7 @@ const RevenueTrend: React.FC<RevenueTrendProps> = ({ height = 250 }) => {
 
                         <Area
                             type="monotone"
-                            dataKey="value"
+                            dataKey="revenue"
                             stroke="#3b82f6"
                             strokeWidth={2.5}
                             fill="url(#revenueGradient)"

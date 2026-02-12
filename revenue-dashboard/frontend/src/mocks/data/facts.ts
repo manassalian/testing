@@ -57,13 +57,15 @@ function generateSubscriptionRevenue(): FactSubscriptionRevenue[] {
     'EE': 'EUR',
   };
 
+  console.log('[generateSubscriptionRevenue] Starting generation with', DIM_CUSTOMER.length, 'customers');
+
   // For each customer, assign 1-3 random products
   DIM_CUSTOMER.forEach(customer => {
     // Healthcare customers have more products
     const isHealthcare = customer.Account_Name.includes('sykehus') ||
-                         customer.Account_Name.includes('sjukhus') ||
-                         customer.Account_Name.includes('sairaala') ||
-                         customer.Account_Name.includes('hospital');
+      customer.Account_Name.includes('sjukhus') ||
+      customer.Account_Name.includes('sairaala') ||
+      customer.Account_Name.includes('hospital');
 
     const numProducts = isHealthcare ? Math.floor(Math.random() * 3) + 2 : Math.floor(Math.random() * 2) + 1;
     const customerProducts = new Set<number>();
@@ -80,18 +82,18 @@ function generateSubscriptionRevenue(): FactSubscriptionRevenue[] {
       const businessUnit = buMapping[product.Business_Unit] || 'Other';
       const currency = currencyMap[customer.Country_Code] || 'EUR';
 
-      // Base revenue varies by product type
+      // Base revenue varies by product type - SIGNIFICANTLY INCREASED
       const baseRevenue = isHealthcare
-        ? Math.floor(Math.random() * 50000) + 20000  // 20k-70k for healthcare
-        : Math.floor(Math.random() * 30000) + 10000; // 10k-40k for others
+        ? Math.floor(Math.random() * 150000) + 50000  // 50k-200k for healthcare  
+        : Math.floor(Math.random() * 100000) + 25000; // 25k-125k for others
 
       // Customer started at some point in the last 24 months
-      const startMonth = Math.floor(Math.random() * 18); // Started 0-18 months ago
+      const startMonth = Math.floor(Math.random() * 6); // Started 0-6 months ago (more recent = more data)
 
       // Generate monthly records from start date to present
       DIM_DATE.slice(startMonth).forEach((date, monthIndex) => {
-        // Add some monthly variation (+/- 10%)
-        const variation = (Math.random() * 0.2 - 0.1);
+        // Add some monthly variation (+/- 15%)
+        const variation = (Math.random() * 0.3 - 0.15);
         const revenue = Math.round(baseRevenue * (1 + variation));
 
         records.push({
@@ -110,6 +112,15 @@ function generateSubscriptionRevenue(): FactSubscriptionRevenue[] {
 }
 
 export const FACT_SUBSCRIPTION_REVENUE = generateSubscriptionRevenue();
+
+// Debug: Verify data generation
+console.log('[facts.ts] Generated FACT_SUBSCRIPTION_REVENUE records:', FACT_SUBSCRIPTION_REVENUE.length);
+if (FACT_SUBSCRIPTION_REVENUE.length > 0) {
+  const sample = FACT_SUBSCRIPTION_REVENUE[0];
+  console.log('[facts.ts] Sample revenue record:', sample);
+  const totalRevenue = FACT_SUBSCRIPTION_REVENUE.reduce((sum, r) => sum + r.Revenue_Amount, 0);
+  console.log('[facts.ts] Total revenue in dataset: $', (totalRevenue / 1000000).toFixed(2), 'M');
+}
 
 // ===== Fact_Case =====
 export interface FactCase {
@@ -160,10 +171,10 @@ function generateCases(): FactCase[] {
     activeSubscriptions.get(key)!.push(sub);
   });
 
-  // For each customer-product combination, generate 0-5 cases
+  // For each customer-product combination, generate 1-8 cases (increased from 0-5)
   activeSubscriptions.forEach((subs, key) => {
     const [customerKey, productKey] = key.split('-').map(Number);
-    const numCases = Math.floor(Math.random() * 6); // 0-5 cases
+    const numCases = Math.floor(Math.random() * 8) + 1; // 1-8 cases (always at least 1)
 
     for (let i = 0; i < numCases; i++) {
       // Pick a random month when this subscription was active
@@ -200,6 +211,13 @@ function generateCases(): FactCase[] {
 }
 
 export const FACT_CASE = generateCases();
+
+// Debug: Verify case generation
+console.log('[facts.ts] Generated FACT_CASE records:', FACT_CASE.length);
+if (FACT_CASE.length > 0) {
+  console.log('[facts.ts] Sample case record:', FACT_CASE[0]);
+}
+
 
 // ===== Query Helper Functions =====
 

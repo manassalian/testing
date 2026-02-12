@@ -22,8 +22,10 @@ const ChartLoader = () => (
     </div>
 );
 
+import { CustomerData } from '@/hooks/useTopCustomers';
+
 interface Stage5CustomerProps {
-    customer: any;
+    customer: CustomerData;
     onClose: () => void;
 }
 

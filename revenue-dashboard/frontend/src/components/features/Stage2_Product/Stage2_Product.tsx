@@ -33,23 +33,21 @@ const ChartLoader = () => (
  * - All hooks in hooks/
  */
 
+import { Product } from '@/hooks/useProductsInBU';
+import { SubProduct } from '@/hooks/useSubProducts';
+
 interface Stage2ProductProps {
-    productsInBU: any[];
-    scope: any;
-    subItems: any[];
+    productsInBU: Product[];
+    scope: { productId?: string | null };
+    subItems: SubProduct[];
     updateScope: (key: string, id: string | null) => void;
 }
 
 const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, updateScope, productsInBU, scope }) => {
-    const kpis = useProductKPIs();
-
-
-    // Derive product name from scope.productId
-    // Assuming productsInBU contains the current product metadata
-    // scope.productId is the ID (e.g. 'prod-1'). We need the Name (e.g. 'Construction Cloud').
-    // BUT wait, productsInBU is list of products in the BU.
     const currentProduct = productsInBU?.find(p => p.id === scope.productId);
-    const mainProductName = currentProduct?.name;
+    const mainProductName = currentProduct?.name || undefined;
+
+    const kpis = useProductKPIs(mainProductName);
 
     return (
         <div className="pt-4 px-12 pb-8 animate-in fade-in duration-700">

@@ -32,8 +32,11 @@ const ChartLoader = () => (
  * - Clean, maintainable structure
  */
 
+import { Product } from '@/hooks/useProductsInBU';
+
 interface Stage1BUProps {
-    productsInBU: any[];
+    buId?: string | null;
+    productsInBU: Product[];
     timeWindow: string;
     updateScope: (key: string, id: string | null) => void;
     searchQuery: string;
@@ -41,8 +44,8 @@ interface Stage1BUProps {
     adaptiveViewType: 'visual' | 'dense';
 }
 
-const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ productsInBU, updateScope }) => {
-    const kpis = useBUKPIs();
+const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ buId, productsInBU, updateScope }) => {
+    const kpis = useBUKPIs({ buId });
 
     return (
         <div className="pt-4 px-12 pb-8 animate-in fade-in duration-700">

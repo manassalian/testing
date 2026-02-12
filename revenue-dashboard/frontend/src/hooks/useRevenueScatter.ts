@@ -17,34 +17,32 @@ interface RevenueScatterResult {
 }
 
 /**
- * Custom hook for revenue vs churn scatter data
- *
- * TODO: Replace with useSuspenseQuery when backend is ready:
- * const { data } = useSuspenseQuery({
- *   queryKey: ['revenue-scatter'],
- *   queryFn: () => api.getRevenueScatter()
- * });
+ * Universal hook for revenue vs churn scatter data.
+ * Fully data-driven using the standard customer transformers.
  */
-export const useRevenueScatter = (): RevenueScatterResult => {
+export const useRevenueScatter = (params: {
+    buId?: string | null;
+    productId?: string | null;
+} = {}): RevenueScatterResult => {
     const data = useMemo(() => {
         const customers = getMockCustomers();
 
-        // Calculate thresholds (median values)
+        // Calculate thresholds (median values for quadrants)
         const revenues = customers.map(c => c.revenue / 1000000);
         const churnProbs = customers.map(c => c.churnProbability);
-        const medianRevenue = revenues.sort((a, b) => a - b)[Math.floor(revenues.length / 2)];
-        const medianChurn = churnProbs.sort((a, b) => a - b)[Math.floor(churnProbs.length / 2)];
 
-        return customers.slice(0, 50).map((c: any) => {
+        const sortedRevenues = [...revenues].sort((a, b) => a - b);
+        const sortedChurns = [...churnProbs].sort((a, b) => a - b);
+
+        const medianRevenue = sortedRevenues[Math.floor(sortedRevenues.length / 2)] || 0;
+        const medianChurn = sortedChurns[Math.floor(sortedChurns.length / 2)] || 0;
+
+        return customers.map((c) => {
             const revMillion = c.revenue / 1000000;
             const churn = c.churnProbability;
 
-            // Determine risk level
-            let risk: 'critical' | 'high' | 'medium' | 'low';
-            if (churn > 70) risk = 'critical';
-            else if (churn > 50) risk = 'high';
-            else if (churn > 30) risk = 'medium';
-            else risk = 'low';
+            // Determine risk level based on status
+            const risk = c.status === 'critical' ? 'critical' : (c.status === 'at-risk' ? 'high' : 'low');
 
             // Determine strategic quadrant
             let quadrant: 'protect' | 'grow' | 'monitor' | 'maintain';
@@ -58,18 +56,20 @@ export const useRevenueScatter = (): RevenueScatterResult => {
                 y: churn,
                 name: c.name,
                 revenue: c.revenue,
-                risk,
+                risk: risk as any,
                 quadrant
             };
         });
     }, []);
 
     const avgRevenue = useMemo(() => {
+        if (data.length === 0) return 0;
         const sum = data.reduce((acc, d) => acc + d.x, 0);
         return sum / data.length;
     }, [data]);
 
     const avgChurn = useMemo(() => {
+        if (data.length === 0) return 0;
         const sum = data.reduce((acc, d) => acc + d.y, 0);
         return sum / data.length;
     }, [data]);

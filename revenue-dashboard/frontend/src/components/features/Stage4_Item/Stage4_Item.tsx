@@ -24,13 +24,15 @@ const ChartLoader = () => (
     </div>
 );
 
+import { CustomerData } from '@/hooks/useTopCustomers';
+
 interface Stage4ItemProps {
-    itemId: string | null;
-    onCustomerSelect: (customer: any) => void;
+    itemId: string | null | undefined;
+    onCustomerSelect: (customer: CustomerData) => void;
 }
 
 const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, onCustomerSelect }) => {
-    const kpis = useItemKPIs();
+    const kpis = useItemKPIs(itemId);
 
     return (
         <div className="pt-4 px-12 pb-8 animate-in fade-in duration-700">

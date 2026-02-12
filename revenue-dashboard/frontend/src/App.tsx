@@ -14,6 +14,9 @@ import { enrichItemData } from '@/components/storage/widgets/ItemInsights';
 import { useProductsInBU, useSubProducts, useProductItems } from '@/hooks';
 import { HIERARCHY_DATA } from './config/hierarchy';
 
+// DEBUG: Check data generation
+import '@/mocks/data/dataStats';
+
 // --- Types ---
 type ScopeState = {
     buId: string | null;

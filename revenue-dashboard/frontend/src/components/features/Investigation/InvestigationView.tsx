@@ -9,6 +9,11 @@ const Stage3SubProduct = lazy(() => import('../Stage3_SubProduct/Stage3_SubProdu
 const Stage4Item = lazy(() => import('../Stage4_Item/Stage4_Item'));
 // Stage 5 is usually an overlay but could be a stage
 
+import { Product } from '@/hooks/useProductsInBU';
+import { SubProduct } from '@/hooks/useSubProducts';
+import { ProductItem } from '@/hooks/useProductItems';
+import { CustomerData } from '@/hooks/useTopCustomers';
+
 // Loading skeleton for Stage0
 const Stage0LoadingSkeleton = () => (
     <div className="pt-6 px-12 pb-8 animate-pulse">
@@ -30,11 +35,34 @@ const Stage0LoadingSkeleton = () => (
     </div>
 );
 
+interface InvestigationScope {
+    buId?: string | null;
+    productId?: string | null;
+    subProductId?: string | null;
+    itemId?: string | null;
+}
+
+interface InvestigationData {
+    productsInBU: Product[];
+    timeWindow: string;
+    searchQuery: string;
+    adaptiveViewType: 'visual' | 'dense';
+    subItems: SubProduct[];
+    productItems: ProductItem[];
+    enrichedItemMetrics: any;
+}
+
+interface InvestigationActions {
+    updateScope: (key: string, value: string | null) => void;
+    setSearchQuery: (query: string) => void;
+    onCustomerSelect: (customer: CustomerData) => void;
+}
+
 interface InvestigationViewProps {
     activeView: 'portfolio' | 'drilldown';
-    scope: any;
-    data: any; // Unified data bucket or individual props
-    actions: any; // updateScope, etc.
+    scope: InvestigationScope;
+    data: InvestigationData;
+    actions: InvestigationActions;
 }
 
 const InvestigationView: React.FC<InvestigationViewProps> = ({ activeView, scope, data, actions }) => {
@@ -69,6 +97,7 @@ const InvestigationView: React.FC<InvestigationViewProps> = ({ activeView, scope
             return (
                 <Suspense fallback={<Stage0LoadingSkeleton />}>
                     <Stage1BU
+                        buId={scope.buId}
                         productsInBU={data.productsInBU}
                         timeWindow={data.timeWindow}
                         updateScope={actions.updateScope}

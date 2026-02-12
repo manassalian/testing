@@ -25,16 +25,19 @@ const ChartLoader = () => (
     </div>
 );
 
+import { SubProduct } from '@/hooks/useSubProducts';
+import { ProductItem } from '@/hooks/useProductItems';
+
 interface Stage3SubProductProps {
-    subItems: any[];
-    scope: any;
-    productItems: any[];
+    subItems: SubProduct[];
+    scope: { subProductId?: string | null };
+    productItems: ProductItem[];
     enrichedItemMetrics: any[];
     updateScope: (key: string, id: string | null) => void;
 }
 
 const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productItems, updateScope, scope }) => {
-    const kpis = useSubProductKPIs();
+    const kpis = useSubProductKPIs(scope.subProductId || undefined);
 
     return (
         <div className="pt-4 px-12 pb-8 animate-in fade-in duration-700">
@@ -53,7 +56,7 @@ const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productI
 
                         {/* Row 2: Revenue Trend (4x2) + Items by Revenue (4x2) + Items by Risk (4x2) */}
                         <BentoGridItem size="4x2" title="Sub-Product Revenue Trend" showHeader>
-                            <Suspense fallback={<ChartLoader />}><SubProductRevenueTrendChart subProductId={scope.subProductId} /></Suspense>
+                            <Suspense fallback={<ChartLoader />}><SubProductRevenueTrendChart subProductId={scope.subProductId || undefined} /></Suspense>
                         </BentoGridItem>
 
                         <BentoGridItem size="4x2" title="Product Items by Revenue" showHeader>
