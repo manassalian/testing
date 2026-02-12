@@ -226,3 +226,112 @@ async def create_user_account_table(db: AsyncSession):
     except Exception as e:
         logging.error("Error Creating user_account Table: %s", str(e))
         await db.rollback()
+
+
+async def create_mv_subscription_revenue(db: AsyncSession):
+    try:
+        logging.info("mv_subscription_revenue Materialized View Creation In Progress")
+
+        # Create Materialized View
+        await db.execute(text("""
+            CREATE MATERIALIZED VIEW IF NOT EXISTS churn_analytics.mv_subscription_revenue AS
+            SELECT 
+                fsr.date_key,
+                fsr.bu_id,
+                db.bu_name,
+                fsr.product_key,
+                dp.product_name,
+                dp.sub_product_name,
+                dp.product_item_name,
+                fsr.customer_key,
+                dc.customer,
+                dc.customer_name,
+                dc.country_code,
+                dg.country,
+                fsr.revenue
+            FROM churn_analytics.fact_subscription_revenue fsr
+            LEFT JOIN churn_analytics.dim_bu db 
+                ON fsr.bu_id = db.bu_id
+            LEFT JOIN churn_analytics.dim_product dp 
+                ON fsr.product_key = dp.product_key
+            LEFT JOIN churn_analytics.dim_customer dc  
+                ON fsr.customer_key = dc.customer_key
+            LEFT JOIN churn_analytics.dim_geography dg 
+                ON dc.country_code = dg.country_code;
+        """))
+
+        # Create Indexes
+        await db.execute(text("""
+            CREATE INDEX IF NOT EXISTS idx_mv_date_customer 
+            ON churn_analytics.mv_subscription_revenue(date_key, customer_key);
+        """))
+
+        await db.execute(text("""
+            CREATE INDEX IF NOT EXISTS idx_mv_bu_customer 
+            ON churn_analytics.mv_subscription_revenue(bu_id, customer_key);
+        """))
+
+        await db.execute(text("""
+            CREATE INDEX IF NOT EXISTS idx_mv_product 
+            ON churn_analytics.mv_subscription_revenue(product_key);
+        """))
+
+        await db.execute(text("""
+            CREATE INDEX IF NOT EXISTS idx_mv_subproduct 
+            ON churn_analytics.mv_subscription_revenue(sub_product_name);
+        """))
+
+        await db.execute(text("""
+            CREATE INDEX IF NOT EXISTS idx_mv_item 
+            ON churn_analytics.mv_subscription_revenue(product_item_name);
+        """))
+
+        await db.commit()
+        logging.info("mv_subscription_revenue Materialized View Created Or Already Exists")
+
+    except Exception as e:
+        logging.error("Error Creating mv_subscription_revenue Materialized View: %s", str(e))
+        await db.rollback()
+
+
+async def create_mv_case_data(db: AsyncSession):
+    try:
+        logging.info("mv_case_data Materialized View Creation In Progress")
+
+        # Create Materialized View
+        await db.execute(text("""
+            CREATE MATERIALIZED VIEW IF NOT EXISTS churn_analytics.mv_case_data AS
+            SELECT 
+                cd."Opened_YYYYMM",
+                cd."Resolved_YYYYMM",
+                cd."CaseNumber",
+                cd."CaseType",
+                cd."ServiceBusinessUnit",
+                bp."MainProductName",
+                bp."SubProductName",
+                bp."ProductItemName",
+                cd."SalesItemNumber",
+                cd."SalesItemName",
+                cd."Status",
+                cd."ContactChannel",
+                cd."MasterdataCode",
+                cd."Account_Name"
+            FROM raw_layer.case_data cd
+            LEFT JOIN raw_layer.bridge_product_sale_item_number bp 
+                ON cd."SalesItemNumber" = bp."MasterdataCode";
+        """))
+
+        # Create Unique Index (Required for CONCURRENT refresh)
+        await db.execute(text("""
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_mv_case_data_unique
+            ON churn_analytics.mv_case_data ("CaseNumber");
+        """))
+
+        await db.commit()
+        logging.info("mv_case_data Materialized View Created Or Already Exists")
+
+    except Exception as e:
+        logging.error("Error Creating mv_case_data Materialized View: %s", str(e))
+        await db.rollback()
+
+

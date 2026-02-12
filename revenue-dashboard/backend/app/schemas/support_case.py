@@ -15,34 +15,42 @@ class CaseMetricType(str, Enum):
 
 class CaseStatusFilter(BaseModel):
     """
-    Optional filters for status distribution.
-    Supports equality, list (IN clause), and range (tuple).
-    Example:
-        {
-            "Status": ["Open", "Pending"],
-            "CaseType": "Technical",
-            "Opened_YYYYMM": [202401, 202412]
-        }
+    Optional filters for case metrics.
+    Supports:
+    - List → IN clause
+    - 2-value list → range (BETWEEN)
     """
+
     Status: Optional[List[str]] = None
     CaseType: Optional[List[str]] = None
     ServiceBusinessUnit: Optional[List[str]] = None
-    Opened_YYYYMM: Optional[List[int]] = None  # tuple/range as list,
-    Resolved_YYYYMM: Optional[List[int]] = None  # tuple/range as list
+    Opened_YYYYMM: Optional[List[int]] = None
+    Resolved_YYYYMM: Optional[List[int]] = None
     ContactChannel: Optional[List[str]] = None
     CaseNumber: Optional[List[str]] = None
     SalesItemName: Optional[List[str]] = None
-    AccountName: Optional[List[str]] = None
+    Account_Name: Optional[List[str]] = None
+
+    model_config = {
+        "extra": "ignore"
+    }
 
 class CaseMetricResponse(BaseModel):
-    metric_type: str      # status | channel | product_item_name | etc
-    metric_value: str     # Open | Email | CRM Plus
-    case_count: int
+    status: Optional[str] = None
+    contact_channel: Optional[str] = None
+    case_type:Optional[str]=None
+    opened_yyyymm:Optional[int]=None
+    resolved_yyyymm: Optional[int] = None
+    bu: Optional[str] = None
+    main_product: Optional[str] = None
+    sub_product: Optional[str] = None
+    product_item: Optional[str] = None
+    total_support_tickets: int
+    resolved_tickets: Optional[int] = None
+    resolution_rate_percent: Optional[float] = None
 
-class MetricData(BaseModel):
-    metric_value: str
-    case_count: int
-
-class CaseMetricGroupedResponse(BaseModel):
-    metric_type: str
-    data: List[MetricData]
+    model_config = {
+        "extra": "ignore",
+        "populate_by_name": True,
+        "ser_json_exclude_none": True
+    }
