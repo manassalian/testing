@@ -1,11 +1,10 @@
 import React, { useMemo } from 'react';
-import { DollarSign, Users, Ticket, CheckCircle, AlertTriangle, TrendingUp } from 'lucide-react';
+import { DollarSign, Users, Ticket, CheckCircle } from 'lucide-react';
 import { AreaChart, Area, ResponsiveContainer, Tooltip, CartesianGrid, XAxis, LineChart, Line, BarChart, Bar } from 'recharts';
 import { KPICardProps } from '@/components/common/widgets/KPICard';
 import { useRevenueTrend } from './useRevenueTrend';
 import { useTicketTrends } from './useTicketTrends';
 import { useChurnTimeline } from './useChurnTimeline';
-import { useChurnRisk } from './useChurnRisk';
 import { getBUNameFromId, getProductNameFromId } from '@/config/hierarchy';
 
 interface KPIParams {
@@ -43,10 +42,9 @@ export function useDiagnosticKPIs(params: KPIParams): KPICardProps[] {
     });
 
     // Fetch all data
-    const { data: revenueData, growth: revenueGrowth } = useRevenueTrend(hookParams);
+    const { data: revenueData, growth: revenueGrowth, avgRevenue } = useRevenueTrend(hookParams);
     const { data: ticketData, trend: ticketTrend, resolutionRate, resolutionTrend, resolutionData } = useTicketTrends(hookParams);
     const { data: churnData, avgChurnRate, churnTrend } = useChurnTimeline(hookParams);
-    const { highRiskCount, highRiskHistory } = useChurnRisk(hookParams);
 
     const prefix = level.charAt(0).toUpperCase() + level.slice(1);
 
@@ -92,6 +90,42 @@ export function useDiagnosticKPIs(params: KPIParams): KPICardProps[] {
                                 fill={`url(#${level}RevGrad)`}
                             />
                         </AreaChart>
+                    </ResponsiveContainer>
+                ) : undefined
+            },
+            {
+                id: `${level}-avg-revenue`,
+                label: level === 'portfolio' ? 'Average Revenue' : `${prefix} Avg Revenue`,
+                value: avgRevenue > 0 ? `$${(avgRevenue / 1000).toFixed(1)}M` : '$0M',
+                trend: `per period`,
+                trendUp: true,
+                icon: DollarSign,
+                color: 'blue' as const,
+                chart: revenueData.length > 0 ? (
+                    <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={revenueData}>
+                            <defs>
+                                <linearGradient id={`${level}AvgRevGrad`} x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.8} />
+                                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0.3} />
+                                </linearGradient>
+                            </defs>
+                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                            <XAxis dataKey="month" hide />
+                            <Tooltip
+                                contentStyle={{
+                                    borderRadius: '12px',
+                                    border: 'none',
+                                    boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
+                                    fontSize: '12px'
+                                }}
+                            />
+                            <Bar
+                                dataKey="revenue"
+                                fill={`url(#${level}AvgRevGrad)`}
+                                radius={[4, 4, 0, 0]}
+                            />
+                        </BarChart>
                     </ResponsiveContainer>
                 ) : undefined
             },
@@ -195,76 +229,9 @@ export function useDiagnosticKPIs(params: KPIParams): KPICardProps[] {
                     </ResponsiveContainer>
                 ) : undefined
             },
-            {
-                id: `${level}-risk`,
-                label: 'High Risk Focus',
-                value: `${highRiskCount}`,
-                trend: highRiskCount > 10 ? 'High' : 'Target',
-                trendUp: highRiskCount < 10,
-                icon: AlertTriangle,
-                color: 'rose' as const,
-                chart: highRiskHistory && highRiskHistory.length > 0 ? (
-                    <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={highRiskHistory}>
-                            <defs>
-                                <linearGradient id="riskGrad" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.3} />
-                                    <stop offset="95%" stopColor="#f43f5e" stopOpacity={0} />
-                                </linearGradient>
-                            </defs>
-                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                            <Tooltip
-                                contentStyle={{
-                                    borderRadius: '12px',
-                                    border: 'none',
-                                    boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
-                                    fontSize: '12px'
-                                }}
-                            />
-                            <Area
-                                type="monotone"
-                                dataKey="count"
-                                stroke="#f43f5e"
-                                strokeWidth={3}
-                                fillOpacity={1}
-                                fill="url(#riskGrad)"
-                            />
-                        </AreaChart>
-                    </ResponsiveContainer>
-                ) : undefined
-            },
-            {
-                id: `${level}-growth`,
-                label: 'Growth Pulse',
-                value: `${revenueGrowth}%`,
-                trend: revenueGrowth > 5 ? 'Strong' : 'Steady',
-                trendUp: revenueGrowth > 0,
-                icon: TrendingUp,
-                color: 'violet' as const,
-                chart: revenueData.length > 0 ? (
-                    <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={revenueData}>
-                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                            <Tooltip
-                                contentStyle={{
-                                    borderRadius: '12px',
-                                    border: 'none',
-                                    boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
-                                    fontSize: '12px'
-                                }}
-                            />
-                            <Bar
-                                dataKey="revenue"
-                                fill="#8b5cf6"
-                                radius={[4, 4, 0, 0]}
-                            />
-                        </BarChart>
-                    </ResponsiveContainer>
-                ) : undefined
-            }
         ];
 
         console.log('[useDiagnosticKPIs] Generated KPIs:', kpis.map(k => ({ id: k.id, value: k.value, hasChart: !!k.chart })));
         return kpis;
-    }, [revenueData, revenueGrowth, ticketData, ticketTrend, resolutionRate, resolutionTrend, churnData, avgChurnRate, churnTrend, highRiskCount, level, prefix]);
+    }, [revenueData, revenueGrowth, avgRevenue, ticketData, ticketTrend, resolutionRate, resolutionTrend, resolutionData, churnData, avgChurnRate, churnTrend, level, prefix]);
 }

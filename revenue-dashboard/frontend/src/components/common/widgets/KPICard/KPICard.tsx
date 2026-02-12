@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { LucideIcon, ChevronRight } from 'lucide-react';
+import React from 'react';
+import { LucideIcon } from 'lucide-react';
 import { cn } from '@/utils/classnames';
 
 /**
@@ -36,17 +36,8 @@ const KPICard: React.FC<KPICardProps> = ({
     isExpanded: controlledExpanded,
     onToggleExpand
 }) => {
-    const [internalExpanded, setInternalExpanded] = useState(false);
-    const isExpanded = controlledExpanded !== undefined ? controlledExpanded : internalExpanded;
-
-    const handleClick = () => {
-        if (onToggleExpand) {
-            onToggleExpand(id);
-        } else {
-            setInternalExpanded(!internalExpanded);
-        }
-        onClick?.();
-    };
+    // KPIs are now static - no expansion allowed (as per PRD requirements)
+    const isExpanded = false;
 
     // Global theme configuration
     const themes = {
@@ -122,87 +113,56 @@ const KPICard: React.FC<KPICardProps> = ({
 
     return (
         <div
-            onClick={handleClick}
             className={cn(
-                'relative rounded-3xl p-3 cursor-pointer transition-all duration-500 ease-[cubic-bezier(0.23,1,0.4,1)] overflow-hidden group border-2 shadow-sm',
+                'relative rounded-2xl p-4 sm:p-5 transition-all duration-300 overflow-hidden border-2 shadow-sm hover:shadow-md',
+                'min-h-[130px] sm:min-h-[145px]',
                 theme.bg,
-                theme.hover,
                 theme.border,
-                theme.hoverBorder,
-                isExpanded && ['shadow-2xl', 'ring-4', theme.ring],
-                !isExpanded && ['hover:-translate-y-1', 'hover:shadow-lg'],
                 className
             )}
         >
-            {/* Collapsed State */}
-            {!isExpanded && (
-                <div className="relative z-10 flex flex-col justify-between min-h-[70px]">
-                    <div className="flex justify-between items-start">
-                        <div className="flex-1">
-                            <span className={cn('text-[11px] font-black uppercase tracking-[0.2em] block mb-3', theme.label)}>
-                                {label}
-                            </span>
-                            <h3 className={cn('text-3xl font-black tracking-tight', theme.text)}>
-                                {value}
-                            </h3>
-                        </div>
-
-                        {/* Click indicator */}
-                        <div className={cn(theme.icon, 'p-1.5 rounded-lg opacity-60 group-hover:opacity-100 group-hover:rotate-90 transition-all duration-300')}>
-                            <ChevronRight size={16} />
-                        </div>
-                    </div>
-
-                    {/* Bottom hint text */}
-                    <div className={cn('text-[10px] font-bold uppercase tracking-wider opacity-0 group-hover:opacity-60 transition-opacity duration-300 mt-2', theme.label)}>
-                        Click to view details
+            {/* Static Display - No Click Expansion */}
+            <div className="relative z-10 flex flex-col h-full justify-between">
+                <div className="flex justify-between items-start mb-3 sm:mb-4">
+                    <span className={cn(
+                        'text-[10px] sm:text-xs font-bold uppercase tracking-wider leading-tight',
+                        theme.label
+                    )}>
+                        {label}
+                    </span>
+                    <div className={cn('p-1.5 sm:p-2 rounded-lg flex-shrink-0', theme.icon)}>
+                        <Icon size={16} className="sm:w-5 sm:h-5" />
                     </div>
                 </div>
-            )}
 
-            {/* Expanded State */}
-            {isExpanded && (
-                <div className="relative z-10 flex flex-col h-full min-h-[300px] w-full">
-                    <div className="flex justify-between items-start mb-4 w-full">
-                        <div>
-                            <span className={cn('text-[11px] font-black uppercase tracking-[0.2em] block mb-2', theme.label)}>
-                                {label}
+                <div className="flex flex-col gap-1 sm:gap-1.5">
+                    <h3 className={cn(
+                        'text-2xl sm:text-3xl font-black tracking-tight leading-tight',
+                        theme.text
+                    )}>
+                        {value}
+                    </h3>
+                    {trend && (
+                        <div className={cn(
+                            'flex items-center gap-1 text-[10px] sm:text-xs font-bold',
+                            theme.label
+                        )}>
+                            <span className={trendUp ? 'text-emerald-600' : 'text-rose-600'}>
+                                {trendUp ? '↑' : '↓'}
                             </span>
-                            <div className="flex items-baseline gap-3">
-                                <h3 className={cn('text-3xl font-black tracking-tight', theme.text)}>
-                                    {value}
-                                </h3>
-                                {trend && (
-                                    <div className={cn('flex items-center gap-1 text-xs font-bold px-2 py-1 rounded-lg', theme.trend)}>
-                                        {trendUp ? '↑' : '↓'} {trend}
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                        <div className={cn('p-2 rounded-xl', theme.icon)}>
-                            <Icon size={18} />
-                        </div>
-                    </div>
-
-                    {chart && (
-                        <div className="flex-1 mt-2 w-full">
-                            <h4 className={cn('text-[10px] font-black uppercase tracking-widest mb-2', theme.label)}>
-                                Historical Performance
-                            </h4>
-                            <div className="h-40 w-full">
-                                {chart}
-                            </div>
+                            <span className="truncate">{trend}</span>
                         </div>
                     )}
                 </div>
-            )}
+            </div>
 
             {/* Decorative background icon */}
-            {!isExpanded && (
-                <div className={cn('absolute -bottom-4 -right-4 opacity-5 pointer-events-none', theme.text)}>
-                    <Icon size={80} />
-                </div>
-            )}
+            <div className={cn(
+                'absolute -bottom-3 sm:-bottom-4 -right-3 sm:-right-4 opacity-5 pointer-events-none',
+                theme.text
+            )}>
+                <Icon size={60} className="sm:w-[75px] sm:h-[75px]" />
+            </div>
         </div>
     );
 };

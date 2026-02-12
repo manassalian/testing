@@ -1,11 +1,10 @@
-import React, { useState } from 'react';
+import React from 'react';
 import KPICard, { KPICardProps } from './KPICard';
 import { cn } from '@/utils/classnames';
 
 /**
- * KPIGrid - Dynamic grid layout for KPI cards
- * Automatically adjusts based on available space
- * Expanded cards take 50% width, others share remaining space
+ * KPIGrid - Static grid layout for KPI cards
+ * No expansion - all cards are static display only (as per PRD requirements)
  */
 
 interface KPIGridProps {
@@ -14,27 +13,21 @@ interface KPIGridProps {
 }
 
 const KPIGrid: React.FC<KPIGridProps> = ({ kpis, className }) => {
-    const [expandedCardId, setExpandedCardId] = useState<string | null>(null);
-
-    const handleToggleExpand = (id: string) => {
-        setExpandedCardId(expandedCardId === id ? null : id);
-    };
-
     return (
-        <div className={cn('flex gap-4 w-full mb-4', className)}>
-            {kpis.map((kpi) => {
-                const isThisExpanded = expandedCardId === kpi.id;
-
-                return (
-                    <KPICard
-                        key={kpi.id}
-                        {...kpi}
-                        isExpanded={isThisExpanded}
-                        onToggleExpand={handleToggleExpand}
-                        className={isThisExpanded ? 'w-1/2 flex-shrink-0' : 'flex-1'}
-                    />
-                );
-            })}
+        <div className={cn(
+            'grid gap-4 sm:gap-5 w-full mb-8',
+            // Responsive columns: 1 on xs, 2 on sm, 3 on md, 5 on lg+
+            'grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5',
+            className
+        )}>
+            {kpis.map((kpi) => (
+                <KPICard
+                    key={kpi.id}
+                    {...kpi}
+                    isExpanded={false}
+                    onToggleExpand={undefined}
+                />
+            ))}
         </div>
     );
 };

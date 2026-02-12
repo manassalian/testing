@@ -1,0 +1,540 @@
+{
+  "metadata": {
+    "version": "1.0",
+    "lastUpdated": "2026-02-12",
+    "project": "Customer Health & Revenue Analytics Dashboard"
+  },
+  "features": [
+    {
+      "id": "AUTH-001",
+      "category": "authentication",
+      "description": "User can log in via Keycloak",
+      "priority": "high",
+      "steps": [
+        "Navigate to login page",
+        "Enter valid credentials",
+        "Verify JWT token received",
+        "Verify BU mapping returned",
+        "Check redirect to dashboard"
+      ],
+      "passes": false,
+      "implemented": false,
+      "lastTested": null
+    },
+    {
+      "id": "AUTH-002",
+      "category": "authentication",
+      "description": "User can log out and session is terminated",
+      "priority": "high",
+      "steps": [
+        "Click logout button",
+        "Verify token is cleared",
+        "Verify redirect to login page",
+        "Attempt to access protected route",
+        "Verify access is denied"
+      ],
+      "passes": false,
+      "implemented": false,
+      "lastTested": null
+    },
+    {
+      "id": "AUTH-003",
+      "category": "authentication",
+      "description": "Session persists across page refresh",
+      "priority": "medium",
+      "steps": [
+        "Log in successfully",
+        "Refresh the page",
+        "Verify user remains logged in",
+        "Verify BU context maintained"
+      ],
+      "passes": false,
+      "implemented": false,
+      "lastTested": null
+    },
+    {
+      "id": "ACCESS-001",
+      "category": "access-control",
+      "description": "User sees only their assigned Business Units",
+      "priority": "high",
+      "steps": [
+        "Log in with user assigned to specific BUs",
+        "Navigate to Overall dashboard",
+        "Verify only assigned BUs are visible",
+        "Attempt to access non-assigned BU via URL",
+        "Verify access is denied"
+      ],
+      "passes": false,
+      "implemented": false,
+      "lastTested": null
+    },
+    {
+      "id": "DASH-OVERALL-001",
+      "category": "dashboard-overall",
+      "description": "Overall dashboard displays all required scorecards (5 KPIs exactly as per PRD)",
+      "priority": "high",
+      "steps": [
+        "Navigate to overall dashboard",
+        "Verify Total Revenue scorecard displays",
+        "Verify Average Revenue scorecard displays",
+        "Verify Ticket Resolution % displays",
+        "Verify Overall Churn Rate displays",
+        "Verify Total Support Tickets displays",
+        "Verify NO extra KPIs beyond these 5"
+      ],
+      "passes": true,
+      "implemented": true,
+      "lastTested": "2026-02-12",
+      "notes": "Cleaned up - removed 'High Risk Focus' and 'Growth Pulse' KPIs that were not in PRD"
+    },
+    {
+      "id": "DASH-OVERALL-002",
+      "category": "dashboard-overall",
+      "description": "Overall dashboard displays all required graphs (6 charts exactly as per PRD Section 5.1)",
+      "priority": "high",
+      "steps": [
+        "Navigate to overall dashboard",
+        "Verify Monthly Revenue chart renders (Area/Line chart)",
+        "Verify Open vs Closed Tickets chart renders (Bar chart)",
+        "Verify Overall Churn Distribution pie chart renders",
+        "Verify Geographic Customer & Revenue map renders",
+        "Verify Monthly Churn Rate chart renders (Line chart)",
+        "Verify Monthly Tickets Raised chart renders (Bar chart)",
+        "Verify NO extra charts beyond these 6"
+      ],
+      "passes": true,
+      "implemented": true,
+      "lastTested": "2026-02-12",
+      "notes": "Cleaned up - removed 'MoM Growth Chart' and 'Revenue vs Churn scatter' that were not in PRD. Added new charts: OpenVsClosedTickets, MonthlyChurnRate, MonthlyTicketsRaised"
+    },
+    {
+      "id": "DASH-BU-001",
+      "category": "dashboard-bu",
+      "description": "BU dashboard displays all required scorecards",
+      "priority": "high",
+      "steps": [
+        "Navigate to BU dashboard",
+        "Verify Total Revenue scorecard displays",
+        "Verify Average Revenue scorecard displays",
+        "Verify Ticket Resolution % displays",
+        "Verify Churn Rate displays",
+        "Verify Total Support Tickets displays"
+      ],
+      "passes": false,
+      "implemented": false,
+      "lastTested": null
+    },
+    {
+      "id": "DASH-BU-002",
+      "category": "dashboard-bu",
+      "description": "BU dashboard displays all required graphs",
+      "priority": "high",
+      "steps": [
+        "Navigate to BU dashboard",
+        "Verify Top Products list renders with drill-down",
+        "Verify Top Products by Revenue chart renders",
+        "Verify Top Products by Churn Risk chart renders",
+        "Verify Monthly Revenue chart renders",
+        "Verify Open vs Closed Tickets chart renders",
+        "Verify Churn Distribution pie chart renders",
+        "Verify Geographic Count map renders",
+        "Verify Monthly Churn Rate Timeline renders",
+        "Verify Monthly Tickets Raised chart renders",
+        "Verify Channel Usage chart renders"
+      ],
+      "passes": false,
+      "implemented": false,
+      "lastTested": null
+    },
+    {
+      "id": "DASH-PRODUCT-001",
+      "category": "dashboard-product",
+      "description": "Product dashboard displays all required scorecards",
+      "priority": "high",
+      "steps": [
+        "Navigate to Product dashboard",
+        "Verify Total Revenue scorecard displays",
+        "Verify Average Revenue scorecard displays",
+        "Verify Ticket Resolution % displays",
+        "Verify Churn Rate displays",
+        "Verify Total Support Tickets displays"
+      ],
+      "passes": false,
+      "implemented": false,
+      "lastTested": null
+    },
+    {
+      "id": "DASH-PRODUCT-002",
+      "category": "dashboard-product",
+      "description": "Product dashboard displays all required graphs",
+      "priority": "high",
+      "steps": [
+        "Navigate to Product dashboard",
+        "Verify SubProducts List renders with drill-down",
+        "Verify SubProducts by Churn Risk chart renders",
+        "Verify Monthly Revenue chart renders",
+        "Verify Open vs Closed Tickets chart renders",
+        "Verify Geographic Revenue + Churn chart renders",
+        "Verify Monthly Churn Timeline renders",
+        "Verify Channel Usage chart renders"
+      ],
+      "passes": false,
+      "implemented": false,
+      "lastTested": null
+    },
+    {
+      "id": "DASH-SUBPRODUCT-001",
+      "category": "dashboard-subproduct",
+      "description": "SubProduct dashboard displays all required scorecards",
+      "priority": "high",
+      "steps": [
+        "Navigate to SubProduct dashboard",
+        "Verify Total Revenue scorecard displays",
+        "Verify Average Revenue scorecard displays",
+        "Verify Ticket Resolution % displays",
+        "Verify Churn Rate displays",
+        "Verify Total Support Tickets displays"
+      ],
+      "passes": false,
+      "implemented": false,
+      "lastTested": null
+    },
+    {
+      "id": "DASH-SUBPRODUCT-002",
+      "category": "dashboard-subproduct",
+      "description": "SubProduct dashboard displays all required graphs",
+      "priority": "high",
+      "steps": [
+        "Navigate to SubProduct dashboard",
+        "Verify Product Items List renders with drill-down",
+        "Verify Product Items by Churn Risk chart renders",
+        "Verify Monthly Revenue chart renders",
+        "Verify Open vs Closed Tickets chart renders",
+        "Verify Geographic Revenue + Churn chart renders",
+        "Verify Monthly Churn Timeline renders",
+        "Verify Channel Usage chart renders"
+      ],
+      "passes": false,
+      "implemented": false,
+      "lastTested": null
+    },
+    {
+      "id": "DASH-ITEM-001",
+      "category": "dashboard-item",
+      "description": "Product Item dashboard displays all required scorecards",
+      "priority": "high",
+      "steps": [
+        "Navigate to Product Item dashboard",
+        "Verify Total Revenue scorecard displays",
+        "Verify Average Revenue scorecard displays",
+        "Verify Ticket Resolution % displays",
+        "Verify Churn Rate displays",
+        "Verify Total Support Tickets displays",
+        "Verify Total Customers scorecard displays"
+      ],
+      "passes": false,
+      "implemented": false,
+      "lastTested": null
+    },
+    {
+      "id": "DASH-ITEM-002",
+      "category": "dashboard-item",
+      "description": "Product Item dashboard displays all required graphs",
+      "priority": "high",
+      "steps": [
+        "Navigate to Product Item dashboard",
+        "Verify Top Risk Customers list renders",
+        "Verify Support Ticket Status chart renders",
+        "Verify Channel Distribution chart renders",
+        "Verify Case Type Distribution chart renders"
+      ],
+      "passes": false,
+      "implemented": false,
+      "lastTested": null
+    },
+    {
+      "id": "DASH-ITEM-003",
+      "category": "dashboard-item",
+      "description": "Product Item dashboard displays customer data grid",
+      "priority": "high",
+      "steps": [
+        "Navigate to Product Item dashboard",
+        "Verify customer data grid renders",
+        "Verify columns: Customer Name, Revenue, Churn Risk Score, Open Tickets, Last Activity Date, Geography",
+        "Verify data is sortable",
+        "Verify pagination works if applicable"
+      ],
+      "passes": false,
+      "implemented": false,
+      "lastTested": null
+    },
+    {
+      "id": "NAV-001",
+      "category": "navigation",
+      "description": "Drill-down navigation works across all levels",
+      "priority": "high",
+      "steps": [
+        "Navigate from Overall to BU by clicking BU",
+        "Navigate from BU to Product by clicking Product",
+        "Navigate from Product to SubProduct by clicking SubProduct",
+        "Navigate from SubProduct to Item by clicking Item",
+        "Verify each navigation updates URL and displays correct dashboard"
+      ],
+      "passes": false,
+      "implemented": false,
+      "lastTested": null
+    },
+    {
+      "id": "NAV-002",
+      "category": "navigation",
+      "description": "Breadcrumb navigation allows returning to parent levels",
+      "priority": "high",
+      "steps": [
+        "Navigate to deepest level (Item)",
+        "Verify breadcrumb shows: Overall > BU > Product > SubProduct > Item",
+        "Click SubProduct breadcrumb",
+        "Verify navigation to SubProduct dashboard",
+        "Click BU breadcrumb",
+        "Verify navigation to BU dashboard"
+      ],
+      "passes": false,
+      "implemented": false,
+      "lastTested": null
+    },
+    {
+      "id": "NAV-003",
+      "category": "navigation",
+      "description": "Changing parent scope resets child scopes (cascade)",
+      "priority": "high",
+      "steps": [
+        "Navigate to Product level",
+        "Note current Product ID",
+        "Navigate back to BU level",
+        "Select different BU",
+        "Verify Product selection is cleared",
+        "Verify URL reflects only BU selection"
+      ],
+      "passes": false,
+      "implemented": false,
+      "lastTested": null
+    },
+    {
+      "id": "FILTER-001",
+      "category": "filters",
+      "description": "Date range filter works at Overall level",
+      "priority": "medium",
+      "steps": [
+        "Navigate to Overall dashboard",
+        "Select custom date range",
+        "Verify all charts update with filtered data",
+        "Verify scorecards update with filtered data"
+      ],
+      "passes": false,
+      "implemented": false,
+      "lastTested": null
+    },
+    {
+      "id": "FILTER-002",
+      "category": "filters",
+      "description": "All filters work at BU/Product/SubProduct/Item levels",
+      "priority": "medium",
+      "steps": [
+        "Navigate to BU dashboard",
+        "Apply Date Range filter",
+        "Apply Geography filter",
+        "Apply Channel filter",
+        "Apply Case Type filter",
+        "Apply Ticket Status filter",
+        "Verify all visualizations update accordingly"
+      ],
+      "passes": false,
+      "implemented": false,
+      "lastTested": null
+    },
+    {
+      "id": "FILTER-003",
+      "category": "filters",
+      "description": "Filters persist when drilling down",
+      "priority": "low",
+      "steps": [
+        "Navigate to BU dashboard",
+        "Apply multiple filters",
+        "Drill down to Product level",
+        "Verify filters are still applied",
+        "Verify filtered data displayed"
+      ],
+      "passes": false,
+      "implemented": false,
+      "lastTested": null
+    },
+    {
+      "id": "MOCK-001",
+      "category": "data-mocking",
+      "description": "Mock data is used when VITE_USE_MOCK_DATA=true",
+      "priority": "high",
+      "steps": [
+        "Set VITE_USE_MOCK_DATA=true in .env",
+        "Restart dev server",
+        "Navigate to any dashboard",
+        "Verify data loads from mock files",
+        "Verify no API calls in network tab"
+      ],
+      "passes": true,
+      "implemented": true,
+      "lastTested": "2026-02-12"
+    },
+    {
+      "id": "MOCK-002",
+      "category": "data-mocking",
+      "description": "Data Pending Integration badge displays when using mock data",
+      "priority": "medium",
+      "steps": [
+        "Set VITE_USE_MOCK_DATA=true",
+        "Navigate to dashboard with mock data",
+        "Verify 'Data Pending Integration' badge is visible",
+        "Set VITE_USE_MOCK_DATA=false",
+        "Verify badge disappears"
+      ],
+      "passes": true,
+      "implemented": true,
+      "lastTested": "2026-02-12"
+    },
+    {
+      "id": "ERROR-001",
+      "category": "error-handling",
+      "description": "API errors display graceful error states",
+      "priority": "high",
+      "steps": [
+        "Simulate API failure",
+        "Verify error message displays to user",
+        "Verify error state UI is shown",
+        "Verify retry option is available",
+        "Verify error is logged to console"
+      ],
+      "passes": false,
+      "implemented": false,
+      "lastTested": null
+    },
+    {
+      "id": "ERROR-002",
+      "category": "error-handling",
+      "description": "Empty data states display appropriate messaging",
+      "priority": "medium",
+      "steps": [
+        "Load dashboard with no data",
+        "Verify empty state message displays",
+        "Verify empty state icon/illustration shows",
+        "Verify helpful action prompt if applicable"
+      ],
+      "passes": false,
+      "implemented": false,
+      "lastTested": null
+    },
+    {
+      "id": "LOADING-001",
+      "category": "loading-states",
+      "description": "Skeleton loaders display while data is loading",
+      "priority": "medium",
+      "steps": [
+        "Navigate to dashboard with slow network",
+        "Verify skeleton loaders display for scorecards",
+        "Verify skeleton loaders display for charts",
+        "Verify loaders disappear when data loads",
+        "Verify smooth transition from loader to content"
+      ],
+      "passes": false,
+      "implemented": false,
+      "lastTested": null
+    },
+    {
+      "id": "PERF-001",
+      "category": "performance",
+      "description": "All dashboards load within 2 seconds using mock data",
+      "priority": "high",
+      "steps": [
+        "Enable mock data mode",
+        "Navigate to Overall dashboard",
+        "Measure load time (should be < 2s)",
+        "Navigate to BU dashboard",
+        "Measure load time (should be < 2s)",
+        "Repeat for all dashboard levels"
+      ],
+      "passes": false,
+      "implemented": false,
+      "lastTested": null
+    },
+    {
+      "id": "RESPONSIVE-001",
+      "category": "responsive-design",
+      "description": "Dashboard is responsive on mobile devices",
+      "priority": "medium",
+      "steps": [
+        "Open dashboard on mobile viewport (375px)",
+        "Verify layout adjusts appropriately",
+        "Verify charts are readable",
+        "Verify touch interactions work",
+        "Verify no horizontal scroll"
+      ],
+      "passes": false,
+      "implemented": false,
+      "lastTested": null
+    },
+    {
+      "id": "RESPONSIVE-002",
+      "category": "responsive-design",
+      "description": "Dashboard is responsive on tablet devices",
+      "priority": "medium",
+      "steps": [
+        "Open dashboard on tablet viewport (768px)",
+        "Verify layout adjusts appropriately",
+        "Verify all features accessible",
+        "Verify touch interactions work"
+      ],
+      "passes": false,
+      "implemented": false,
+      "lastTested": null
+    },
+    {
+      "id": "A11Y-001",
+      "category": "accessibility",
+      "description": "Keyboard navigation works throughout application",
+      "priority": "medium",
+      "steps": [
+        "Navigate using only keyboard (Tab, Enter, Esc)",
+        "Verify focus indicators are visible",
+        "Verify all interactive elements accessible",
+        "Verify modal dialogs trap focus",
+        "Verify Esc closes modals"
+      ],
+      "passes": false,
+      "implemented": false,
+      "lastTested": null
+    },
+    {
+      "id": "A11Y-002",
+      "category": "accessibility",
+      "description": "Screen reader support with ARIA labels",
+      "priority": "low",
+      "steps": [
+        "Enable screen reader",
+        "Navigate through dashboard",
+        "Verify all elements have descriptive labels",
+        "Verify chart data is announced",
+        "Verify form inputs have labels"
+      ],
+      "passes": false,
+      "implemented": false,
+      "lastTested": null
+    }
+  ],
+  "summary": {
+    "total": 33,
+    "passing": 4,
+    "failing": 0,
+    "notImplemented": 29,
+    "coverage": "12%",
+    "highPriority": 21,
+    "mediumPriority": 10,
+    "lowPriority": 2
+  }
+}
