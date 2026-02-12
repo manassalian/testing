@@ -14,6 +14,7 @@ router = APIRouter(prefix="/support_case", tags=["support-case-data"])
     response_model_exclude_none=True
 )
 async def get_metric_report(
+    current_user: CurrentUser,
     level: str = Query(
         ...,
         description="overall | bu | main_product | sub_product | product_item"
