@@ -1,109 +1,161 @@
 from typing import List, Optional, Dict, Any
-from sqlalchemy import select, func, case, and_, Float
+from sqlalchemy import select, func, case, and_,cast,Numeric,Integer
 from sqlalchemy.ext.asyncio import AsyncSession
-from ..models.gold_layer import SubscriptionRevenueMV
+from sqlalchemy.exc import SQLAlchemyError
+from ..models.ml_layer import SubscriptionRevenueLabeled
 from ..schemas.churn_analysis import ChurnMetricResponse
-from .queries import CHURN_LEVEL_DIMENSIONS
+from .queries import CHURN_LEVEL_MAP,CHURN_METRIC_MAP
 
 
-class ChurnAnalyticsRepository:
+class ChurnMetricRepository:
 
     @classmethod
     async def get_churn_metrics(
             cls,
             db: AsyncSession,
             level: str,
-            extra_dimensions: Optional[List[str]] = None,
+            metric_column: List[str],
             filters: Optional[Dict[str, Any]] = None,
     ) -> List[ChurnMetricResponse]:
 
         try:
             filters = filters or {}
-            extra_dimensions = extra_dimensions or []
 
-            if level not in CHURN_LEVEL_DIMENSIONS:
+            if level not in CHURN_LEVEL_MAP:
                 raise ValueError(f"Invalid level: {level}")
 
-            # -------------------------
-            # Group by columns
-            # -------------------------
-            group_by_cols = CHURN_LEVEL_DIMENSIONS[level] + extra_dimensions
-            group_by_cols = list(dict.fromkeys(group_by_cols))
+            # ---------------------------------------------------
+            # STEP 1: DISTINCT SUBQUERY (MANDATORY)
+            # ---------------------------------------------------
+            distinct_query = (
+                select(
+                    SubscriptionRevenueLabeled.Business_Unit,
+                    SubscriptionRevenueLabeled.Main_Product_Name,
+                    SubscriptionRevenueLabeled.Sub_Product_Name,
+                    SubscriptionRevenueLabeled.Product_Item_Name,
+                    SubscriptionRevenueLabeled.Customer,
+                    SubscriptionRevenueLabeled.Customer_Country_Code,
+                    SubscriptionRevenueLabeled.Churn_Status,
+                    cast(SubscriptionRevenueLabeled.Churn_Month, Integer).label("Churn_Month")
+                )
+                .distinct()
+            )
 
-            # -------------------------
             # Apply dynamic filters
-            # -------------------------
             conditions = []
             for col_name, value in filters.items():
-                column_attr = getattr(SubscriptionRevenueMV, col_name, None)
+                column_attr = getattr(SubscriptionRevenueLabeled, col_name, None)
                 if not column_attr:
                     continue
 
-                if isinstance(value, list) and len(value) == 2 and col_name in ['churn_month', 'date_key']:
+                if isinstance(value, list) and len(value) == 2 and col_name in ["Month", "Churn_Month"]:
                     conditions.append(column_attr.between(value[0], value[1]))
                 elif isinstance(value, list):
                     conditions.append(column_attr.in_(value))
                 else:
                     conditions.append(column_attr == value)
 
-            # -------------------------
-            # STEP 1: Deduplicate using DISTINCT on key columns
-            # -------------------------
-            dedup_columns = [getattr(SubscriptionRevenueMV, col) for col in group_by_cols]
+            if conditions:
+                distinct_query = distinct_query.where(and_(*conditions))
 
-            # SELECT DISTINCT bu_name, customer_key, churn_month, churn_status
-            # This automatically deduplicates customers across date_key
-            dedup_subquery = select(
-                *dedup_columns,
-                SubscriptionRevenueMV.customer_key,
-                SubscriptionRevenueMV.churn_month,
-                SubscriptionRevenueMV.churn_status,
-            ).distinct()
+            distinct_subq = distinct_query.subquery("distinct_data")
 
-            # Only include records with revenue (active periods)
-            # OR records where churn_month is set (to capture churn event)
-            dedup_subquery = dedup_subquery.where(
-                and_(
-                    SubscriptionRevenueMV.revenue.isnot(None),
-                    *conditions
-                ) if conditions else SubscriptionRevenueMV.revenue.isnot(None)
+            # ---------------------------------------------------
+            # STEP 2: AGGREGATIONS
+            # ---------------------------------------------------
+            churned_customers = func.count(
+                case((distinct_subq.c.Churn_Status == "Churned", 1))
+            )
+            active_customers = func.count(
+                case((distinct_subq.c.Churn_Status == "Active", 1))
             )
 
-            dedup_subquery = dedup_subquery.subquery('deduped')
+            total_customers = func.count(distinct_subq.c.Customer)
 
-            # -------------------------
-            # STEP 2: Aggregate on deduplicated data
-            # -------------------------
-            dimension_columns = [getattr(dedup_subquery.c, col) for col in group_by_cols]
+            churn_rate = func.round(
+                cast(
+                    (churned_customers * 100.0) / func.nullif(total_customers, 0),
+                    Numeric
+                ),
+                2
+            )
 
-            # Count churned customers (where churn_month is not null)
-            churned_count = func.count(
-                case(
-                    (dedup_subquery.c.churn_month.isnot(None), dedup_subquery.c.customer_key),
-                    else_=None
+            active_rate = func.round(
+                cast(
+                    (active_customers * 100.0) / func.nullif(total_customers, 0),
+                    Numeric
+                ),
+                2
+            )
+
+            select_columns = [
+                churned_customers.label("churned_customers"),
+                active_customers.label("active_customers"),
+                total_customers.label("total_customers"),
+                churn_rate.label("churn_rate_percent"),
+                active_rate.label("active_customer_percent")
+            ]
+
+            level_column = CHURN_LEVEL_MAP[level]
+            grouped_columns = []  # Renamed for clarity
+
+            # Build metric columns from subquery
+            if metric_column:
+                for metric in metric_column:
+                    check_metric = CHURN_METRIC_MAP.get(metric)
+                    if check_metric:
+                        # Get the column name from the model column
+                        metric_col_name = check_metric.key
+                        # Get the corresponding column from the subquery
+                        subq_metric_col = getattr(distinct_subq.c, metric_col_name)
+                        select_columns.append(subq_metric_col.label(metric))
+                        grouped_columns.append(subq_metric_col)
+
+            # ---------------------------------------------------
+            # STEP 3: HANDLE OVERALL VS GROUPED
+            # ---------------------------------------------------
+            if level_column is None and len(grouped_columns) == 0:
+                # Pure overall - no grouping
+                query = select(*select_columns).select_from(distinct_subq)
+
+            elif level_column is None and len(grouped_columns) > 0:
+                # Group by metrics only
+                query = (
+                    select(*select_columns)
+                    .select_from(distinct_subq)
+                    .group_by(*grouped_columns)  # Unpack the list
                 )
-            ).label("Churned_Count")
 
-            # Count total customers
-            total_customers = func.count(dedup_subquery.c.customer_key).label("Total_Customers")
+            elif level_column is not None and len(grouped_columns) == 0:
+                # Group by level only
+                level_subq_col = getattr(distinct_subq.c, level_column.key)
+                select_columns.insert(0, level_subq_col.label(level))
+                query = (
+                    select(*select_columns)
+                    .select_from(distinct_subq)
+                    .group_by(level_subq_col)
+                )
 
-            # Calculate churn rate
-            churn_rate = (
-                    func.cast(churned_count, Float) /
-                    func.nullif(func.cast(total_customers, Float), 0)
-            ).label("Churn_Rate")
+            else:
+                # Group by both level and metrics
+                level_subq_col = getattr(distinct_subq.c, level_column.key)
+                select_columns.insert(0, level_subq_col.label(level))
+                all_group_cols = [level_subq_col] + grouped_columns
+                query = (
+                    select(*select_columns)
+                    .select_from(distinct_subq)
+                    .group_by(*all_group_cols)
+                )
 
-            # Build final query
-            query = select(
-                *dimension_columns,
-                churned_count,
-                churn_rate,
-                total_customers
-            ).group_by(*dimension_columns)
+            print("Churn Analysis Query:", query)
 
             result = await db.execute(query)
             rows = result.mappings().all()
-            return [ChurnMetricResponse(**row) for row in rows]
+
+            return rows
+
+        except SQLAlchemyError as db_error:
+            raise RuntimeError("Database error while fetching churn metrics") from db_error
 
         except Exception as e:
-            raise e
+            raise RuntimeError("Unexpected error while fetching churn metrics") from e

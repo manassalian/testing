@@ -23,8 +23,7 @@ class SubscriptionRevenueMV(Base):
     country_code = Column(String)
     country = Column(String)
     revenue = Column(Numeric)
-    churn_month = Column(Integer,nullable=True)
-    churn_status = Column(String)
+
 
 class MVCaseData(Base):
     __tablename__ = "mv_case_data"
