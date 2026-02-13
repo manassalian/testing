@@ -1,5 +1,5 @@
 from typing import List, Optional, Dict, Any
-from sqlalchemy import select, func, case, and_,Float
+from sqlalchemy import select, func, case, and_, Float
 from sqlalchemy.ext.asyncio import AsyncSession
 from ..models.gold_layer import SubscriptionRevenueMV
 from ..schemas.churn_analysis import ChurnMetricResponse
@@ -28,37 +28,7 @@ class ChurnAnalyticsRepository:
             # Group by columns
             # -------------------------
             group_by_cols = CHURN_LEVEL_DIMENSIONS[level] + extra_dimensions
-            # Remove duplicates if any
             group_by_cols = list(dict.fromkeys(group_by_cols))
-
-            dimension_columns = [getattr(SubscriptionRevenueMV, col) for col in group_by_cols]
-
-            # -------------------------
-            # Churn label + aggregations
-            # -------------------------
-            # Count distinct churned customers
-            churned_count = func.count(func.distinct(
-                case(
-                    (SubscriptionRevenueMV.churn_status == 'Churned', SubscriptionRevenueMV.customer_key),
-                    else_=None
-                )
-            )).label("Churned_Count")
-
-            # Count distinct total customers
-            total_customers = func.count(func.distinct(SubscriptionRevenueMV.customer_key)).label("Total_Customers")
-
-            # Calculate churn rate (cast to float for proper division)
-            churn_rate = (
-                    func.cast(churned_count, Float) /
-                    func.nullif(func.cast(total_customers, Float), 0)
-            ).label("Churn_Rate")
-
-            query = select(
-                *dimension_columns,
-                churned_count,
-                churn_rate,
-                total_customers
-            )
 
             # -------------------------
             # Apply dynamic filters
@@ -69,21 +39,67 @@ class ChurnAnalyticsRepository:
                 if not column_attr:
                     continue
 
-                if isinstance(value, list) and len(value) == 2 and col_name in ['churn_month','date_key']:
+                if isinstance(value, list) and len(value) == 2 and col_name in ['churn_month', 'date_key']:
                     conditions.append(column_attr.between(value[0], value[1]))
                 elif isinstance(value, list):
                     conditions.append(column_attr.in_(value))
                 else:
                     conditions.append(column_attr == value)
 
-            if conditions:
-                query = query.where(and_(*conditions))
+            # -------------------------
+            # STEP 1: Deduplicate using DISTINCT on key columns
+            # -------------------------
+            dedup_columns = [getattr(SubscriptionRevenueMV, col) for col in group_by_cols]
+
+            # SELECT DISTINCT bu_name, customer_key, churn_month, churn_status
+            # This automatically deduplicates customers across date_key
+            dedup_subquery = select(
+                *dedup_columns,
+                SubscriptionRevenueMV.customer_key,
+                SubscriptionRevenueMV.churn_month,
+                SubscriptionRevenueMV.churn_status,
+            ).distinct()
+
+            # Only include records with revenue (active periods)
+            # OR records where churn_month is set (to capture churn event)
+            dedup_subquery = dedup_subquery.where(
+                and_(
+                    SubscriptionRevenueMV.revenue.isnot(None),
+                    *conditions
+                ) if conditions else SubscriptionRevenueMV.revenue.isnot(None)
+            )
+
+            dedup_subquery = dedup_subquery.subquery('deduped')
 
             # -------------------------
-            # Apply GROUP BY
+            # STEP 2: Aggregate on deduplicated data
             # -------------------------
-            if dimension_columns:
-                query = query.group_by(*dimension_columns)
+            dimension_columns = [getattr(dedup_subquery.c, col) for col in group_by_cols]
+
+            # Count churned customers (where churn_month is not null)
+            churned_count = func.count(
+                case(
+                    (dedup_subquery.c.churn_month.isnot(None), dedup_subquery.c.customer_key),
+                    else_=None
+                )
+            ).label("Churned_Count")
+
+            # Count total customers
+            total_customers = func.count(dedup_subquery.c.customer_key).label("Total_Customers")
+
+            # Calculate churn rate
+            churn_rate = (
+                    func.cast(churned_count, Float) /
+                    func.nullif(func.cast(total_customers, Float), 0)
+            ).label("Churn_Rate")
+
+            # Build final query
+            query = select(
+                *dimension_columns,
+                churned_count,
+                churn_rate,
+                total_customers
+            ).group_by(*dimension_columns)
 
             result = await db.execute(query)
             rows = result.mappings().all()

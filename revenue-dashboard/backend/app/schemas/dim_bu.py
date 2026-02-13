@@ -42,3 +42,11 @@ class DimBUCreate(BaseModel):
 class DimBUUpdate(BaseModel):
     div_id: Optional[str] = None
     bu_name: Optional[str] = None
+
+class BUResponse(BaseModel):
+    bu_id: str
+    bu_name: Optional[str]
+
+    model_config = {
+        "from_attributes": True
+    }
