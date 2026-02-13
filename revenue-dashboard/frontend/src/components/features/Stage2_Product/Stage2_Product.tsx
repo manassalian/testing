@@ -76,7 +76,7 @@ const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, upda
                         <BentoGridItem size="6x2" title="Monthly Revenue" description="Revenue trends for this product" showHeader noPadding>
                             <div className="h-full w-full p-4">
                                 <Suspense fallback={<ChartLoader />}>
-                                    <RevenueTrend height="100%" />
+                                    <RevenueTrend productName={mainProductName} height="100%" />
                                 </Suspense>
                             </div>
                         </BentoGridItem>
@@ -93,7 +93,7 @@ const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, upda
                         <BentoGridItem size="4x2" title="Open vs Closed Tickets" description="Ticket status breakdown" showHeader noPadding>
                             <div className="h-full w-full p-4">
                                 <Suspense fallback={<ChartLoader />}>
-                                    <OpenVsClosedTickets height="100%" />
+                                    <OpenVsClosedTickets productId={mainProductName} />
                                 </Suspense>
                             </div>
                         </BentoGridItem>

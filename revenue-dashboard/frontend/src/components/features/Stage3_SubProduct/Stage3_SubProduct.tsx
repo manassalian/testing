@@ -69,7 +69,7 @@ const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productI
 
                         {/* Row 2: Revenue Trend (4x2) + Items by Revenue (4x2) + Items by Risk (4x2) */}
                         <BentoGridItem size="4x2" title="Sub-Product Revenue Trend" showHeader>
-                            <Suspense fallback={<ChartLoader />}><SubProductRevenueTrendChart subProductId={scope.subProductId || undefined} /></Suspense>
+                            <Suspense fallback={<ChartLoader />}><SubProductRevenueTrendChart subProductName={mainSubProductName} /></Suspense>
                         </BentoGridItem>
 
                         <BentoGridItem size="4x2" title="Product Items by Revenue" showHeader>

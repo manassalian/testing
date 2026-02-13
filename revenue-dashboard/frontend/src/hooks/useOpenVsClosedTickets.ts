@@ -1,6 +1,12 @@
+/**
+ * useOpenVsClosedTickets Hook
+ *
+ * Fetches monthly breakdown of open vs closed tickets using real API
+ * Integrates with useMonthlyTicketVolume for data fetching
+ */
+
 import { useMemo } from 'react';
-import { FACT_CASE } from '@mocks/data/facts';
-import { DIM_DATE, DIM_PRODUCT } from '@mocks/data/dimensions';
+import { useMonthlyTicketVolume } from './useMonthlyTicketVolume';
 
 export interface OpenVsClosedData {
   month: string;
@@ -16,7 +22,7 @@ export interface OpenVsClosedResult {
 
 /**
  * Hook for Open vs Closed Tickets comparison
- * Returns monthly breakdown of open vs closed tickets
+ * Returns monthly breakdown of open vs closed tickets using real API data
  */
 export const useOpenVsClosedTickets = (params: {
   buId?: string | null;
@@ -26,43 +32,27 @@ export const useOpenVsClosedTickets = (params: {
 } = {}): OpenVsClosedResult => {
   const { buId, productId, subProductId, itemProductName } = params;
 
+  // Fetch monthly ticket volume from API
+  // Note: productId in component corresponds to productName in API
+  const { data: monthlyData, isLoading } = useMonthlyTicketVolume({
+    buId,
+    productName: productId,
+    subProductName: subProductId,
+    itemProductName
+  });
+
+  // Transform API data to chart format
   const data = useMemo(() => {
-    // Resolve Product Keys based on scope
-    let relevantKeys: Set<number> | null = null;
-    if (itemProductName) {
-      relevantKeys = new Set(DIM_PRODUCT.filter(p => p.Product_Item_Name === itemProductName).map(p => p.Product_Key));
-    } else if (subProductId) {
-      relevantKeys = new Set(DIM_PRODUCT.filter(p => p.Sub_Product_Name === subProductId).map(p => p.Product_Key));
-    } else if (productId) {
-      relevantKeys = new Set(DIM_PRODUCT.filter(p => p.Main_Product_Name === productId).map(p => p.Product_Key));
-    } else if (buId) {
-      relevantKeys = new Set(DIM_PRODUCT.filter(p => p.Business_Unit === buId || p.Business_Unit.includes(buId)).map(p => p.Product_Key));
+    if (!monthlyData || monthlyData.length === 0) {
+      return [];
     }
 
-    const recentDates = DIM_DATE.slice(-12);
-
-    return recentDates.map(date => {
-      const casesForMonth = FACT_CASE.filter(c => {
-        const dateMatch = c.Date_Key === date.Date_Key;
-        const productMatch = !relevantKeys || relevantKeys.has(c.Product_Key);
-        return dateMatch && productMatch;
-      });
-
-      const openCount = casesForMonth.filter(c =>
-        c.Status === 'Open' || c.Status === 'In Progress' || c.Status === 'Pending Customer'
-      ).length;
-
-      const closedCount = casesForMonth.filter(c =>
-        c.Status === 'Closed' || c.Status === 'Resolved'
-      ).length;
-
-      return {
-        month: date.Month.substring(0, 3),
-        open: openCount,
-        closed: closedCount
-      };
-    });
-  }, [buId, productId, subProductId, itemProductName]);
+    return monthlyData.map(item => ({
+      month: item.month.split(' ')[0],  // Extract "Jan" from "Jan 2026"
+      open: item.open,
+      closed: item.closed
+    }));
+  }, [monthlyData]);
 
   const totalOpen = useMemo(() =>
     data.reduce((sum, d) => sum + d.open, 0),

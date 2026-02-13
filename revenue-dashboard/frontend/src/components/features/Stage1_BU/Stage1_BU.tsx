@@ -112,7 +112,7 @@ const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ buId, productsInBU, upda
                     >
                         <div className="h-full w-full p-4">
                             <Suspense fallback={<ChartLoader />}>
-                                <RevenueTrend height="100%" />
+                                <RevenueTrend buId={buId} height="100%" />
                             </Suspense>
                         </div>
                     </BentoGridItem>
@@ -126,7 +126,7 @@ const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ buId, productsInBU, upda
                     >
                         <div className="h-full w-full p-4">
                             <Suspense fallback={<ChartLoader />}>
-                                <OpenVsClosedTickets height="100%" />
+                                <OpenVsClosedTickets buId={buId} />
                             </Suspense>
                         </div>
                     </BentoGridItem>
@@ -169,7 +169,7 @@ const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ buId, productsInBU, upda
                     >
                         <div className="h-full w-full p-4">
                             <Suspense fallback={<ChartLoader />}>
-                                <MonthlyTicketsRaised height="100%" />
+                                <MonthlyTicketsRaised buId={buId} />
                             </Suspense>
                         </div>
                     </BentoGridItem>

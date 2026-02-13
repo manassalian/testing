@@ -1,10 +1,13 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
 import { TrendingUp } from 'lucide-react';
-import { useRevenueTrend } from '@/hooks/useRevenueTrend';
+import { useProductMonthlyRevenue } from '@/hooks/useProductMonthlyRevenue';
+import { useBUMonthlyRevenue } from '@/hooks/useBUMonthlyRevenue';
+import { useOverallMonthlyRevenue } from '@/hooks/useOverallMonthlyRevenue';
+import { formatRevenue } from '@/utils/formatters';
 
 /**
- * RevenueTrend - Monthly Revenue Trend
+ * RevenueTrend - Monthly Revenue Trend for Overall, BU, and Product Levels
  *
  * DESIGN: Refined Editorial Analytics
  * - Clean trend line with subtle gradient
@@ -12,16 +15,84 @@ import { useRevenueTrend } from '@/hooks/useRevenueTrend';
  * - Growth indicator
  * - Professional typography
  *
- * File: RevenueTrend.tsx
- * Lines: 1-150
+ * Uses real API data:
+ * - Overall: POST /subscription_revenue/metrics?level=overall&extra_dimensions=month
+ * - BU: POST /subscription_revenue/metrics?level=bu&extra_dimensions=month
+ * - Product: POST /subscription_revenue/metrics?level=product&extra_dimensions=month
  */
 
 interface RevenueTrendProps {
+    buId?: string | null;
+    productName?: string;
     height?: number | string;
 }
 
-const RevenueTrend: React.FC<RevenueTrendProps> = ({ height = 250 }) => {
-    const { data: revenueTrendData, growth, avgRevenue } = useRevenueTrend();
+const RevenueTrend: React.FC<RevenueTrendProps> = ({ buId, productName, height = 250 }) => {
+    // Determine which level based on props
+    const isOverall = !buId && !productName;
+    const isBU = !!buId;
+    const isProduct = !!productName && !buId;
+
+    // Fetch data from appropriate hook
+    const { data: overallMonthlyData, isLoading: isOverallLoading } = useOverallMonthlyRevenue();
+    const { data: buMonthlyData, isLoading: isBULoading } = useBUMonthlyRevenue(buId);
+    const { data: productMonthlyData, isLoading: isProductLoading } = useProductMonthlyRevenue(productName);
+
+    // Select the appropriate data and loading state
+    const monthlyData = isOverall ? overallMonthlyData : (isBU ? buMonthlyData : productMonthlyData);
+    const isLoading = isOverall ? isOverallLoading : (isBU ? isBULoading : isProductLoading);
+
+    // Calculate growth and average revenue
+    const { revenueTrendData, growth, avgRevenue } = useMemo(() => {
+        if (!monthlyData || monthlyData.length === 0) {
+            return { revenueTrendData: [], growth: 0, avgRevenue: 0 };
+        }
+
+        // Transform data for chart (convert to K for display)
+        const chartData = monthlyData.map(item => ({
+            month: item.formattedMonth || item.month,
+            revenue: item.revenue / 1000,  // Convert to K
+        }));
+
+        // Calculate YoY growth (compare first and last month)
+        const firstMonth = monthlyData[0];
+        const lastMonth = monthlyData[monthlyData.length - 1];
+        const growthRate = firstMonth.revenue > 0
+            ? ((lastMonth.revenue - firstMonth.revenue) / firstMonth.revenue) * 100
+            : 0;
+
+        // Calculate average revenue
+        const totalRevenue = monthlyData.reduce((sum, item) => sum + item.revenue, 0);
+        const avgRev = (totalRevenue / monthlyData.length) / 1000;  // Convert to K
+
+        return {
+            revenueTrendData: chartData,
+            growth: growthRate,
+            avgRevenue: avgRev,
+        };
+    }, [monthlyData]);
+
+    // Show loading state
+    if (isLoading) {
+        return (
+            <div className="w-full h-full flex items-center justify-center">
+                <div className="flex gap-2">
+                    <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
+                    <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
+                    <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+                </div>
+            </div>
+        );
+    }
+
+    // Show empty state
+    if (revenueTrendData.length === 0) {
+        return (
+            <div className="w-full h-full flex items-center justify-center">
+                <p className="text-sm text-slate-400 font-semibold">No revenue trend data available</p>
+            </div>
+        );
+    }
 
     return (
         <div className="w-full h-full flex flex-col">

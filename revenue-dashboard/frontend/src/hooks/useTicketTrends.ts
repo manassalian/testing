@@ -1,6 +1,12 @@
+/**
+ * useTicketTrends Hook
+ *
+ * Fetches monthly ticket trends using real API
+ * Integrates with useMonthlyTicketVolume for data fetching
+ */
+
 import { useMemo } from 'react';
-import { FACT_CASE } from '@mocks/data/facts';
-import { DIM_DATE, DIM_PRODUCT } from '@mocks/data/dimensions';
+import { useMonthlyTicketVolume } from './useMonthlyTicketVolume';
 
 export interface TicketTrendPoint {
   month: string;
@@ -18,6 +24,7 @@ export interface TicketTrendsResult {
 
 /**
  * Universal hook for ticket trends supporting all levels of hierarchy.
+ * Now uses real API data from support case endpoint
  */
 export const useTicketTrends = (params: {
   buId?: string | null;
@@ -27,41 +34,30 @@ export const useTicketTrends = (params: {
 } = {}): TicketTrendsResult => {
   const { buId, productId, subProductId, itemProductName } = params;
 
+  // Fetch monthly ticket volume from API
+  // Note: productId in component corresponds to productName in API
+  const { data: monthlyData, totalTickets: apiTotalTickets, isLoading } = useMonthlyTicketVolume({
+    buId,
+    productName: productId,
+    subProductName: subProductId,
+    itemProductName
+  });
+
+  // Transform API data to chart format
   const data = useMemo(() => {
-    // 1. Resolve Product Keys based on scope
-    let relevantKeys: Set<number> | null = null;
-    if (itemProductName) {
-      relevantKeys = new Set(DIM_PRODUCT.filter(p => p.Product_Item_Name === itemProductName).map(p => p.Product_Key));
-    } else if (subProductId) {
-      relevantKeys = new Set(DIM_PRODUCT.filter(p => p.Sub_Product_Name === subProductId).map(p => p.Product_Key));
-    } else if (productId) {
-      relevantKeys = new Set(DIM_PRODUCT.filter(p => p.Main_Product_Name === productId).map(p => p.Product_Key));
-    } else if (buId) {
-      relevantKeys = new Set(DIM_PRODUCT.filter(p => p.Business_Unit === buId || p.Business_Unit.includes(buId)).map(p => p.Product_Key));
+    if (!monthlyData || monthlyData.length === 0) {
+      return [];
     }
 
-    const recentDates = DIM_DATE.slice(-12);
+    return monthlyData.map(item => ({
+      month: item.month.split(' ')[0],  // Extract "Jan" from "Jan 2026"
+      tickets: item.tickets
+    }));
+  }, [monthlyData]);
 
-    return recentDates.map(date => {
-      // Filter by Date AND Product Key
-      const ticketCount = FACT_CASE.filter(c => {
-        const dateMatch = c.Date_Key === date.Date_Key;
-        const productMatch = !relevantKeys || relevantKeys.has(c.Product_Key);
-        return dateMatch && productMatch;
-      }).length;
+  const totalTickets = apiTotalTickets;
 
-      return {
-        month: date.Month.substring(0, 3),
-        tickets: ticketCount,
-      };
-    });
-  }, [buId, productId, subProductId, itemProductName]);
-
-  const totalTickets = useMemo(() =>
-    data.reduce((s, d) => s + d.tickets, 0),
-    [data]
-  );
-
+  // Calculate trend (first month vs last month)
   const trend = useMemo(() => {
     if (data.length < 2) return 0;
     const first = data[0].tickets;
@@ -69,49 +65,37 @@ export const useTicketTrends = (params: {
     return first > 0 ? Number(((last - first) / first * 100).toFixed(1)) : 0;
   }, [data]);
 
+  // Calculate resolution metrics from monthly data
   const resolutionMetrics = useMemo(() => {
-    let relevantKeys: Set<number> | null = null;
-    if (itemProductName) {
-      relevantKeys = new Set(DIM_PRODUCT.filter(p => p.Product_Item_Name === itemProductName).map(p => p.Product_Key));
-    } else if (subProductId) {
-      relevantKeys = new Set(DIM_PRODUCT.filter(p => p.Sub_Product_Name === subProductId).map(p => p.Product_Key));
-    } else if (productId) {
-      relevantKeys = new Set(DIM_PRODUCT.filter(p => p.Main_Product_Name === productId).map(p => p.Product_Key));
-    } else if (buId) {
-      relevantKeys = new Set(DIM_PRODUCT.filter(p => p.Business_Unit === buId || p.Business_Unit.includes(buId)).map(p => p.Product_Key));
+    if (!monthlyData || monthlyData.length === 0) {
+      return { rate: 0, trend: 0, history: [] };
     }
 
-    const filteredCases = FACT_CASE.filter(c => !relevantKeys || relevantKeys.has(c.Product_Key));
-    if (filteredCases.length === 0) return { rate: 0, trend: 0, history: [] };
+    // Calculate overall resolution rate
+    const totalOpen = monthlyData.reduce((sum, d) => sum + d.open, 0);
+    const totalClosed = monthlyData.reduce((sum, d) => sum + d.closed, 0);
+    const totalAll = totalOpen + totalClosed;
 
-    // Simply calculate overall rate
-    const resolvedCount = filteredCases.filter(c => c.Status === 'Closed' || c.Status === 'Resolved').length;
-    const rate = Number(((resolvedCount / filteredCases.length) * 100).toFixed(1));
+    const rate = totalAll > 0 ? Number(((totalClosed / totalAll) * 100).toFixed(1)) : 0;
 
-    // Calculate per month resolution rate
-    // Note: Mock data doesn't have open/close dates, so we'll simulate a realistic trend based on volume
-    // Higher volume often slightly dips resolution rate
-    const history = data.map(d => {
-      const baseRate = 88;
-      // Inverse correlation with volume + random noise
-      const volumeImpact = Math.min(5, d.tickets / 20);
-      // Deterministic random
-      const random = (d.tickets * 17) % 10 / 2;
+    // Calculate per-month resolution rate
+    const history = monthlyData.map(d => {
+      const monthTotal = d.open + d.closed;
+      const monthRate = monthTotal > 0 ? Number(((d.closed / monthTotal) * 100).toFixed(1)) : 0;
 
-      const calculatedRate = Math.min(100, Math.max(70, baseRate - volumeImpact + random));
       return {
-        month: d.month,
-        rate: Number(calculatedRate.toFixed(1))
+        month: d.month.split(' ')[0],  // Extract "Jan" from "Jan 2026"
+        rate: monthRate
       };
     });
 
-    // Trend compares last month vs avg
+    // Trend compares last month vs previous month
     const lastMonth = history[history.length - 1]?.rate || 0;
     const prevMonth = history[history.length - 2]?.rate || 0;
     const trendValue = Number((lastMonth - prevMonth).toFixed(1));
 
     return { rate, trend: trendValue, history };
-  }, [buId, productId, subProductId, itemProductName, data]);
+  }, [monthlyData]);
 
   return {
     data,

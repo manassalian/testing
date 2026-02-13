@@ -110,7 +110,7 @@ const OverallPortfolio: React.FC = React.memo(() => {
                     >
                         <div className="h-full w-full p-4">
                             <Suspense fallback={<ChartLoader />}>
-                                <MonthlyTicketsRaised height="100%" />
+                                <MonthlyTicketsRaised />
                             </Suspense>
                         </div>
                     </BentoGridItem>
@@ -139,7 +139,7 @@ const OverallPortfolio: React.FC = React.memo(() => {
                     >
                         <div className="h-full w-full p-4">
                             <Suspense fallback={<ChartLoader />}>
-                                <OpenVsClosedTickets height="100%" />
+                                <OpenVsClosedTickets />
                             </Suspense>
                         </div>
                     </BentoGridItem>
