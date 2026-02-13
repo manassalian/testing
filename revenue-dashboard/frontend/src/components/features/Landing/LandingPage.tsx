@@ -23,7 +23,10 @@ export const LandingPage: React.FC = () => {
                 {/* Vertical Action Stack */}
                 <div className="w-full flex flex-col items-center gap-3">
                     <button
-                        onClick={login}
+                        onClick={() => {
+                            console.log('Login button clicked in LandingPage');
+                            login();
+                        }}
                         className="w-full py-4 bg-slate-900 text-white rounded-2xl font-black text-sm uppercase tracking-widest hover:bg-slate-800 transition-all shadow-lg hover:shadow-xl active:scale-95"
                     >
                         Login

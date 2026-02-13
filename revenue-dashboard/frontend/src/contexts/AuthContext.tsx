@@ -22,7 +22,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const [keycloakToken, setKeycloakToken] = useState<string | null>(null);
     const [localToken, setLocalToken] = useState<string | null>(null);
     const [buId, setBuId] = useState<string | null>(null);
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(false);
 
     const loginAsGuest = useCallback(() => {
         setIsAuthenticated(true);
@@ -78,20 +78,51 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     setKeycloakToken(kc.token || null);
 
                     if (kc.token) {
-                        await exchangeToken(kc.token);
+                        try {
+                            await exchangeToken(kc.token);
+                        } catch (e) {
+                            console.error("Token exchange failed", e);
+                            setLoading(false); // Stop loading on error
+                            return;
+                        }
                     }
 
                     // Load user profile
                     try {
                         const profile = await kc.loadUserProfile();
-                        setUser(profile);
+                        console.log("Loaded Keycloak Profile:", profile);
+
+                        // Construct a displayable user object even if some fields are missing
+                        const userProfile = {
+                            ...profile,
+                            name: profile.firstName && profile.lastName ? `${profile.firstName} ${profile.lastName}` : (profile.username || profile.email || 'Keycloak User'),
+                            preferred_username: profile.username || profile.email
+                        };
+
+                        setUser(userProfile);
                     } catch (err) {
                         console.error('Failed to load user profile', err);
+                        // Fallback using token parsing if profile load fails
+                        if (kc.tokenParsed) {
+                            const parsed = kc.tokenParsed as any;
+                            setUser({
+                                name: parsed.name || parsed.preferred_username || parsed.email || 'User',
+                                preferred_username: parsed.preferred_username || parsed.email
+                            });
+                        }
                     }
+                } else {
+                    setUser(null);
+                    setIsAuthenticated(false);
                 }
             } catch (error) {
                 console.error('Auth initialization error:', error);
             } finally {
+                // If we are NOT authenticated, we must stop loading to show the Landing Page
+                // If we ARE authenticated, we might still be loading profile/token exchange
+                // But generally, the 'finally' here runs after initKeycloak returns.
+                // If initKeycloak returns false, we stop loading.
+                // If it returns true, we did profile load inside the 'if (authenticated)' block
                 setLoading(false);
             }
         };
@@ -109,11 +140,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }, [exchangeToken]);
 
     const login = () => {
-        keycloakManager.getKeycloakInstance().login();
+        console.log('Login button clicked, triggering Keycloak login...');
+        keycloakManager.login();
     };
 
-    const logout = () => {
-        keycloakManager.logout();
+    const logout = async () => {
+        await keycloakManager.logout();
         setLocalToken(null);
         localStorage.removeItem('auth_token');
         setKeycloakToken(null);
@@ -121,16 +153,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(null);
     };
 
-    if (loading) {
-        return (
-            <div className="fixed inset-0 flex items-center justify-center bg-slate-50 z-50">
-                <div className="flex flex-col items-center gap-4">
-                    <div className="w-12 h-12 border-4 border-indigo-100 border-t-indigo-500 rounded-full animate-spin" />
-                    <span className="text-slate-500 font-medium tracking-widest text-xs uppercase">Authenticating...</span>
-                </div>
-            </div>
-        );
-    }
+    // Loading screen removed per user request
 
     return (
         <AuthContext.Provider value={{

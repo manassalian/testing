@@ -197,18 +197,19 @@ const App: React.FC = () => {
                         </div>
 
                         {/* User Profile & Actions */}
-                        <div className="flex items-center flex-shrink-0 ml-4 gap-3">
+                        {/* User Profile & Actions */}
+                        <div className="flex flex-col items-center flex-shrink-0 ml-4 gap-1">
+                            <div className="w-10 h-10 rounded-full bg-indigo-50 border border-indigo-100 shadow-sm flex items-center justify-center text-indigo-700 font-bold text-sm" title="User Profile">
+                                {user?.name?.charAt(0) || user?.preferred_username?.charAt(0) || <UserCircle size={24} />}
+                            </div>
                             {user && (
-                                <div className="flex flex-col items-end hidden sm:flex">
-                                    <span className="text-xs font-bold text-slate-700">{user.name || user.preferred_username || 'User'}</span>
-                                    <button onClick={logout} className="text-[10px] text-indigo-500 hover:text-indigo-700 font-medium uppercase tracking-wider">
+                                <div className="flex flex-col items-center">
+                                    <span className="text-[10px] font-bold text-slate-700 leading-tight">{user.name || user.preferred_username || 'User'}</span>
+                                    <button onClick={logout} className="mt-1 px-3 py-0.5 text-[9px] font-bold uppercase tracking-widest text-slate-400 border border-slate-200 rounded-full hover:bg-rose-500 hover:text-white hover:border-rose-500 transition-all duration-300">
                                         Sign Out
                                     </button>
                                 </div>
                             )}
-                            <div className="w-9 h-9 rounded-full bg-white border border-slate-200 shadow-sm flex items-center justify-center text-indigo-600 font-bold text-sm cursor-pointer hover:bg-indigo-50 transition-colors" title="User Profile">
-                                {user?.name?.charAt(0) || user?.preferred_username?.charAt(0) || <UserCircle size={20} />}
-                            </div>
                         </div>
                     </header>
 

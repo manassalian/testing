@@ -9,9 +9,9 @@ settings = get_settings()
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
-def create_access_token(username: str,  email:str, expires_delta: timedelta) -> str:
+def create_access_token(email: str, expires_delta: timedelta) -> str:
     expire = datetime.now(timezone.utc) + expires_delta
-    to_encode = {"exp": expire, "username": username, "email": email  }
+    to_encode = {"exp": expire, "sub": email, "email": email}
     encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
     return encoded_jwt
 

@@ -27,8 +27,13 @@ class KeycloakManager {
     }
 
     private getKeycloakConfig() {
+        let url = import.meta.env.VITE_KEYCLOAK_URL || 'http://localhost:8080';
+        // Remove trailing slash if present
+        if (url.endsWith('/')) {
+            url = url.slice(0, -1);
+        }
         return {
-            url: import.meta.env.VITE_KEYCLOAK_URL || 'http://localhost:8080',
+            url: url,
             realm: import.meta.env.VITE_KEYCLOAK_REALM || 'myrealm',
             clientId: import.meta.env.VITE_KEYCLOAK_CLIENT_ID || 'myclient',
         };
@@ -36,41 +41,90 @@ class KeycloakManager {
 
     getKeycloakInstance(): Keycloak {
         if (!this.keycloakInstance) {
-            this.keycloakInstance = new Keycloak(this.getKeycloakConfig());
+            const config = this.getKeycloakConfig();
+            console.log('Creating new Keycloak instance with:', config);
+            this.keycloakInstance = new (Keycloak as any)(config);
         }
-        return this.keycloakInstance;
+
+        // If we have an error in the URL, clear any stored token to force a clean slate
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('error')) {
+            console.log('Login error detected in URL, clearing session');
+            this.removeSession();
+        }
+
+        return this.keycloakInstance!;
     }
 
-    async initKeycloak(redirectPath: string = '/'): Promise<boolean> {
+    async login() {
+        console.log('KeycloakManager.login() called');
+        const kc = this.getKeycloakInstance();
+
+        const loginOptions = {
+            redirectUri: window.location.origin + '/'
+        };
+
+        console.log('Triggering kc.login() with options:', loginOptions);
         try {
-            const kc = this.getKeycloakInstance();
-            const storedSession = this.getStoredSession();
-
-            const initOptions = {
-                onLoad: 'check-sso',
-                silentCheckSsoRedirectUri: window.location.origin + '/silent-check-sso.html',
-                flow: 'standard',
-                redirectUri: window.location.origin + redirectPath,
-                token: storedSession?.token,
-                refreshToken: storedSession?.refreshToken,
-                idToken: storedSession?.idToken,
-                timeSkew: storedSession?.timeSkew,
-                checkLoginIframe: false, // Disable iframe check for now to avoid issues in dev
-            };
-
-            const authenticated = await kc.init(initOptions as any);
-
-            if (authenticated) {
-                this.updateSession(kc);
-                this.startTokenRefresh(kc);
-            }
-
-            return authenticated;
+            await kc.login(loginOptions);
+            console.log('kc.login() call returned (usually doesn\'t happen due to redirect)');
         } catch (error) {
-            console.error('Keycloak init error:', error);
-            this.removeSession();
-            return false;
+            console.error('Keycloak login execution error:', error);
         }
+    }
+
+    private initializationPromise: Promise<boolean> | null = null;
+
+    async initKeycloak(redirectPath: string = '/'): Promise<boolean> {
+        if (this.initializationPromise) {
+            return this.initializationPromise;
+        }
+
+        this.initializationPromise = (async () => {
+            console.log('Initializing Keycloak with config:', this.getKeycloakConfig());
+            try {
+                const kc = this.getKeycloakInstance();
+
+                // Check if already authenticated to avoid re-init
+                if (kc.authenticated) {
+                    return true;
+                }
+
+                const storedSession = this.getStoredSession();
+
+                const initOptions = {
+                    onLoad: 'check-sso',
+                    silentCheckSsoRedirectUri: window.location.origin + '/silent-check-sso.html',
+                    flow: 'standard',
+                    redirectUri: window.location.origin + redirectPath,
+                    token: storedSession?.token,
+                    refreshToken: storedSession?.refreshToken,
+                    idToken: storedSession?.idToken,
+                    timeSkew: storedSession?.timeSkew,
+                    checkLoginIframe: true,
+                    pkceMethod: 'S256',
+                };
+
+                console.log('Calling Keycloak init...');
+                const authenticated = await kc.init(initOptions as any);
+                console.log('Keycloak init complete. Authenticated:', authenticated);
+
+                if (authenticated) {
+                    this.updateSession(kc);
+                    this.startTokenRefresh(kc);
+                }
+
+                return authenticated;
+            } catch (error) {
+                console.error('Keycloak init error detailed:', error);
+                this.removeSession();
+                return false;
+            } finally {
+                this.initializationPromise = null;
+            }
+        })();
+
+        return this.initializationPromise;
     }
 
     private startTokenRefresh(kc: Keycloak): void {
@@ -96,12 +150,25 @@ class KeycloakManager {
         return this.keycloakInstance?.token;
     }
 
-    logout() {
+    async logout() {
+        console.log('KeycloakManager.logout() called');
         if (this.keycloakInstance) {
-            this.keycloakInstance.logout({
-                redirectUri: window.location.origin
-            });
+            try {
+                await this.keycloakInstance.logout({
+                    // Redirect back to the app root (Landing Page) after logout
+                    redirectUri: window.location.origin,
+                });
+            } catch (error) {
+                console.error('Keycloak logout error:', error);
+                // Fallback: Manually redirect if KC logout fails but we want to clear local state
+                window.location.href = window.location.origin;
+            } finally {
+                this.removeSession();
+            }
+        } else {
+            // If no instance, just clear local storage
             this.removeSession();
+            window.location.reload();
         }
     }
 
