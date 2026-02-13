@@ -1,21 +1,24 @@
-from typing import List
-from sqlalchemy.ext.asyncio import AsyncSession
-from ..repositories.churn_analysis import ChurnAnalyticsRepository
+from ..repositories.churn_analysis import ChurnMetricRepository
 from ..schemas.churn_analysis import ChurnMetricResponse
-from typing import Optional,Dict,Any
+from typing import Dict, Any, Optional, List
+from sqlalchemy.ext.asyncio import AsyncSession
 
-class ChurnAnalyticsService:
+
+class ChurnMetricService:
 
     @staticmethod
     async def get_churn_metrics(
-            db: AsyncSession,
-            level: str,
-            extra_dimensions: Optional[List[str]] = None,
-            filters: Optional[Dict[str, Any]] = None
+        db: AsyncSession,
+        level: str,
+        extra_dimensions:List[str],
+        filters: Optional[Dict[str, Any]] = None,
     ) -> List[ChurnMetricResponse]:
-        return await ChurnAnalyticsRepository.get_churn_metrics(
+
+        rows = await ChurnMetricRepository.get_churn_metrics(
             db=db,
             level=level,
-            extra_dimensions=extra_dimensions,
-            filters=filters
+            metric_column=extra_dimensions,
+            filters=filters,
         )
+
+        return [ChurnMetricResponse(**row) for row in rows]

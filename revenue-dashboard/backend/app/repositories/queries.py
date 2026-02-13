@@ -1,4 +1,5 @@
 from ..models.gold_layer import SubscriptionRevenueMV,MVCaseData
+from ..models.ml_layer import SubscriptionRevenueLabeled
 from sqlalchemy import select, func, distinct, and_,text,case
 
 
@@ -123,4 +124,20 @@ CASE_METRIC_MAP = {
     "opened_yyyymm":MVCaseData.Opened_YYYYMM,
     "resolved_yyyymm":MVCaseData.Resolved_YYYYMM
 }
+
+
+#Churn Analysis Query Builder Mapping
+CHURN_LEVEL_MAP = {
+    "overall": None,
+    "business_unit": SubscriptionRevenueLabeled.Business_Unit,
+    "main_product": SubscriptionRevenueLabeled.Main_Product_Name,
+    "sub_product": SubscriptionRevenueLabeled.Sub_Product_Name,
+    "product_item": SubscriptionRevenueLabeled.Product_Item_Name,
+}
+
+CHURN_METRIC_MAP = {
+    "country_code": SubscriptionRevenueLabeled.Customer_Country_Code,
+
+}
+
 

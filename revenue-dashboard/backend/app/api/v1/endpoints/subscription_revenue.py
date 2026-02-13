@@ -4,7 +4,6 @@ from typing import Optional, Dict, Any,List
 import logging
 from .deps import CurrentUser, get_db
 from ....services.subscription_revenue import SubscriptionRevenueService
-from ....services.churn_analysis import ChurnAnalyticsService
 from ....schemas.subscription_revenue import RevenueMetricResponse, SubscriptionRevenueFilter
 
 router = APIRouter(prefix="/subscription_revenue", tags=["subscription-revenue"])

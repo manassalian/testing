@@ -17,3 +17,4 @@ class CaseData(Base):
     ContactChannel = Column(Text)
     MasterdataCode = Column(Text)
     Account_Name = Column(Text)
+
