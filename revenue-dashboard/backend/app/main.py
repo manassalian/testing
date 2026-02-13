@@ -23,6 +23,12 @@ from .db.db_init import (
 import logging
 from .config import get_settings
 
+# Configure logging to show INFO level messages
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(levelname)s:%(name)s:%(message)s'
+)
+
 settings = get_settings()
 try:
     origin_url=settings.FRONTEND_CORS_URL.split(",")
@@ -54,24 +60,28 @@ async def initialize_database(engine):
         await create_mv_case_data(engine)
 
         logging.info("Database initialization completed successfully")
-        # break  # Exit after successful initialization
 
     except Exception as e:
         logging.error(f"Database initialization failed: {str(e)}")
-        # Optionally raise to prevent app startup on DB init failure
-        # raise e
-        # break
+        import traceback
+        traceback.print_exc()
+        raise
 
 
 
 # Lifespan context
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    from .db.session import engine ,dispose_engine
-    # await db.setup()
-    await initialize_database(engine)
-    yield
-    await dispose_engine()
+    try:
+        from .db.session import engine, dispose_engine
+        await initialize_database(engine)
+        yield
+        await dispose_engine()
+    except Exception as e:
+        logging.error(f"Lifespan ERROR: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        raise
 
 app = FastAPI(lifespan=lifespan)
 
