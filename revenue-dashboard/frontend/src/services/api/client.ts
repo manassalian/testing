@@ -48,17 +48,20 @@ export async function apiFetch<T>(
   endpoint: string,
   options?: RequestInit
 ): Promise<T> {
-  const token = localStorage.getItem('auth_token');
-
   try {
-    // Get bearer token from localStorage
-    const token = localStorage.getItem('accessToken');
+    // Get JWT token from localStorage (stored by AuthContext after Keycloak exchange)
+    const token = localStorage.getItem('auth_token');
 
     const url = `${apiConfig.baseUrl}${endpoint}`;
     console.log('[apiFetch] Making request to:', url);
     console.log('[apiFetch] Method:', options?.method || 'GET');
     console.log('[apiFetch] Request body:', options?.body);
-    console.log('[apiFetch] Has token:', !!token);
+    console.log('[apiFetch] Token found:', !!token);
+    if (token) {
+      console.log('[apiFetch] Token preview:', token.substring(0, 30) + '...');
+    } else {
+      console.warn('[apiFetch] ⚠️ NO TOKEN FOUND - Request will fail with 401');
+    }
 
     const response = await fetch(url, {
       ...options,

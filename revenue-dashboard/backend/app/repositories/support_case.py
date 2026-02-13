@@ -46,9 +46,10 @@ class CaseMetricRepository:
                     case((MVCaseData.Status == "Resolved", 1))
                 )
 
+                # Use NULLIF to prevent division by zero when no cases exist
                 resolution_rate = func.round(
                     cast(
-                        (resolved_cases * 100.0) / total_cases,
+                        (resolved_cases * 100.0) / func.nullif(total_cases, 0),
                         Numeric
                     ),
                     2
