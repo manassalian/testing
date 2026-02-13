@@ -6,20 +6,21 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt import InvalidTokenError  # PyJWT 2.x puts exceptions at root level
 from pydantic import ValidationError
 from ....config import get_settings
-from ....db.session import db
+# from ....db.session import db
 from ....services.user_account import UserService
 from ....schemas.user_account import UserAccountBase
+from ....db.session import get_db
 
 security = HTTPBearer()
 settings = get_settings()
 
 # Dependency to get DB session
-async def get_db():
-    try:
-        async for session in db.get_session():
-            yield session
-    finally:
-        await session.close()
+# async def get_db():
+#     try:
+#         async for session in db.get_session():
+#             yield session
+#     finally:
+#         await session.close()
 
 
 # Dependency to get current user from JWT

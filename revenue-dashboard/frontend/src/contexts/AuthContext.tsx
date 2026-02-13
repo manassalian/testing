@@ -22,7 +22,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const [keycloakToken, setKeycloakToken] = useState<string | null>(null);
     const [localToken, setLocalToken] = useState<string | null>(null);
     const [buId, setBuId] = useState<string | null>(null);
-    const [loading, setLoading] = useState(false);
+    // Check if we are in a redirect loop from Keycloak to show loading immediately
+    const isRedirect = window.location.search.includes('code=') || window.location.search.includes('state=');
+    const [loading, setLoading] = useState(isRedirect);
 
     const loginAsGuest = useCallback(() => {
         setIsAuthenticated(true);
@@ -153,7 +155,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(null);
     };
 
-    // Loading screen removed per user request
+    // Minimal Loading Screen
+    if (loading) {
+        return (
+            <div className="fixed inset-0 bg-white/50 backdrop-blur-sm z-50 flex flex-col items-center justify-center animate-in fade-in duration-200">
+                <div className="w-10 h-10 rounded-full border-2 border-indigo-100 border-t-indigo-600 animate-spin" />
+                <span className="mt-3 text-[10px] font-bold tracking-[0.2em] text-indigo-400 uppercase">Authenticating</span>
+            </div>
+        );
+    }
 
     return (
         <AuthContext.Provider value={{

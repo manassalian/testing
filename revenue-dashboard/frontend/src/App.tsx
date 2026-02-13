@@ -47,6 +47,7 @@ const App: React.FC = () => {
     const [timeWindow, setTimeWindow] = useState('1y');
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedCustomer, setSelectedCustomer] = useState<any | null>(null);
+    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
     // --- Fetch Real BU Data from Revenue Metrics ---
     // Using POST /subscription_revenue/metrics?level=bu
@@ -165,6 +166,11 @@ const App: React.FC = () => {
 
                         {/* Navigation Breadcrumbs (Only show in Drilldown and when BU selected for cleaner look) */}
                         <div className="flex items-center gap-3 min-w-0 overflow-x-auto flex-1 no-scrollbar">
+                            {/* NEW: Overall Portfolio Header */}
+                            {activeView === 'portfolio' && (
+                                <h1 className="text-xl font-black text-slate-800 tracking-tight">OVERALL PORTFOLIO</h1>
+                            )}
+
                             {activeView === 'drilldown' && scope.buId && (
                                 <>
                                     <button
@@ -213,16 +219,40 @@ const App: React.FC = () => {
                             )}
                         </div>
 
-                        {/* User Profile & Actions */}
-                        {/* User Profile & Actions */}
-                        <div className="flex flex-col items-center flex-shrink-0 ml-4 gap-1">
-                            <div className="w-10 h-10 rounded-full bg-indigo-50 border border-indigo-100 shadow-sm flex items-center justify-center text-indigo-700 font-bold text-sm" title="User Profile">
-                                {user?.name?.charAt(0) || user?.preferred_username?.charAt(0) || <UserCircle size={24} />}
-                            </div>
-                            {user && (
-                                <div className="flex flex-col items-center">
-                                    <span className="text-[10px] font-bold text-slate-700 leading-tight">{user.name || user.preferred_username || 'User'}</span>
-                                    <button onClick={logout} className="mt-1 px-3 py-0.5 text-[9px] font-bold uppercase tracking-widest text-slate-400 border border-slate-200 rounded-full hover:bg-rose-500 hover:text-white hover:border-rose-500 transition-all duration-300">
+                        {/* User Profile & Actions Dropdown */}
+                        <div className="relative ml-4">
+                            <button
+                                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                                className="flex items-center gap-2 group focus:outline-none"
+                            >
+                                <div className="w-8 h-8 rounded-full bg-indigo-50 border border-indigo-100 shadow-sm flex items-center justify-center text-indigo-600 font-bold text-xs group-hover:bg-indigo-100 transition-colors">
+                                    {(user?.name || user?.preferred_username || 'U').charAt(0).toUpperCase()}
+                                </div>
+                                <div className="flex flex-col items-start">
+                                    <span className="text-xs font-bold text-slate-700 group-hover:text-indigo-600 transition-colors">
+                                        {user?.name ? user.name.split(' ')[0] : (user?.preferred_username || 'User')}
+                                    </span>
+                                </div>
+                                <ChevronRight
+                                    size={14}
+                                    className={`text-slate-400 transition-transform duration-200 ${isDropdownOpen ? 'rotate-90' : 'rotate-0'}`}
+                                />
+                            </button>
+
+                            {/* Dropdown Menu */}
+                            {isDropdownOpen && (
+                                <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-xl shadow-2xl border border-slate-100 p-2 z-50 animate-in fade-in zoom-in-95 duration-200 origin-top-right">
+                                    <div className="px-3 py-2 border-b border-slate-50 mb-1">
+                                        <p className="text-sm font-bold text-slate-900 truncate">{user?.name || 'User'}</p>
+                                        <p className="text-[10px] font-medium text-slate-400 truncate">{user?.email || user?.preferred_username}</p>
+                                    </div>
+                                    <button
+                                        onClick={() => {
+                                            setIsDropdownOpen(false);
+                                            logout();
+                                        }}
+                                        className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-bold uppercase tracking-widest text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-colors"
+                                    >
                                         Sign Out
                                     </button>
                                 </div>

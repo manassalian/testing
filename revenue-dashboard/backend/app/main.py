@@ -2,8 +2,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .api.v1.router import api_router
 from contextlib import asynccontextmanager
-from .db.session import db
+from .db.session import get_db
 from .db.db_init import (
+    enable_postgresql_extensions,
     create_schema,
     create_dim_bu_table,
     create_dim_date_table,
@@ -28,45 +29,45 @@ except Exception as e:
     logging.error(f"Origin URL initialization failed: {str(e)}")
 
 
-async def initialize_database():
+async def initialize_database(engine):
     """Initialize all database schemas, types, and tables"""
     logging.info("Starting database initialization...")
 
-    # Use async for loop since db.get_session() is an async generator
-    async for session in db.get_session():
-        try:
-            # Execute initialization functions in the correct order
-            await create_schema(session)
-            await create_dim_date_table(session);
-            await create_dim_division_table(session)
-            await create_dim_bu_table(session)
-            await create_dim_product_table(session)
-            await create_dim_geography_table(session)
-            await create_dim_customer_table(session)
-            await create_fact_subscription_revenue_table(session)
-            await create_user_bu_mapping_table(session)
-            await create_user_account_table(session)
-            await create_fact_customer_product_bu_table(session)
-            await create_mv_subscription_revenue(session)
+    try:
+        # Execute initialization functions in the correct order
+        await enable_postgresql_extensions(engine)
+        await create_schema(engine)
+        await create_dim_date_table(engine)
+        await create_dim_division_table(engine)
+        await create_dim_bu_table(engine)
+        await create_dim_product_table(engine)
+        await create_dim_geography_table(engine)
+        await create_dim_customer_table(engine)
+        await create_fact_subscription_revenue_table(engine)
+        await create_user_bu_mapping_table(engine)
+        await create_user_account_table(engine)
+        await create_fact_customer_product_bu_table(engine)
+        await create_mv_subscription_revenue(engine)
 
-            logging.info("Database initialization completed successfully")
-            break  # Exit after successful initialization
+        logging.info("Database initialization completed successfully")
+        # break  # Exit after successful initialization
 
-        except Exception as e:
-            logging.error(f"Database initialization failed: {str(e)}")
-            # Optionally raise to prevent app startup on DB init failure
-            # raise e
-            break
+    except Exception as e:
+        logging.error(f"Database initialization failed: {str(e)}")
+        # Optionally raise to prevent app startup on DB init failure
+        # raise e
+        # break
 
 
 
 # Lifespan context
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    await db.setup()
-    await initialize_database()
+    from .db.session import engine ,dispose_engine
+    # await db.setup()
+    await initialize_database(engine)
     yield
-    await db.dispose()
+    await dispose_engine()
 
 app = FastAPI(lifespan=lifespan)
 
