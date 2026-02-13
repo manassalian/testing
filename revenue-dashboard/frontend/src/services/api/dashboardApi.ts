@@ -128,6 +128,100 @@ export async function fetchDashboardMetrics(buId?: string): Promise<DashboardMet
 }
 
 /**
+ * Analytical Data Types
+ */
+export interface ChurnMetric {
+  Churned_Count: number;
+  Churn_Rate: number;
+  Total_Customers: number;
+  [key: string]: any; // Allows for dynamic dimensions
+}
+
+export interface RevenueMetric {
+  bu_id?: string;
+  bu_name?: string;
+  product_name?: string;
+  sub_product_name?: string;
+  total_revenue?: number;
+  total_customer?: number;
+  date_key?: number;
+  [key: string]: any;
+}
+
+/**
+ * Fetch Churn Metrics
+ */
+export async function fetchChurnMetrics(params: {
+  level: string;
+  extra_dimensions?: string[];
+  filters?: any;
+}): Promise<ChurnMetric[]> {
+  if (apiConfig.useMockData) {
+    await simulateDelay();
+    // Return empty array for now or mock data if we had it
+    return [];
+  }
+
+  return apiFetch<ChurnMetric[]>(`/analytics/churn?level=${params.level}`, {
+    method: 'POST',
+    body: JSON.stringify({
+      extra_dimensions: params.extra_dimensions || [],
+      filters: params.filters || {}
+    }),
+  });
+}
+
+/**
+ * Fetch Revenue Metrics
+ */
+export async function fetchRevenueMetrics(params: {
+  level: string;
+  extra_dimensions?: string[];
+  extra_metrics?: string[];
+  filters?: any;
+}): Promise<RevenueMetric[]> {
+  if (apiConfig.useMockData) {
+    await simulateDelay();
+    return [];
+  }
+
+  const queryParams = new URLSearchParams({
+    level: params.level,
+    ...(params.extra_dimensions?.map(d => (['extra_dimensions', d])) || []),
+    ...(params.extra_metrics?.map(m => (['extra_metrics', m])) || []),
+  }).toString();
+
+  return apiFetch<RevenueMetric[]>(`/subscription_revenue/metrics?${queryParams}`, {
+    method: 'POST',
+    body: JSON.stringify(params.filters || {})
+  });
+}
+
+/**
+ * Fetch Support Case Metrics
+ */
+export async function fetchSupportMetrics(params: {
+  level: string;
+  metric_name?: string;
+  filters?: any;
+}): Promise<any[]> {
+  if (apiConfig.useMockData) {
+    await simulateDelay();
+    return [];
+  }
+
+  const queryParams = new URLSearchParams({
+    level: params.level,
+    ...(params.metric_name ? { metric_name: params.metric_name } : {}),
+  }).toString();
+
+  return apiFetch<any[]>(`/support_case/metric-report?${queryParams}`, {
+    method: 'POST',
+    body: JSON.stringify(params.filters || {})
+  });
+}
+
+/**
  * Search across all entities
  */
 export interface SearchResult {

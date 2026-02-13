@@ -13,6 +13,7 @@ router = APIRouter(prefix="/analytics", tags=["Churn Analytics"])
     response_model_exclude_none=True
 )
 async def get_churn_metrics(
+        current_user: CurrentUser,
         level: str = Query(..., description="Aggregation level: overall, bu, product, sub_product, product_item"),
         body: Optional[ChurnRequest] = Body(None),
         db: AsyncSession = Depends(get_db)

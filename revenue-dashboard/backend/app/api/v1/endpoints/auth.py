@@ -45,8 +45,9 @@ async def login(session: AsyncSession = Depends(get_db), client_user=Depends(Tok
         user = await UserService.get_user_by_email(email=email, db=session)
 
         # Generate access and refresh tokens
+        print(f"DEBUG: User object attributes: {dir(user)}")
+        print(f"DEBUG: User email: {user.email}")
         access_token = create_access_token(
-            username=user.username,
             email=user.email,
             expires_delta=timedelta(
                 minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),

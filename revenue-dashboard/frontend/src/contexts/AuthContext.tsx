@@ -1,0 +1,181 @@
+import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { keycloakManager } from '@/services/auth/KeycloakManager';
+import { apiConfig } from '@/services/api/client';
+
+interface AuthContextType {
+    isAuthenticated: boolean;
+    user: any | null;
+    keycloakToken: string | null;
+    localToken: string | null;
+    buId: string | null;
+    login: () => void;
+    loginAsGuest: () => void;
+    logout: () => void;
+    loading: boolean;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+    const [isAuthenticated, setIsAuthenticated] = useState(false);
+    const [user, setUser] = useState<any | null>(null);
+    const [keycloakToken, setKeycloakToken] = useState<string | null>(null);
+    const [localToken, setLocalToken] = useState<string | null>(null);
+    const [buId, setBuId] = useState<string | null>(null);
+    const [loading, setLoading] = useState(false);
+
+    const loginAsGuest = useCallback(() => {
+        setIsAuthenticated(true);
+        setUser({ name: 'Guest Developer', preferred_username: 'dev_guest' });
+        setLocalToken('mock_dev_token');
+        localStorage.setItem('auth_token', 'mock_dev_token');
+        setLoading(false);
+    }, []);
+
+    const exchangeToken = useCallback(async (kcToken: string) => {
+        try {
+            const response = await fetch(`${apiConfig.baseUrl}/auth/token`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${kcToken}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            if (!response.ok) {
+                console.error('Failed to exchange token', response.statusText);
+                return;
+            }
+
+            const data = await response.json();
+            const token = data.access_token;
+            setLocalToken(token);
+            localStorage.setItem('auth_token', token);
+            setBuId(data.bu_id);
+            // Optionally store user details from data if available
+            console.log('Token exchanged successfully, Local Token set.');
+        } catch (error) {
+            console.error('Error exchanging token:', error);
+        }
+    }, []);
+
+    useEffect(() => {
+        const initAuth = async () => {
+            // If we already have a mock dev token, stay logged in
+            if (localStorage.getItem('auth_token') === 'mock_dev_token') {
+                setIsAuthenticated(true);
+                setUser({ name: 'Guest Developer', preferred_username: 'dev_guest' });
+                setLoading(false);
+                return;
+            }
+
+            try {
+                const authenticated = await keycloakManager.initKeycloak();
+                setIsAuthenticated(authenticated);
+
+                if (authenticated) {
+                    const kc = keycloakManager.getKeycloakInstance();
+                    setKeycloakToken(kc.token || null);
+
+                    if (kc.token) {
+                        try {
+                            await exchangeToken(kc.token);
+                        } catch (e) {
+                            console.error("Token exchange failed", e);
+                            setLoading(false); // Stop loading on error
+                            return;
+                        }
+                    }
+
+                    // Load user profile
+                    try {
+                        const profile = await kc.loadUserProfile();
+                        console.log("Loaded Keycloak Profile:", profile);
+
+                        // Construct a displayable user object even if some fields are missing
+                        const userProfile = {
+                            ...profile,
+                            name: profile.firstName && profile.lastName ? `${profile.firstName} ${profile.lastName}` : (profile.username || profile.email || 'Keycloak User'),
+                            preferred_username: profile.username || profile.email
+                        };
+
+                        setUser(userProfile);
+                    } catch (err) {
+                        console.error('Failed to load user profile', err);
+                        // Fallback using token parsing if profile load fails
+                        if (kc.tokenParsed) {
+                            const parsed = kc.tokenParsed as any;
+                            setUser({
+                                name: parsed.name || parsed.preferred_username || parsed.email || 'User',
+                                preferred_username: parsed.preferred_username || parsed.email
+                            });
+                        }
+                    }
+                } else {
+                    setUser(null);
+                    setIsAuthenticated(false);
+                }
+            } catch (error) {
+                console.error('Auth initialization error:', error);
+            } finally {
+                // If we are NOT authenticated, we must stop loading to show the Landing Page
+                // If we ARE authenticated, we might still be loading profile/token exchange
+                // But generally, the 'finally' here runs after initKeycloak returns.
+                // If initKeycloak returns false, we stop loading.
+                // If it returns true, we did profile load inside the 'if (authenticated)' block
+                setLoading(false);
+            }
+        };
+
+        initAuth();
+
+        // Listen for token refreshes
+        keycloakManager.onTokenRefresh((newToken) => {
+            setKeycloakToken(newToken);
+            // Re-exchange token on refresh to keep local session alive?
+            // Depends on backend token expiry vs KC token expiry.
+            // For now, let's re-exchange to be safe.
+            exchangeToken(newToken);
+        });
+    }, [exchangeToken]);
+
+    const login = () => {
+        console.log('Login button clicked, triggering Keycloak login...');
+        keycloakManager.login();
+    };
+
+    const logout = async () => {
+        await keycloakManager.logout();
+        setLocalToken(null);
+        localStorage.removeItem('auth_token');
+        setKeycloakToken(null);
+        setIsAuthenticated(false);
+        setUser(null);
+    };
+
+    // Loading screen removed per user request
+
+    return (
+        <AuthContext.Provider value={{
+            isAuthenticated,
+            user,
+            keycloakToken,
+            localToken,
+            buId,
+            login,
+            loginAsGuest,
+            logout,
+            loading
+        }}>
+            {children}
+        </AuthContext.Provider>
+    );
+};
+
+export const useAuth = () => {
+    const context = useContext(AuthContext);
+    if (!context) {
+        throw new Error('useAuth must be used within an AuthProvider');
+    }
+    return context;
+};

@@ -48,6 +48,8 @@ export async function apiFetch<T>(
   endpoint: string,
   options?: RequestInit
 ): Promise<T> {
+  const token = localStorage.getItem('auth_token');
+
   try {
     // Get bearer token from localStorage
     const token = localStorage.getItem('accessToken');
@@ -62,7 +64,7 @@ export async function apiFetch<T>(
       ...options,
       headers: {
         'Content-Type': 'application/json',
-        ...(token && { 'Authorization': `Bearer ${token}` }),
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
         ...options?.headers,
       },
     });
