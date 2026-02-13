@@ -15,7 +15,9 @@ from .db.db_init import (
     create_user_bu_mapping_table,
     create_user_account_table,
     create_fact_customer_product_bu_table,
-    create_mv_subscription_revenue
+    create_mv_subscription_revenue,
+    create_subscription_revenue_labeled_table,
+    create_mv_case_data
 )
 import logging
 from .config import get_settings
@@ -48,6 +50,8 @@ async def initialize_database():
             await create_user_account_table(session)
             await create_fact_customer_product_bu_table(session)
             await create_mv_subscription_revenue(session)
+            await create_subscription_revenue_labeled_table(session)
+            await create_mv_case_data(session)
 
             logging.info("Database initialization completed successfully")
             break  # Exit after successful initialization

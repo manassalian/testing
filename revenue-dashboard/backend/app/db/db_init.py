@@ -10,6 +10,8 @@ async def create_schema(db: AsyncSession):
         await db.execute(text("CREATE SCHEMA IF NOT EXISTS raw_layer;"))
         await db.execute(text("CREATE SCHEMA IF NOT EXISTS churn_analytics;"))
         await db.execute(text("CREATE SCHEMA IF NOT EXISTS user_info;"))
+        await db.execute(text("CREATE SCHEMA IF NOT EXISTS ml_analytics;"))
+
 
         await db.commit()
 
@@ -240,6 +242,7 @@ async def create_mv_subscription_revenue(db: AsyncSession):
                 fsr.bu_id,
                 db.bu_name,
                 fsr.product_key,
+                dd.quarter,
                 dp.product_name,
                 dp.sub_product_name,
                 dp.product_item_name,
@@ -257,7 +260,9 @@ async def create_mv_subscription_revenue(db: AsyncSession):
             LEFT JOIN churn_analytics.dim_customer dc  
                 ON fsr.customer_key = dc.customer_key
             LEFT JOIN churn_analytics.dim_geography dg 
-                ON dc.country_code = dg.country_code;
+                ON dc.country_code = dg.country_code
+            LEFT JOIN churn_analytics.dim_date dd 
+                ON fsr.date_key = dd.date_key;
         """))
 
         # Create Indexes
@@ -292,6 +297,7 @@ async def create_mv_subscription_revenue(db: AsyncSession):
     except Exception as e:
         logging.error("Error Creating mv_subscription_revenue Materialized View: %s", str(e))
         await db.rollback()
+
 
 
 async def create_mv_case_data(db: AsyncSession):
@@ -332,6 +338,70 @@ async def create_mv_case_data(db: AsyncSession):
 
     except Exception as e:
         logging.error("Error Creating mv_case_data Materialized View: %s", str(e))
+        await db.rollback()
+
+
+
+async def create_subscription_revenue_labeled_table(db: AsyncSession):
+    try:
+        logging.info("subscription_revenue_labeled Table Creation In Progress")
+
+        # Create Table
+        await db.execute(text("""
+            CREATE TABLE IF NOT EXISTS ml_analytics.subscription_revenue_labeled (
+                "Business_Unit" text NULL,
+                "Customer_Country_Code" text NULL,
+                "Customer" text NULL,
+                "Customer_Name" text NULL,
+                "GCOAERP" text NULL,
+                "Main_Product_Name" text NULL,
+                "Sub_Product_Name" text NULL,
+                "Product_Item_Name" text NULL,
+                "Month" text NULL,
+                "Revenue" float8 NULL,
+                "Churn_Label" int8 NULL,
+                "Churn_Status" text NULL,
+                "Latest_Revenue" float8 NULL,
+                "Latest_Month" text NULL,
+                "Total_Revenue" float8 NULL,
+                "Avg_Revenue" float8 NULL,
+                "Churn_Month" text NULL,
+                id bigserial NOT NULL,
+                CONSTRAINT subscription_revenue_labeled_pkey PRIMARY KEY (id)
+            );
+        """))
+
+        # Create Indexes
+        await db.execute(text("""
+            CREATE INDEX IF NOT EXISTS idx_subscription_business_unit 
+            ON ml_analytics.subscription_revenue_labeled USING btree ("Business_Unit");
+        """))
+
+        await db.execute(text("""
+            CREATE INDEX IF NOT EXISTS idx_subscription_churn_label 
+            ON ml_analytics.subscription_revenue_labeled USING btree ("Churn_Label");
+        """))
+
+        await db.execute(text("""
+            CREATE INDEX IF NOT EXISTS idx_subscription_country 
+            ON ml_analytics.subscription_revenue_labeled USING btree ("Customer_Country_Code");
+        """))
+
+        await db.execute(text("""
+            CREATE INDEX IF NOT EXISTS idx_subscription_month 
+            ON ml_analytics.subscription_revenue_labeled USING btree ("Month");
+        """))
+
+        await db.execute(text("""
+            CREATE INDEX IF NOT EXISTS idx_subscription_month_business_unit 
+            ON ml_analytics.subscription_revenue_labeled USING btree ("Month", "Business_Unit");
+        """))
+
+        await db.commit()
+        logging.info("subscription_revenue_labeled Table Created Or Already Exists")
+
+    except Exception as e:
+        logging.error("Error Creating subscription_revenue_labeled Table: %s", str(e))
         await db.rollback()
 
 
