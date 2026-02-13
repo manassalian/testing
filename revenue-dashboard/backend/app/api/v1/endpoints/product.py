@@ -3,7 +3,9 @@ import logging
 from sqlalchemy.ext.asyncio import AsyncSession
 from uuid import UUID
 
-from .deps import CurrentUser, get_db
+# TODO: Re-enable authentication after API integration testing
+# from .deps import CurrentUser, get_db
+from .deps import get_db
 from ....services.dim_product import DimProductService
 from ....services.bridge_tbl import FactCustomerProductBUService
 
@@ -17,7 +19,7 @@ router = APIRouter(prefix="/dim", tags=["products"])
 
 @router.get("/product", response_model=ResponseModel, response_model_exclude_none=True)
 async def get_products_paginated(
-    current_user: CurrentUser,
+    # TODO: Re-enable - current_user: CurrentUser,
     offset: int = Query(0, ge=0, description="Number of items to skip"),
     limit: int = Query(50, ge=1, le=500, description="Maximum number of items to return"),
     db: AsyncSession = Depends(get_db)
@@ -41,7 +43,7 @@ async def get_products_paginated(
 
 @router.get("/products", response_model=List[ProductResponse])
 async def get_distinct_products(
-    current_user: CurrentUser,
+    # TODO: Re-enable - current_user: CurrentUser,
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -56,7 +58,7 @@ async def get_distinct_products(
 
 @router.get("/product/{product_key}", response_model=ResponseModel, response_model_exclude_none=True)
 async def get_product_by_key(
-    current_user: CurrentUser,
+    # TODO: Re-enable - current_user: CurrentUser,
     product_key: UUID = Path(..., description="The UUID of the product"),
     db: AsyncSession = Depends(get_db)
 ):
@@ -74,7 +76,7 @@ async def get_product_by_key(
 
 @router.post("/product", response_model=ResponseModel, response_model_exclude_none=True)
 async def create_product(
-    current_user: CurrentUser,
+    # TODO: Re-enable - current_user: CurrentUser,
     product: DimProductCreate = Body(...),
     db: AsyncSession = Depends(get_db)
 ):
@@ -92,7 +94,7 @@ async def create_product(
 
 @router.delete("/product/{product_key}", response_model=ResponseModel, response_model_exclude_none=True)
 async def delete_product(
-    current_user: CurrentUser,
+    # TODO: Re-enable - current_user: CurrentUser,
     product_key: UUID = Path(..., description="The UUID of the product to delete"),
     db: AsyncSession = Depends(get_db)
 ):
@@ -114,7 +116,7 @@ async def delete_product(
     response_model_exclude_none=True
 )
 async def get_products_by_bu(
-    current_user: CurrentUser,
+    # TODO: Re-enable - current_user: CurrentUser,
     bu_id: str = Path(..., description="Business Unit ID"),
     db: AsyncSession = Depends(get_db),
 ):

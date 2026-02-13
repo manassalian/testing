@@ -3,7 +3,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List, Optional, Dict, Any
 from ....schemas.churn_analysis import ChurnMetricResponse,ChurnRequest
 from ....services.churn_analysis import ChurnMetricService
-from .deps import CurrentUser, get_db
+# TODO: Re-enable authentication after API integration testing
+# from .deps import CurrentUser, get_db
+from .deps import get_db
 
 router = APIRouter(prefix="/analytics", tags=["Churn Analytics"])
 
