@@ -24,3 +24,13 @@ class DimProductCreate(BaseModel):
     model_config = {
         "from_attributes": True
     }
+
+class ProductResponse(BaseModel):
+    product_key: UUID
+    product_name: Optional[str]
+    sub_product_name: Optional[str]
+    product_item_name: Optional[str]
+
+    model_config = {
+        "from_attributes": True
+    }
