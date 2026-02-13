@@ -1,337 +1,352 @@
 import logging
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlalchemy import text
 
+logger = logging.getLogger(__name__)
 
-async def create_schema(db: AsyncSession):
+
+async def enable_postgresql_extensions(engine: AsyncEngine):
+    """Enable required PostgreSQL extensions.
+ 
+    Enables:
+    - uuid-ossp: For UUID generation functions (uuid_generate_v4())
+    """
+    logger.info('Enabling PostgreSQL extensions...')
+ 
     try:
-        logging.info("Creating Schema")
-
-        await db.execute(text("CREATE SCHEMA IF NOT EXISTS raw_layer;"))
-        await db.execute(text("CREATE SCHEMA IF NOT EXISTS churn_analytics;"))
-        await db.execute(text("CREATE SCHEMA IF NOT EXISTS user_info;"))
-
-        await db.commit()
-
-        logging.info("Schema created or already existing")
-
+        async with engine.begin() as conn:
+            # Enable uuid-ossp extension for UUID generation
+            await conn.execute(text('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"'))
+            logger.info('Extension enabled: uuid-ossp')
+ 
+        logger.info('All PostgreSQL extensions enabled successfully')
     except Exception as e:
-        logging.error("Error Creating Schema: %s", str(e))
-        await db.rollback()
-
-async def create_dim_bu_table(db: AsyncSession):
-    try:
-        logging.info("dim_bu Table Creation In Progress")
-        await db.execute(text("""
-            CREATE TABLE IF NOT EXISTS churn_analytics.dim_bu (
-                bu_id VARCHAR(50) PRIMARY KEY,
-                div_id VARCHAR(50) NOT NULL,
-                bu_name VARCHAR(255) NOT NULL,
-                CONSTRAINT fk_div
-                    FOREIGN KEY(div_id) 
-                    REFERENCES churn_analytics.dim_division(div_id)
-            );
-        """))
-        await db.commit()
-        logging.info("dim_bu Table Created Or Already Exists")
-
-    except Exception as e:
-        logging.error("Error Creating dim_bu Table: %s", str(e))
-        await db.rollback()
-
-async def create_dim_customer_table(db: AsyncSession):
-    try:
-        logging.info("dim_customer Table Creation In Progress")
-        await db.execute(text("""
-            CREATE TABLE IF NOT EXISTS churn_analytics.dim_customer (
-                customer_key UUID PRIMARY KEY,
-                customer TEXT NULL,
-                customer_name TEXT NULL,
-                country_code TEXT NULL,
-                is_active BOOLEAN NULL
-            );
-        """))
-        await db.commit()
-        logging.info("dim_customer Table Created Or Already Exists")
-
-    except Exception as e:
-        logging.error("Error Creating dim_customer Table: %s", str(e))
-        await db.rollback()
-
-async def create_dim_division_table(db: AsyncSession):
-    try:
-        logging.info("dim_division Table Creation In Progress")
-        await db.execute(text("""
-            CREATE TABLE IF NOT EXISTS churn_analytics.dim_division (
-                div_id VARCHAR(50) PRIMARY KEY,
-                division_name VARCHAR(255) NOT NULL
-            );
-        """))
-        await db.commit()
-        logging.info("dim_division Table Created Or Already Exists")
-
-    except Exception as e:
-        logging.error("Error Creating dim_division Table: %s", str(e))
-        await db.rollback()
-async def create_dim_date_table(db: AsyncSession):
-    try:
-        logging.info("dim_date Table Creation In Progress")
-        await db.execute(text("""
-            CREATE TABLE IF NOT EXISTS churn_analytics.dim_date (
-                date_key INT4 NOT NULL,
-                "year" INT4 NULL,
-                "month" INT4 NULL,
-                quarter INT4 NULL,
-                CONSTRAINT dim_date_pkey PRIMARY KEY (date_key)
-            );
-        """))
-        await db.commit()
-        logging.info("dim_date Table Created Or Already Exists")
-
-    except Exception as e:
-        logging.error("Error Creating dim_date Table: %s", str(e))
-        await db.rollback()
-
-async def create_dim_geography_table(db: AsyncSession):
-    try:
-        logging.info("dim_geography Table Creation In Progress")
-        await db.execute(text("""
-            CREATE TABLE IF NOT EXISTS churn_analytics.dim_geography (
-                country_code TEXT NOT NULL,
-                country TEXT NULL,
-                CONSTRAINT dim_geography_pkey PRIMARY KEY (country_code)
-            );
-        """))
-        await db.commit()
-        logging.info("dim_geography Table Created Or Already Exists")
-
-    except Exception as e:
-        logging.error("Error Creating dim_geography Table: %s", str(e))
-        await db.rollback()
-
-async def create_dim_product_table(db: AsyncSession):
-    try:
-        logging.info("dim_product Table Creation In Progress")
-        await db.execute(text("""
-            CREATE TABLE IF NOT EXISTS churn_analytics.dim_product (
-                product_key UUID NOT NULL,
-                product_name TEXT NULL,
-                sub_product_name TEXT NULL,
-                product_item_name TEXT NULL,
-                is_active BOOLEAN NULL,
-                CONSTRAINT dim_product_pkey PRIMARY KEY (product_key)
-            );
-        """))
-        await db.commit()
-        logging.info("dim_product Table Created Or Already Exists")
-
-    except Exception as e:
-        logging.error("Error Creating dim_product Table: %s", str(e))
-        await db.rollback()
-
-async def create_fact_subscription_revenue_table(db: AsyncSession):
-    try:
-        logging.info("fact_subscription_revenue Table Creation In Progress")
-        await db.execute(text("""
-            CREATE TABLE IF NOT EXISTS churn_analytics.fact_subscription_revenue (
-                date_key INT4 NOT NULL,
-                customer_key UUID NOT NULL,
-                product_key UUID NOT NULL,
-                bu_id VARCHAR(50) NOT NULL,
-                revenue NUMERIC(18, 2) NULL,
-                CONSTRAINT fact_subscription_revenue_pkey PRIMARY KEY (date_key, customer_key, product_key, bu_id),
-                CONSTRAINT fk_bu FOREIGN KEY (bu_id) REFERENCES churn_analytics.dim_bu(bu_id),
-                CONSTRAINT fk_customer FOREIGN KEY (customer_key) REFERENCES churn_analytics.dim_customer(customer_key),
-                CONSTRAINT fk_date FOREIGN KEY (date_key) REFERENCES churn_analytics.dim_date(date_key),
-                CONSTRAINT fk_product FOREIGN KEY (product_key) REFERENCES churn_analytics.dim_product(product_key)
-            );
-        """))
-        await db.commit()
-        logging.info("fact_subscription_revenue Table Created Or Already Exists")
-
-    except Exception as e:
-        logging.error("Error Creating fact_subscription_revenue Table: %s", str(e))
-        await db.rollback()
-
-async def create_user_bu_mapping_table(db: AsyncSession):
-    try:
-        logging.info("user_bu_mapping Table Creation In Progress")
-        await db.execute(text("""
-            CREATE TABLE IF NOT EXISTS user_info.user_bu_mapping (
-                id SERIAL PRIMARY KEY,
-                user_email VARCHAR(255) NOT NULL UNIQUE,
-                first_name VARCHAR(100) NOT NULL,
-                last_name VARCHAR(100) NOT NULL,
-                div_id VARCHAR(500) NOT NULL,
-                div_name VARCHAR(100),
-                bu_id VARCHAR(500) NOT NULL,
-                bu_name VARCHAR(100),
-                CONSTRAINT fk_division
-                    FOREIGN KEY (div_id) 
-                    REFERENCES churn_analytics.dim_division(div_id),
-                CONSTRAINT fk_business_unit
-                    FOREIGN KEY (bu_id) 
-                    REFERENCES churn_analytics.dim_bu(bu_id)
-            );
-        """))
-        await db.commit()
-        logging.info("user_bu_mapping Table Created Or Already Exists")
-    except Exception as e:
-        logging.error(f"Error creating user_bu_mapping table: {e}")
-        await db.rollback()
+        logger.error(f'Error enabling PostgreSQL extensions: {str(e)}')
         raise
 
-async def create_fact_customer_product_bu_table(db: AsyncSession):
+
+async def create_schema(engine: AsyncEngine):
     try:
-        logging.info("fact_customer_product_bu Table Creation In Progress")
-        await db.execute(text("""
-            CREATE TABLE IF NOT EXISTS churn_analytics.fact_customer_product_bu (
-                fact_id BIGSERIAL PRIMARY KEY,
-                customer_key UUID NOT NULL,
-                product_key UUID NOT NULL,
-                bu_id VARCHAR(500) NOT NULL,
-                CONSTRAINT uq_fact_customer_product_bu UNIQUE (customer_key, product_key, bu_id),
-                CONSTRAINT fk_fact_customer_product_bu_customer FOREIGN KEY (customer_key)
-                    REFERENCES churn_analytics.dim_customer(customer_key),
-                CONSTRAINT fk_fact_customer_product_bu_product FOREIGN KEY (product_key)
-                    REFERENCES churn_analytics.dim_product(product_key),
-                CONSTRAINT fk_fact_customer_product_bu_bu FOREIGN KEY (bu_id)
-                    REFERENCES churn_analytics.dim_bu(bu_id)
-            );
-        """))
-        await db.commit()
-        logging.info("fact_customer_product_bu Table Created Or Already Exists")
+        logger.info("Creating Schema")
+        async with engine.begin() as conn:
+            await conn.execute(text("CREATE SCHEMA IF NOT EXISTS raw_layer;"))
+            await conn.execute(text("CREATE SCHEMA IF NOT EXISTS churn_analytics;"))
+            await conn.execute(text("CREATE SCHEMA IF NOT EXISTS user_info;"))
 
+        logger.info("Schema created or already existing")
     except Exception as e:
-        logging.error("Error Creating fact_customer_product_bu Table: %s", str(e))
-        await db.rollback()
-async def create_user_account_table(db: AsyncSession):
+        logger.error("Error Creating Schema: %s", str(e))
+        raise
+
+
+async def create_dim_division_table(engine: AsyncEngine):
     try:
-        logging.info("user_account Table Creation In Progress")
-        await db.execute(text("""
-            CREATE TABLE IF NOT EXISTS user_info.user_account (
-                user_id UUID PRIMARY KEY,
-                email TEXT UNIQUE NOT NULL,
-                secret_key TEXT,
-                role TEXT NOT NULL,
-                can_access_all BOOLEAN DEFAULT FALSE,
-                is_active BOOLEAN DEFAULT TRUE,
-                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-                updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-            );
-        """))
-        await db.commit()
-        logging.info("user_account Table Created Or Already Exists")
-
+        logger.info("dim_division Table Creation In Progress")
+        async with engine.begin() as conn:
+            await conn.execute(text("""
+                CREATE TABLE IF NOT EXISTS churn_analytics.dim_division (
+                    div_id VARCHAR(50) PRIMARY KEY,
+                    division_name VARCHAR(255) NOT NULL
+                );
+            """))
+        logger.info("dim_division Table Created Or Already Exists")
     except Exception as e:
-        logging.error("Error Creating user_account Table: %s", str(e))
-        await db.rollback()
+        logger.error("Error Creating dim_division Table: %s", str(e))
+        raise
 
 
-async def create_mv_subscription_revenue(db: AsyncSession):
+async def create_dim_bu_table(engine: AsyncEngine):
     try:
-        logging.info("mv_subscription_revenue Materialized View Creation In Progress")
-
-        # Create Materialized View
-        await db.execute(text("""
-            CREATE MATERIALIZED VIEW IF NOT EXISTS churn_analytics.mv_subscription_revenue AS
-            SELECT 
-                fsr.date_key,
-                fsr.bu_id,
-                db.bu_name,
-                fsr.product_key,
-                dp.product_name,
-                dp.sub_product_name,
-                dp.product_item_name,
-                fsr.customer_key,
-                dc.customer,
-                dc.customer_name,
-                dc.country_code,
-                dg.country,
-                fsr.revenue
-            FROM churn_analytics.fact_subscription_revenue fsr
-            LEFT JOIN churn_analytics.dim_bu db 
-                ON fsr.bu_id = db.bu_id
-            LEFT JOIN churn_analytics.dim_product dp 
-                ON fsr.product_key = dp.product_key
-            LEFT JOIN churn_analytics.dim_customer dc  
-                ON fsr.customer_key = dc.customer_key
-            LEFT JOIN churn_analytics.dim_geography dg 
-                ON dc.country_code = dg.country_code;
-        """))
-
-        # Create Indexes
-        await db.execute(text("""
-            CREATE INDEX IF NOT EXISTS idx_mv_date_customer 
-            ON churn_analytics.mv_subscription_revenue(date_key, customer_key);
-        """))
-
-        await db.execute(text("""
-            CREATE INDEX IF NOT EXISTS idx_mv_bu_customer 
-            ON churn_analytics.mv_subscription_revenue(bu_id, customer_key);
-        """))
-
-        await db.execute(text("""
-            CREATE INDEX IF NOT EXISTS idx_mv_product 
-            ON churn_analytics.mv_subscription_revenue(product_key);
-        """))
-
-        await db.execute(text("""
-            CREATE INDEX IF NOT EXISTS idx_mv_subproduct 
-            ON churn_analytics.mv_subscription_revenue(sub_product_name);
-        """))
-
-        await db.execute(text("""
-            CREATE INDEX IF NOT EXISTS idx_mv_item 
-            ON churn_analytics.mv_subscription_revenue(product_item_name);
-        """))
-
-        await db.commit()
-        logging.info("mv_subscription_revenue Materialized View Created Or Already Exists")
-
+        logger.info("dim_bu Table Creation In Progress")
+        async with engine.begin() as conn:
+            await conn.execute(text("""
+                CREATE TABLE IF NOT EXISTS churn_analytics.dim_bu (
+                    bu_id VARCHAR(50) PRIMARY KEY,
+                    div_id VARCHAR(50) NOT NULL,
+                    bu_name VARCHAR(255) NOT NULL,
+                    CONSTRAINT fk_div
+                        FOREIGN KEY(div_id) 
+                        REFERENCES churn_analytics.dim_division(div_id)
+                );
+            """))
+        logger.info("dim_bu Table Created Or Already Exists")
     except Exception as e:
-        logging.error("Error Creating mv_subscription_revenue Materialized View: %s", str(e))
-        await db.rollback()
+        logger.error("Error Creating dim_bu Table: %s", str(e))
+        raise
 
 
-async def create_mv_case_data(db: AsyncSession):
+async def create_dim_customer_table(engine: AsyncEngine):
     try:
-        logging.info("mv_case_data Materialized View Creation In Progress")
-
-        # Create Materialized View
-        await db.execute(text("""
-            CREATE MATERIALIZED VIEW IF NOT EXISTS churn_analytics.mv_case_data AS
-            SELECT 
-                cd."Opened_YYYYMM",
-                cd."Resolved_YYYYMM",
-                cd."CaseNumber",
-                cd."CaseType",
-                cd."ServiceBusinessUnit",
-                bp."MainProductName",
-                bp."SubProductName",
-                bp."ProductItemName",
-                cd."SalesItemNumber",
-                cd."SalesItemName",
-                cd."Status",
-                cd."ContactChannel",
-                cd."MasterdataCode",
-                cd."Account_Name"
-            FROM raw_layer.case_data cd
-            LEFT JOIN raw_layer.bridge_product_sale_item_number bp 
-                ON cd."SalesItemNumber" = bp."MasterdataCode";
-        """))
-
-        # Create Unique Index (Required for CONCURRENT refresh)
-        await db.execute(text("""
-            CREATE UNIQUE INDEX IF NOT EXISTS idx_mv_case_data_unique
-            ON churn_analytics.mv_case_data ("CaseNumber");
-        """))
-
-        await db.commit()
-        logging.info("mv_case_data Materialized View Created Or Already Exists")
-
+        logger.info("dim_customer Table Creation In Progress")
+        async with engine.begin() as conn:
+            await conn.execute(text("""
+                CREATE TABLE IF NOT EXISTS churn_analytics.dim_customer (
+                    customer_key UUID PRIMARY KEY,
+                    customer TEXT NULL,
+                    customer_name TEXT NULL,
+                    country_code TEXT NULL,
+                    is_active BOOLEAN NULL
+                );
+            """))
+        logger.info("dim_customer Table Created Or Already Exists")
     except Exception as e:
-        logging.error("Error Creating mv_case_data Materialized View: %s", str(e))
-        await db.rollback()
+        logger.error("Error Creating dim_customer Table: %s", str(e))
+        raise
 
 
+async def create_dim_date_table(engine: AsyncEngine):
+    try:
+        logger.info("dim_date Table Creation In Progress")
+        async with engine.begin() as conn:
+            await conn.execute(text("""
+                CREATE TABLE IF NOT EXISTS churn_analytics.dim_date (
+                    date_key INT4 NOT NULL,
+                    "year" INT4 NULL,
+                    "month" INT4 NULL,
+                    quarter INT4 NULL,
+                    CONSTRAINT dim_date_pkey PRIMARY KEY (date_key)
+                );
+            """))
+        logger.info("dim_date Table Created Or Already Exists")
+    except Exception as e:
+        logger.error("Error Creating dim_date Table: %s", str(e))
+        raise
+
+
+async def create_dim_geography_table(engine: AsyncEngine):
+    try:
+        logger.info("dim_geography Table Creation In Progress")
+        async with engine.begin() as conn:
+            await conn.execute(text("""
+                CREATE TABLE IF NOT EXISTS churn_analytics.dim_geography (
+                    country_code TEXT NOT NULL,
+                    country TEXT NULL,
+                    CONSTRAINT dim_geography_pkey PRIMARY KEY (country_code)
+                );
+            """))
+        logger.info("dim_geography Table Created Or Already Exists")
+    except Exception as e:
+        logger.error("Error Creating dim_geography Table: %s", str(e))
+        raise
+
+
+async def create_dim_product_table(engine: AsyncEngine):
+    try:
+        logger.info("dim_product Table Creation In Progress")
+        async with engine.begin() as conn:
+            await conn.execute(text("""
+                CREATE TABLE IF NOT EXISTS churn_analytics.dim_product (
+                    product_key UUID NOT NULL,
+                    product_name TEXT NULL,
+                    sub_product_name TEXT NULL,
+                    product_item_name TEXT NULL,
+                    is_active BOOLEAN NULL,
+                    CONSTRAINT dim_product_pkey PRIMARY KEY (product_key)
+                );
+            """))
+        logger.info("dim_product Table Created Or Already Exists")
+    except Exception as e:
+        logger.error("Error Creating dim_product Table: %s", str(e))
+        raise
+
+
+async def create_fact_subscription_revenue_table(engine: AsyncEngine):
+    try:
+        logger.info("fact_subscription_revenue Table Creation In Progress")
+        async with engine.begin() as conn:
+            await conn.execute(text("""
+                CREATE TABLE IF NOT EXISTS churn_analytics.fact_subscription_revenue (
+                    date_key INT4 NOT NULL,
+                    customer_key UUID NOT NULL,
+                    product_key UUID NOT NULL,
+                    bu_id VARCHAR(50) NOT NULL,
+                    revenue NUMERIC(18, 2) NULL,
+                    CONSTRAINT fact_subscription_revenue_pkey PRIMARY KEY (date_key, customer_key, product_key, bu_id),
+                    CONSTRAINT fk_bu FOREIGN KEY (bu_id) REFERENCES churn_analytics.dim_bu(bu_id),
+                    CONSTRAINT fk_customer FOREIGN KEY (customer_key) REFERENCES churn_analytics.dim_customer(customer_key),
+                    CONSTRAINT fk_date FOREIGN KEY (date_key) REFERENCES churn_analytics.dim_date(date_key),
+                    CONSTRAINT fk_product FOREIGN KEY (product_key) REFERENCES churn_analytics.dim_product(product_key)
+                );
+            """))
+        logger.info("fact_subscription_revenue Table Created Or Already Exists")
+    except Exception as e:
+        logger.error("Error Creating fact_subscription_revenue Table: %s", str(e))
+        raise
+
+
+async def create_user_bu_mapping_table(engine: AsyncEngine):
+    try:
+        logger.info("user_bu_mapping Table Creation In Progress")
+        async with engine.begin() as conn:
+            await conn.execute(text("""
+                CREATE TABLE IF NOT EXISTS user_info.user_bu_mapping (
+                    id SERIAL PRIMARY KEY,
+                    user_email VARCHAR(255) NOT NULL UNIQUE,
+                    first_name VARCHAR(100) NOT NULL,
+                    last_name VARCHAR(100) NOT NULL,
+                    div_id VARCHAR(500) NOT NULL,
+                    div_name VARCHAR(100),
+                    bu_id VARCHAR(500) NOT NULL,
+                    bu_name VARCHAR(100),
+                    CONSTRAINT fk_division
+                        FOREIGN KEY (div_id) 
+                        REFERENCES churn_analytics.dim_division(div_id),
+                    CONSTRAINT fk_business_unit
+                        FOREIGN KEY (bu_id) 
+                        REFERENCES churn_analytics.dim_bu(bu_id)
+                );
+            """))
+        logger.info("user_bu_mapping Table Created Or Already Exists")
+    except Exception as e:
+        logger.error(f"Error creating user_bu_mapping table: {e}")
+        raise
+
+
+async def create_fact_customer_product_bu_table(engine: AsyncEngine):
+    try:
+        logger.info("fact_customer_product_bu Table Creation In Progress")
+        async with engine.begin() as conn:
+            await conn.execute(text("""
+                CREATE TABLE IF NOT EXISTS churn_analytics.fact_customer_product_bu (
+                    fact_id BIGSERIAL PRIMARY KEY,
+                    customer_key UUID NOT NULL,
+                    product_key UUID NOT NULL,
+                    bu_id VARCHAR(500) NOT NULL,
+                    CONSTRAINT uq_fact_customer_product_bu UNIQUE (customer_key, product_key, bu_id),
+                    CONSTRAINT fk_fact_customer_product_bu_customer FOREIGN KEY (customer_key)
+                        REFERENCES churn_analytics.dim_customer(customer_key),
+                    CONSTRAINT fk_fact_customer_product_bu_product FOREIGN KEY (product_key)
+                        REFERENCES churn_analytics.dim_product(product_key),
+                    CONSTRAINT fk_fact_customer_product_bu_bu FOREIGN KEY (bu_id)
+                        REFERENCES churn_analytics.dim_bu(bu_id)
+                );
+            """))
+        logger.info("fact_customer_product_bu Table Created Or Already Exists")
+    except Exception as e:
+        logger.error("Error Creating fact_customer_product_bu Table: %s", str(e))
+        raise
+
+
+async def create_user_account_table(engine: AsyncEngine):
+    try:
+        logger.info("user_account Table Creation In Progress")
+        async with engine.begin() as conn:
+            await conn.execute(text("""
+                CREATE TABLE IF NOT EXISTS user_info.user_account (
+                    user_id UUID PRIMARY KEY,
+                    email TEXT UNIQUE NOT NULL,
+                    secret_key TEXT,
+                    role TEXT NOT NULL,
+                    can_access_all BOOLEAN DEFAULT FALSE,
+                    is_active BOOLEAN DEFAULT TRUE,
+                    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+                );
+            """))
+        logger.info("user_account Table Created Or Already Exists")
+    except Exception as e:
+        logger.error("Error Creating user_account Table: %s", str(e))
+        raise
+
+
+async def create_mv_subscription_revenue(engine: AsyncEngine):
+    try:
+        logger.info("mv_subscription_revenue Materialized View Creation In Progress")
+        async with engine.begin() as conn:
+            # Create Materialized View
+            await conn.execute(text("""
+                CREATE MATERIALIZED VIEW IF NOT EXISTS churn_analytics.mv_subscription_revenue AS
+                SELECT 
+                    fsr.date_key,
+                    fsr.bu_id,
+                    db.bu_name,
+                    fsr.product_key,
+                    dp.product_name,
+                    dp.sub_product_name,
+                    dp.product_item_name,
+                    fsr.customer_key,
+                    dc.customer,
+                    dc.customer_name,
+                    dc.country_code,
+                    dg.country,
+                    fsr.revenue
+                FROM churn_analytics.fact_subscription_revenue fsr
+                LEFT JOIN churn_analytics.dim_bu db 
+                    ON fsr.bu_id = db.bu_id
+                LEFT JOIN churn_analytics.dim_product dp 
+                    ON fsr.product_key = dp.product_key
+                LEFT JOIN churn_analytics.dim_customer dc  
+                    ON fsr.customer_key = dc.customer_key
+                LEFT JOIN churn_analytics.dim_geography dg 
+                    ON dc.country_code = dg.country_code;
+            """))
+
+            # Create Indexes
+            await conn.execute(text("""
+                CREATE INDEX IF NOT EXISTS idx_mv_date_customer 
+                ON churn_analytics.mv_subscription_revenue(date_key, customer_key);
+            """))
+
+            await conn.execute(text("""
+                CREATE INDEX IF NOT EXISTS idx_mv_bu_customer 
+                ON churn_analytics.mv_subscription_revenue(bu_id, customer_key);
+            """))
+
+            await conn.execute(text("""
+                CREATE INDEX IF NOT EXISTS idx_mv_product 
+                ON churn_analytics.mv_subscription_revenue(product_key);
+            """))
+
+            await conn.execute(text("""
+                CREATE INDEX IF NOT EXISTS idx_mv_subproduct 
+                ON churn_analytics.mv_subscription_revenue(sub_product_name);
+            """))
+
+            await conn.execute(text("""
+                CREATE INDEX IF NOT EXISTS idx_mv_item 
+                ON churn_analytics.mv_subscription_revenue(product_item_name);
+            """))
+
+        logger.info("mv_subscription_revenue Materialized View Created Or Already Exists")
+    except Exception as e:
+        logger.error("Error Creating mv_subscription_revenue Materialized View: %s", str(e))
+        raise
+
+
+async def create_mv_case_data(engine: AsyncEngine):
+    try:
+        logger.info("mv_case_data Materialized View Creation In Progress")
+        async with engine.begin() as conn:
+            # Create Materialized View
+            await conn.execute(text("""
+                CREATE MATERIALIZED VIEW IF NOT EXISTS churn_analytics.mv_case_data AS
+                SELECT 
+                    cd."Opened_YYYYMM",
+                    cd."Resolved_YYYYMM",
+                    cd."CaseNumber",
+                    cd."CaseType",
+                    cd."ServiceBusinessUnit",
+                    bp."MainProductName",
+                    bp."SubProductName",
+                    bp."ProductItemName",
+                    cd."SalesItemNumber",
+                    cd."SalesItemName",
+                    cd."Status",
+                    cd."ContactChannel",
+                    cd."MasterdataCode",
+                    cd."Account_Name"
+                FROM raw_layer.case_data cd
+                LEFT JOIN raw_layer.bridge_product_sale_item_number bp 
+                    ON cd."SalesItemNumber" = bp."MasterdataCode";
+            """))
+
+            # Create Unique Index (Required for CONCURRENT refresh)
+            await conn.execute(text("""
+                CREATE UNIQUE INDEX IF NOT EXISTS idx_mv_case_data_unique
+                ON churn_analytics.mv_case_data ("CaseNumber");
+            """))
+
+        logger.info("mv_case_data Materialized View Created Or Already Exists")
+    except Exception as e:
+        logger.error("Error Creating mv_case_data Materialized View: %s", str(e))
+        raise

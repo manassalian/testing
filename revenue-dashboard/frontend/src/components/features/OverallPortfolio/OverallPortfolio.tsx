@@ -40,17 +40,8 @@ const OverallPortfolio: React.FC = React.memo(() => {
         <div className={`min-h-screen bg-slate-50 ${RESPONSIVE_CONFIG.container.padding.mobile} ${RESPONSIVE_CONFIG.container.padding.desktop}`}>
             <div className={`${RESPONSIVE_CONFIG.container.maxWidth} mx-auto w-full ${RESPONSIVE_CONFIG.container.spacing.mobile} ${RESPONSIVE_CONFIG.container.spacing.desktop}`}>
 
-                {/* Header Section */}
-                <div className={`flex flex-col sm:flex-row justify-between items-start sm:items-end border-b border-slate-200 ${RESPONSIVE_CONFIG.header.padding.mobile} ${RESPONSIVE_CONFIG.header.padding.desktop} ${RESPONSIVE_CONFIG.header.gap.mobile} ${RESPONSIVE_CONFIG.header.gap.desktop}`}>
-                    <div className={`${RESPONSIVE_CONFIG.header.spacing.mobile} ${RESPONSIVE_CONFIG.header.spacing.desktop}`}>
-                        <h1 className={`${RESPONSIVE_CONFIG.header.title.size} ${RESPONSIVE_CONFIG.header.title.weight} text-slate-800 tracking-tight`}>
-                            Overall Portfolio
-                        </h1>
-                        <p className={`${RESPONSIVE_CONFIG.header.description.size} ${RESPONSIVE_CONFIG.header.description.weight} text-slate-500`}>
-                            Aggregate performance across all business units
-                        </p>
-                    </div>
-                </div> {/* Top Level KPIs - Static Display */}
+                {/* Header Section Removed - Moved to App Header */}
+
                 <KPIGrid kpis={kpis} />
 
                 {/* Analytics Charts - Bento Grid Layout */}
