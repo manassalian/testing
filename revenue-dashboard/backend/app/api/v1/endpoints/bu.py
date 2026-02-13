@@ -3,13 +3,15 @@ import logging
 from sqlalchemy.ext.asyncio import AsyncSession
 from .deps import CurrentUser, get_db
 from ....services.dim_bu import DimBUService
-from ....schemas.dim_bu import DimBUBase, DimBUCreate,ResponseModel
+from ....services.bridge_tbl import FactCustomerProductBUService
+from typing import List
+from ....schemas.dim_bu import DimBUBase, DimBUCreate,ResponseModel,BUResponse
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/dim", tags=["business-units"])
 
 
-@router.get("/bu", response_model=ResponseModel,response_model_exclude_none=True)
+@router.get("/bu-eg", response_model=ResponseModel,response_model_exclude_none=True)
 async def get_all_bus( current_user: CurrentUser,db: AsyncSession = Depends(get_db)):
     try:
         data = await DimBUService.get_all_bus(db)
@@ -18,6 +20,13 @@ async def get_all_bus( current_user: CurrentUser,db: AsyncSession = Depends(get_
     except Exception as e:
         logger.error(f"Failed to fetch all BUs: {e}")
         return ResponseModel(status=500, message="Failed to fetch BUs", error=str(e))
+
+@router.get("/bu-dataset", response_model=List[BUResponse])
+async def get_distinct_business_units(
+        current_user: CurrentUser, db: AsyncSession = Depends(get_db)
+):
+    return await FactCustomerProductBUService.get_distinct_bus(db)
+
 
 
 @router.get("/bu/{bu_id}", response_model=ResponseModel,response_model_exclude_none=True)

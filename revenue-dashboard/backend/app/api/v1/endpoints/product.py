@@ -5,8 +5,11 @@ from uuid import UUID
 
 from .deps import CurrentUser, get_db
 from ....services.dim_product import DimProductService
-from ....schemas.dim_product import DimProductBase, DimProductCreate
+from ....services.bridge_tbl import FactCustomerProductBUService
+
+from ....schemas.dim_product import DimProductBase, DimProductCreate,ProductResponse
 from ....schemas.dim_bu import ResponseModel
+from typing import List
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/dim", tags=["products"])
@@ -34,6 +37,20 @@ async def get_products_paginated(
         )
     except Exception as e:
         logger.error(f"Failed to fetch paginated products: {e}")
+        return ResponseModel(status=500, message="Failed to fetch products", error=str(e))
+
+@router.get("/products", response_model=List[ProductResponse])
+async def get_distinct_products(
+    current_user: CurrentUser,
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Get distinct product details from fact_customer_product_bu
+    """
+    try:
+        return await FactCustomerProductBUService.get_distinct_products(db)
+    except Exception as e:
+        logger.error(f"Failed to fetch  distinct products : {e}")
         return ResponseModel(status=500, message="Failed to fetch products", error=str(e))
 
 
