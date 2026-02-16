@@ -21,11 +21,7 @@ async def get_metric_report(
     ),
     metric_name: Optional[str] = Query(
         None,
-        description="status | contact_channel | case_type | opened_yyyymm | resolved_yyyymm"
-    ),
-    extra_dimensions: Optional[List[str]] = Query(
-        None,
-        description="Additional dimensions to group by (e.g., status when grouping by opened_yyyymm)"
+        description="status | contact_channel | case_type"
     ),
     filters: Optional[CaseStatusFilter] = Body(None),
     db: AsyncSession = Depends(get_db),
@@ -35,7 +31,6 @@ async def get_metric_report(
             db=db,
             level=level,
             metric_name=metric_name,
-            extra_dimensions=extra_dimensions,
             filters=filters.model_dump(exclude_none=True) if filters else None,
         )
     except ValueError as ve:

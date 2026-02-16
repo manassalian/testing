@@ -24,6 +24,9 @@ class CaseStatusFilter(BaseModel):
     Status: Optional[List[str]] = None
     CaseType: Optional[List[str]] = None
     ServiceBusinessUnit: Optional[List[str]] = None
+    MainProductName: Optional[List[str]] = None
+    SubProductName: Optional[List[str]] = None
+    ProductItemName: Optional[List[str]] = None   
     Opened_YYYYMM: Optional[List[int]] = None
     Resolved_YYYYMM: Optional[List[int]] = None
     ContactChannel: Optional[List[str]] = None
