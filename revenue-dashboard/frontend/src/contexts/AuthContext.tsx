@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { keycloakManager } from '@/services/auth/KeycloakManager';
 import { apiConfig } from '@/services/api/client';
+import toast from 'react-hot-toast';
 
 interface AuthContextType {
     isAuthenticated: boolean;
@@ -45,6 +46,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             });
 
             if (!response.ok) {
+                // Handle 401 Unauthorized - Session expired
+                if (response.status === 401) {
+                    console.error('Session expired - Token exchange failed with 401');
+                    
+                    // Clear local state
+                    setLocalToken(null);
+                    setKeycloakToken(null);
+                    setIsAuthenticated(false);
+                    setUser(null);
+                    localStorage.removeItem('auth_token');
+                    
+                    // Show user-friendly message
+                    toast.error('Your session has expired. Please log in again.', {
+                        duration: 4000,
+                        position: 'top-center',
+                    });
+                    
+                    // Redirect to login
+                    await keycloakManager.logout();
+                    
+                    return;
+                }
+                
                 console.error('Failed to exchange token', response.statusText);
                 return;
             }
@@ -54,10 +78,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setLocalToken(token);
             localStorage.setItem('auth_token', token);
             setBuId(data.bu_id);
-            // Optionally store user details from data if available
             console.log('Token exchanged successfully, Local Token set.');
         } catch (error) {
             console.error('Error exchanging token:', error);
+            // Handle network errors
+            toast.error('Authentication failed. Please check your connection and try again.');
+            setIsAuthenticated(false);
         }
     }, []);
 
