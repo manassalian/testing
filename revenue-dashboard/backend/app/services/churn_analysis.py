@@ -22,3 +22,15 @@ class ChurnMetricService:
         )
 
         return [ChurnMetricResponse(**row) for row in rows]
+
+    @staticmethod
+    async def get_churn_rate(
+            db: AsyncSession,
+            level: str,
+            filters: Optional[Dict[str, Any]] = None,
+    ):
+        return await ChurnMetricRepository.get_churn_rate(
+            db=db,
+            level=level,
+            filters=filters,
+        )

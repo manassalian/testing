@@ -7,7 +7,7 @@ class RevenueMetricResponse(BaseModel):
     bu_name: Optional[str] = None
     product_name: Optional[str] = None
     sub_product_name: Optional[str] = None
-    product_item_name: Optional[str] = None
+    product_item_name:Optional[str]=None
     country_code: Optional[str] = None
     country:Optional[str]=None
     date_key:Optional[int]=None
