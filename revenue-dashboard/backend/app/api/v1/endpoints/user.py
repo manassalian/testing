@@ -35,7 +35,6 @@ async def login_users(
 
         # Create JWT token
         access_token = create_access_token(
-            username=email,
             email=user.email,
             expires_delta=timedelta(minutes=settings.TOKEN_EXPIRY_TIME),
         )
