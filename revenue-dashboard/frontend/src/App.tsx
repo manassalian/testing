@@ -31,7 +31,7 @@ type ScopeState = {
 // --- Main Application Wrapper ---
 
 const App: React.FC = () => {
-    const { user, logout, isAuthenticated } = useAuth();
+    const { user, logout, isAuthenticated, loading } = useAuth();
 
     // Navigation state
     const [activeView, setActiveView] = useState<'portfolio' | 'drilldown'>('portfolio');
@@ -127,7 +127,7 @@ const App: React.FC = () => {
         else if (scope.buId) updateScope('buId', null);
     };
 
-    if (!isAuthenticated) {
+    if (!isAuthenticated && !loading) {
         return <LandingPage />;
     }
 

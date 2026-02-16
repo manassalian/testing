@@ -1,26 +1,90 @@
 import React from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
+import { useChannelUsage } from '@/hooks/useChannelUsage';
 
 /**
- * ChannelUsage - Distribution of customer channels
- * Shows how customers are distributed across different channels
+ * ChannelUsage - Distribution of support case contact channels
+ * Shows how support tickets are distributed across different channels
+ * Data Source: POST /support_case/metric-report?level=bu&metric_name=contact_channel
+ * Filters by: Business Unit and Date Range
  */
 
 interface ChannelUsageProps {
+    buId?: string | null;
+    productName?: string | null;
+    subProductName?: string | null;
+    itemProductName?: string | null;
     height?: number | string;
 }
 
-const ChannelUsage: React.FC<ChannelUsageProps> = ({ height = '100%' }) => {
-    // TODO: Replace with actual API call
-    const data = [
-        { name: 'Direct Sales', value: 342, color: '#3b82f6' },
-        { name: 'Partner Network', value: 256, color: '#8b5cf6' },
-        { name: 'Online Portal', value: 189, color: '#06b6d4' },
-        { name: 'Reseller', value: 124, color: '#f59e0b' },
-        { name: 'Other', value: 67, color: '#64748b' },
-    ];
+// Channel color mapping
+const CHANNEL_COLORS: Record<string, string> = {
+    'Email': '#3b82f6',
+    'Phone': '#8b5cf6',
+    'Web Portal': '#06b6d4',
+    'Chat': '#10b981',
+    'Mobile App': '#f59e0b',
+    'Social Media': '#ec4899',
+    'Other': '#64748b',
+};
 
-    const total = data.reduce((sum, entry) => sum + entry.value, 0);
+const ChannelUsage: React.FC<ChannelUsageProps> = ({ buId, productName, subProductName, itemProductName, height = '100%' }) => {
+    const { data: channelData, totalTickets, isLoading, error } = useChannelUsage(buId, productName, subProductName, itemProductName);
+
+    // Transform to chart format
+    const data = channelData.map(item => ({
+        name: item.channel,
+        value: item.count,
+        color: CHANNEL_COLORS[item.channel] || '#64748b'
+    }));
+
+    const total = totalTickets;
+
+    // Loading state
+    if (isLoading) {
+        return (
+            <div className="w-full h-full flex items-center justify-center">
+                <div className="text-center">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                    <p className="text-sm font-semibold text-slate-600">Loading channel data...</p>
+                </div>
+            </div>
+        );
+    }
+
+    // Error state
+    if (error) {
+        return (
+            <div className="w-full h-full flex items-center justify-center">
+                <div className="text-center px-4">
+                    <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
+                        <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </div>
+                    <p className="text-sm font-bold text-slate-800 mb-1">Failed to load data</p>
+                    <p className="text-xs text-slate-500">Please try again later</p>
+                </div>
+            </div>
+        );
+    }
+
+    // Empty state
+    if (!data || data.length === 0) {
+        return (
+            <div className="w-full h-full flex items-center justify-center">
+                <div className="text-center px-4">
+                    <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-4">
+                        <svg className="w-6 h-6 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                        </svg>
+                    </div>
+                    <p className="text-sm font-bold text-slate-800 mb-1">No channel data</p>
+                    <p className="text-xs text-slate-500">No support cases found for the selected filters</p>
+                </div>
+            </div>
+        );
+    }
 
     const CustomTooltip = ({ active, payload }: any) => {
         if (active && payload && payload.length) {

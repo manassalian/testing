@@ -14,6 +14,8 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { fetchRevenueMetrics } from '@/services/api/backendApi';
+import { useDateRangeStore } from '@/store/dateRangeStore';
+import { isDateRangeValid } from '@/utils/dateRange';
 
 interface ProductRevenueMetrics {
   totalRevenue: number;
@@ -25,25 +27,36 @@ interface ProductRevenueMetrics {
 }
 
 /**
- * Fetch Product-level revenue metrics
+ * Fetch Product-level revenue metrics with date range filtering
  * @param productName - Product name to filter by (e.g., "EG Clinea")
  */
 export function useProductRevenueMetrics(productName: string | null | undefined): ProductRevenueMetrics {
   console.log('[useProductRevenueMetrics] Hook called with productName:', productName);
 
+  // Get date range from store
+  const dateRange = useDateRangeStore(state => state.dateRange);
+
   const { data, isLoading, error } = useQuery({
-    queryKey: ['product-revenue-metrics', productName],
+    queryKey: ['product-revenue-metrics', productName, dateRange.startMonth, dateRange.endMonth],
     queryFn: async () => {
       if (!productName) throw new Error('Product name is required');
 
-      console.log('[useProductRevenueMetrics] Fetching metrics for Product:', productName);
+      console.log('[useProductRevenueMetrics] Fetching metrics for Product:', productName, 'Date range:', dateRange);
+
+      // Build filters with product name and date range
+      const filters: any = { product_name: [productName] };
+
+      if (isDateRangeValid(dateRange)) {
+        filters.date_key = [dateRange.startMonth, dateRange.endMonth];
+        console.log('[useProductRevenueMetrics] Adding date filter:', filters.date_key);
+      }
 
       // Fetch product-level aggregated metrics
       const apiData = await fetchRevenueMetrics(
         'product',
         undefined,
         ['total_revenue', 'total_customer', 'total_subproduct', 'average_revenue'],
-        { product_name: [productName] }
+        filters
       );
 
       console.log('[useProductRevenueMetrics] Received data:', apiData);
@@ -71,7 +84,7 @@ export function useProductRevenueMetrics(productName: string | null | undefined)
       console.log('[useProductRevenueMetrics] Returning metrics:', metrics);
       return metrics;
     },
-    enabled: !!productName,
+    enabled: !!productName && isDateRangeValid(dateRange),
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
   });

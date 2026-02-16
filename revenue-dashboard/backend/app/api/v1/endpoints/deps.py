@@ -30,7 +30,9 @@ async def get_current_user(
 ) -> UserAccountBase:
     try:
         payload = jwt.decode(
-            credentials.credentials, settings.SECRET_KEY, settings.ALGORITHM
+            credentials.credentials,
+            settings.SECRET_KEY,
+            algorithms=[settings.ALGORITHM]
         )
     except (InvalidTokenError, ValidationError):
         raise HTTPException(status_code=401, detail="Could not validate credentials")
@@ -42,8 +44,6 @@ async def get_current_user(
     user = await UserService.get_user_by_email(db, email)
     if not user:
         raise HTTPException(status_code=404, detail="User does not exist")
-
-
 
     return UserAccountBase.model_validate(user)
 

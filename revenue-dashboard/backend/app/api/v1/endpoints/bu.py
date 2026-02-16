@@ -1,9 +1,7 @@
 from fastapi import APIRouter, Body,Depends,Path,Query
 import logging
 from sqlalchemy.ext.asyncio import AsyncSession
-# TODO: Re-enable authentication after API integration testing
-# from .deps import CurrentUser, get_db
-from .deps import get_db
+from .deps import CurrentUser, get_db
 from ....services.dim_bu import DimBUService
 from ....services.bridge_tbl import FactCustomerProductBUService
 from typing import List
@@ -14,7 +12,7 @@ router = APIRouter(prefix="/dim", tags=["business-units"])
 
 
 @router.get("/bu-eg", response_model=ResponseModel,response_model_exclude_none=True)
-async def get_all_bus(db: AsyncSession = Depends(get_db)):  # TODO: Re-enable - current_user: CurrentUser,
+async def get_all_bus( current_user: CurrentUser,db: AsyncSession = Depends(get_db)):
     try:
         data = await DimBUService.get_all_bus(db)
         data= [DimBUBase.model_validate(b) for b in data]
@@ -25,7 +23,7 @@ async def get_all_bus(db: AsyncSession = Depends(get_db)):  # TODO: Re-enable - 
 
 @router.get("/bu-dataset", response_model=List[BUResponse])
 async def get_distinct_business_units(
-        db: AsyncSession = Depends(get_db)  # TODO: Re-enable - current_user: CurrentUser,
+        current_user: CurrentUser, db: AsyncSession = Depends(get_db)
 ):
     return await FactCustomerProductBUService.get_distinct_bus(db)
 
@@ -33,7 +31,7 @@ async def get_distinct_business_units(
 
 @router.get("/bu/{bu_id}", response_model=ResponseModel,response_model_exclude_none=True)
 async def get_bu_by_id(
-        # TODO: Re-enable - current_user: CurrentUser,
+        current_user: CurrentUser,
         bu_id: str ,
         db: AsyncSession = Depends(get_db)
 ):
@@ -51,7 +49,7 @@ async def get_bu_by_id(
 
 
 @router.post("/bu", response_model=ResponseModel,response_model_exclude_none=True)
-async def create_bu(bu: DimBUCreate = Body(...),  db: AsyncSession = Depends(get_db)):  # TODO: Re-enable - current_user: CurrentUser,
+async def create_bu(current_user: CurrentUser,bu: DimBUCreate = Body(...),  db: AsyncSession = Depends(get_db)):
     try:
         new_bu = await DimBUService.create_bu(db, bu)
 
@@ -65,7 +63,7 @@ async def create_bu(bu: DimBUCreate = Body(...),  db: AsyncSession = Depends(get
 
 @router.delete("/delete/{bu_id}", response_model=ResponseModel, response_model_exclude_none=True)
 async def delete_bu(
-    # TODO: Re-enable - current_user: CurrentUser,
+    current_user: CurrentUser,
     bu_id: str = Path(..., description="The ID of the BU to delete"),
     db: AsyncSession = Depends(get_db)
 ):

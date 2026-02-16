@@ -2,6 +2,7 @@ import React from 'react';
 import { Building2, TrendingUp, AlertTriangle, ArrowRight } from 'lucide-react';
 import { cn } from '@/utils/classnames';
 import { useBusinessUnits } from '@/hooks/useBusinessUnits';
+import { useSelectedBuStore } from '@/store/selectedBuStore';
 
 interface BusinessUnitCardsProps {
     onBUSelect: (buId: string) => void;
@@ -9,6 +10,7 @@ interface BusinessUnitCardsProps {
 
 const BusinessUnitCards: React.FC<BusinessUnitCardsProps> = ({ onBUSelect }) => {
     const businessUnits = useBusinessUnits();
+    const setSelectedBu = useSelectedBuStore(state => state.setSelectedBu);
 
     // Show loading skeleton while data loads
     if (!businessUnits || businessUnits.length === 0) {
@@ -35,6 +37,9 @@ const BusinessUnitCards: React.FC<BusinessUnitCardsProps> = ({ onBUSelect }) => 
                         key={bu.id}
                         onClick={() => {
                             console.log('[BusinessUnitCards] Clicked BU:', { id: bu.id, name: bu.name });
+                            // Store selected BU in global store
+                            setSelectedBu(bu.id, bu.name);
+                            // Trigger parent callback
                             onBUSelect(bu.id);
                         }}
                         className="group relative bg-white border border-slate-200 rounded-2xl p-3 flex flex-col justify-between cursor-pointer transition-all hover:border-indigo-300 hover:shadow-lg hover:scale-[1.02] active:scale-95 shadow-sm min-h-[140px]"

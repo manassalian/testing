@@ -1,9 +1,7 @@
 from fastapi import APIRouter, Body, Depends, Path
 import logging
 from sqlalchemy.ext.asyncio import AsyncSession
-# TODO: Re-enable authentication after API integration testing
-# from .deps import CurrentUser, get_db
-from .deps import get_db
+from .deps import CurrentUser, get_db
 from ....services.dim_geography import DimGeographyService
 from ....schemas.dim_geography import (
     DimGeographyBase,
@@ -18,7 +16,7 @@ router = APIRouter(prefix="/dim", tags=["geographies"])
 
 
 @router.get("/geography", response_model=ResponseModel, response_model_exclude_none=True)
-async def get_all_geographies(db: AsyncSession = Depends(get_db)):  # TODO: Re-enable - current_user: CurrentUser,
+async def get_all_geographies( current_user: CurrentUser,db: AsyncSession = Depends(get_db)):
     try:
         data = await DimGeographyService.get_all_geographies(db)
         data = [DimGeographyBase.model_validate(d) for d in data]
@@ -34,7 +32,7 @@ async def get_all_geographies(db: AsyncSession = Depends(get_db)):  # TODO: Re-e
 
 @router.get("/geography/{country_code}", response_model=ResponseModel, response_model_exclude_none=True)
 async def get_geography_by_code(
-    # TODO: Re-enable - current_user: CurrentUser,
+    current_user: CurrentUser,
     country_code: str = Path(..., description="The country code of the geography"),
     db: AsyncSession = Depends(get_db),
 ):
@@ -62,7 +60,7 @@ async def get_geography_by_code(
 
 @router.post("/geography", response_model=ResponseModel, response_model_exclude_none=True)
 async def create_geography(
-    # TODO: Re-enable - current_user: CurrentUser,
+    current_user: CurrentUser,
     geography: DimGeographyCreate = Body(...),
     db: AsyncSession = Depends(get_db),
 ):
@@ -92,7 +90,7 @@ async def create_geography(
 
 @router.delete("/geography/{country_code}", response_model=ResponseModel, response_model_exclude_none=True)
 async def delete_geography(
-    # TODO: Re-enable - current_user: CurrentUser,
+    current_user: CurrentUser,
     country_code: str = Path(..., description="The country code of the geography to delete"),
     db: AsyncSession = Depends(get_db),
 ):

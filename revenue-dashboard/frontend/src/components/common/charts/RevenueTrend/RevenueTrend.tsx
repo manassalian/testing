@@ -2,6 +2,8 @@ import React, { useMemo } from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
 import { TrendingUp } from 'lucide-react';
 import { useProductMonthlyRevenue } from '@/hooks/useProductMonthlyRevenue';
+import { useSubProductMonthlyRevenue } from '@/hooks/useSubProductMonthlyRevenue';
+import { useProductItemMonthlyRevenue } from '@/hooks/useProductItemMonthlyRevenue';
 import { useBUMonthlyRevenue } from '@/hooks/useBUMonthlyRevenue';
 import { useOverallMonthlyRevenue } from '@/hooks/useOverallMonthlyRevenue';
 import { formatRevenue } from '@/utils/formatters';
@@ -24,23 +26,61 @@ import { formatRevenue } from '@/utils/formatters';
 interface RevenueTrendProps {
     buId?: string | null;
     productName?: string;
+    subProductName?: string;
+    itemProductName?: string;
     height?: number | string;
 }
 
-const RevenueTrend: React.FC<RevenueTrendProps> = ({ buId, productName, height = 250 }) => {
-    // Determine which level based on props
-    const isOverall = !buId && !productName;
-    const isBU = !!buId;
-    const isProduct = !!productName && !buId;
+const RevenueTrend: React.FC<RevenueTrendProps> = ({ buId, productName, subProductName, itemProductName, height = 250 }) => {
+    console.log('[RevenueTrend] 🚀 COMPONENT RENDERING');
+    console.log('[RevenueTrend] Props received:', { buId, productName, subProductName, itemProductName, height });
+
+    // Determine which level based on props (priority: item > sub > product > bu > overall)
+    const isProductItem = !!itemProductName;
+    const isSubProduct = !isProductItem && !!subProductName;
+    const isProduct = !isProductItem && !isSubProduct && !!productName;
+    const isBU = !isProductItem && !isSubProduct && !isProduct && !!buId;
+    const isOverall = !isProductItem && !isSubProduct && !isProduct && !isBU;
+
+    console.log('[RevenueTrend] 🎯 Level determination:', {
+        isProductItem,
+        isSubProduct,
+        isProduct,
+        isBU,
+        isOverall,
+        selectedLevel: isProductItem ? 'product_item' : (isSubProduct ? 'sub_product' : (isProduct ? 'product' : (isBU ? 'bu' : 'overall')))
+    });
 
     // Fetch data from appropriate hook
     const { data: overallMonthlyData, isLoading: isOverallLoading } = useOverallMonthlyRevenue();
     const { data: buMonthlyData, isLoading: isBULoading } = useBUMonthlyRevenue(buId);
     const { data: productMonthlyData, isLoading: isProductLoading } = useProductMonthlyRevenue(productName);
+    const { data: subProductMonthlyData, isLoading: isSubProductLoading } = useSubProductMonthlyRevenue(subProductName);
+    const { data: productItemMonthlyData, isLoading: isProductItemLoading } = useProductItemMonthlyRevenue(itemProductName);
 
-    // Select the appropriate data and loading state
-    const monthlyData = isOverall ? overallMonthlyData : (isBU ? buMonthlyData : productMonthlyData);
-    const isLoading = isOverall ? isOverallLoading : (isBU ? isBULoading : isProductLoading);
+    // Select the appropriate data and loading state based on level
+    const monthlyData = isProductItem ? productItemMonthlyData :
+                       (isSubProduct ? subProductMonthlyData :
+                       (isProduct ? productMonthlyData :
+                       (isBU ? buMonthlyData : overallMonthlyData)));
+
+    const isLoading = isProductItem ? isProductItemLoading :
+                     (isSubProduct ? isSubProductLoading :
+                     (isProduct ? isProductLoading :
+                     (isBU ? isBULoading : isOverallLoading)));
+
+    console.log('[RevenueTrend] 📊 Selected data:', {
+        dataLength: monthlyData?.length || 0,
+        isLoading,
+        firstDataPoint: monthlyData?.[0],
+        allDataSources: {
+            productItem: { length: productItemMonthlyData?.length || 0, loading: isProductItemLoading },
+            subProduct: { length: subProductMonthlyData?.length || 0, loading: isSubProductLoading },
+            product: { length: productMonthlyData?.length || 0, loading: isProductLoading },
+            bu: { length: buMonthlyData?.length || 0, loading: isBULoading },
+            overall: { length: overallMonthlyData?.length || 0, loading: isOverallLoading }
+        }
+    });
 
     // Calculate growth and average revenue
     const { revenueTrendData, growth, avgRevenue } = useMemo(() => {

@@ -4,19 +4,23 @@
  * Fetches monthly ticket volume data using React Query
  * POST /support_case/metric-report?level={level}
  *
- * Fetches data for last 12 months to show ticket trends over time
+ * Filters by date range from store (defaults to 6 months)
  * Supports all levels: overall, bu, main_product, sub_product, product_item
  */
 
-import { useQuery } from '@tanstack/react-query';
+import { useAuthenticatedQuery } from './useAuthenticatedQuery';
 import { fetchSupportCaseMetrics, CaseStatusFilter } from '@/services/api/backendApi';
+import { useDateRangeStore } from '@/store/dateRangeStore';
+import { useSelectedBuStore } from '@/store/selectedBuStore';
+import { useActiveStageStore } from '@/store/activeStageStore';
+import { isDateRangeValid } from '@/utils/dateRange';
 
 export interface MonthlyTicketData {
   month: string;  // Formatted month (e.g., "Jan 2026")
   monthKey: number;  // YYYYMM format (e.g., 202601)
   tickets: number;
-  open: number;
-  closed: number;
+  // Dynamic status fields (open, closed, queued, awaiting, resolved, cancelled, etc.)
+  [status: string]: string | number;
 }
 
 interface MonthlyTicketVolumeResult {
@@ -42,58 +46,45 @@ function formatMonth(monthKey: number): string {
 }
 
 /**
- * Generate last 12 months in YYYYMM format
- */
-function getLast12Months(): number[] {
-  const months: number[] = [];
-  const now = new Date();
-
-  for (let i = 11; i >= 0; i--) {
-    const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const year = date.getFullYear();
-    const month = (date.getMonth() + 1).toString().padStart(2, '0');
-    months.push(parseInt(`${year}${month}`));
-  }
-
-  return months;
-}
-
-/**
  * Determine API level and build filters based on parameters
  */
 function getLevelAndFilters(params: {
   buId?: string | null;
+  buName?: string | null;
   productName?: string | null;
   subProductName?: string | null;
   itemProductName?: string | null;
 }): { level: string; filters: CaseStatusFilter } {
-  const { buId, productName, subProductName, itemProductName } = params;
+  const { buId, buName, productName, subProductName, itemProductName } = params;
 
   if (itemProductName) {
+    console.log('[useMonthlyTicketVolume] ✅ Using product_item level with filter:', itemProductName);
     return {
       level: 'product_item',
-      filters: { SalesItemName: [itemProductName] }
+      filters: { ProductItemName: [itemProductName] }  // Support API uses PascalCase
     };
   }
 
   if (subProductName) {
+    console.log('[useMonthlyTicketVolume] ✅ Using sub_product level with filter:', subProductName);
     return {
       level: 'sub_product',
-      filters: {}
+      filters: { SubProductName: [subProductName] }  // Add sub-product filter
     };
   }
 
   if (productName) {
+    console.log('[useMonthlyTicketVolume] ✅ Using main_product level with filter:', productName);
     return {
       level: 'main_product',
-      filters: {}
+      filters: { MainProductName: [productName] }  // Add product filter
     };
   }
 
-  if (buId) {
+  if (buId && buName) {
     return {
       level: 'bu',
-      filters: { ServiceBusinessUnit: [buId] }
+      filters: { ServiceBusinessUnit: [buName] }  // Use buName, not buId!
     };
   }
 
@@ -105,7 +96,7 @@ function getLevelAndFilters(params: {
 
 /**
  * Fetch monthly ticket volume for any level
- * Makes separate API calls for each month to get accurate counts
+ * Filters by date range from store
  */
 export function useMonthlyTicketVolume(params: {
   buId?: string | null;
@@ -115,140 +106,128 @@ export function useMonthlyTicketVolume(params: {
 } = {}): MonthlyTicketVolumeResult {
   const { buId, productName, subProductName, itemProductName } = params;
 
-  console.log('[useMonthlyTicketVolume] Hook called with:', params);
+  // Get BU name from store (if buId provided)
+  const buName = useSelectedBuStore(state => state.selectedBuName);
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['monthly-ticket-volume', buId, productName, subProductName, itemProductName],
+  console.log('[useMonthlyTicketVolume] Hook called with:', params, 'buName:', buName);
+
+  // Get date range from store
+  const dateRange = useDateRangeStore(state => state.dateRange);
+
+  // Get active stage to prevent fetching when not on correct stage
+  const activeStage = useActiveStageStore(state => state.activeStage);
+
+  // Determine required stage based on parameters
+  const requiredStage = itemProductName ? 'product_item' :
+                       subProductName ? 'sub_product' :
+                       productName ? 'product' :
+                       buId ? 'bu' : 'overall';
+
+  // Debug: Check if query will be enabled
+  const isEnabled = activeStage === requiredStage && isDateRangeValid(dateRange);
+  console.log('[useMonthlyTicketVolume] Query enabled?', isEnabled, 'activeStage:', activeStage, 'requiredStage:', requiredStage, 'Date range:', dateRange);
+
+  const { data, isLoading, error } = useAuthenticatedQuery({
+    queryKey: ['monthly-ticket-volume-v2', dateRange.startMonth, dateRange.endMonth, buId, productName, subProductName, itemProductName],  // Changed key to force fresh query
+    enabled: isEnabled,  // Only fetch when date range is valid
+    staleTime: 0,  // Always refetch (don't use cached data)
+    refetchOnMount: 'always',  // Force refetch even if data exists
+    refetchOnWindowFocus: false,
+    retry: 0,  // Don't retry on failure
     queryFn: async () => {
-      const { level, filters } = getLevelAndFilters(params);
-      const monthKeys = getLast12Months();
+      console.log('[useMonthlyTicketVolume] 🚀 queryFn EXECUTING!');
 
-      console.log('[useMonthlyTicketVolume] Fetching for level:', level, 'months:', monthKeys);
+      const { level, filters } = getLevelAndFilters({ ...params, buName });
 
-      // Strategy 1: Try fetching with all months at once (if backend supports it)
+      // Backend expects 2-element array for SQL BETWEEN query
+      const dateFilter = [dateRange.startMonth!, dateRange.endMonth!];
+
+      console.log('[useMonthlyTicketVolume] Fetching for level:', level, 'date range:', dateFilter);
+
+      // Strategy: Fetch with both opened_yyyymm AND status dimensions in single API call
       try {
         const monthlyFilters = {
           ...filters,
-          Opened_YYYYMM: monthKeys
+          Opened_YYYYMM: dateFilter  // [startMonth, endMonth] → Backend uses SQL BETWEEN
         };
 
+        console.log('[useMonthlyTicketVolume] 🔍 Final filters being sent to API:', JSON.stringify(monthlyFilters, null, 2));
+
+        // Fetch data grouped by BOTH month and status
         const apiData = await fetchSupportCaseMetrics(
           level,
-          null,  // No metric grouping
+          'opened_yyyymm',  // Primary dimension: group by month
+          ['status'],       // Extra dimension: also group by status
           monthlyFilters
         );
 
-        console.log('[useMonthlyTicketVolume] Received bulk data:', apiData);
+        console.log('[useMonthlyTicketVolume] Received data:', apiData.length, 'records');
 
-        // If API returns data with opened_yyyymm field, process it
-        if (apiData && apiData.length > 0 && apiData[0].opened_yyyymm !== undefined) {
-          const monthlyMap = new Map<number, { total: number; open: number; closed: number }>();
+        if (!apiData || apiData.length === 0) {
+          console.warn('[useMonthlyTicketVolume] No data returned');
+          return [];
+        }
 
-          // Group tickets by month
-          apiData.forEach(item => {
-            const monthKey = item.opened_yyyymm || 0;
-            if (!monthKey) return;
+        // Group by month and aggregate all statuses
+        const monthlyMap = new Map<number, { statuses: Map<string, number>; total: number }>();
 
-            const existing = monthlyMap.get(monthKey) || { total: 0, open: 0, closed: 0 };
-            const count = item.total_support_tickets || 0;
+        apiData.forEach(item => {
+          const monthKey = item.opened_yyyymm || 0;
+          if (!monthKey) return;
 
-            // Determine if open or closed based on status if available
-            if (item.status) {
-              if (['Open', 'In Progress', 'Pending Customer', 'Pending'].includes(item.status)) {
-                existing.open += count;
-              } else if (['Closed', 'Resolved'].includes(item.status)) {
-                existing.closed += count;
-              }
-            }
+          if (!monthlyMap.has(monthKey)) {
+            monthlyMap.set(monthKey, { statuses: new Map(), total: 0 });
+          }
 
-            existing.total += count;
-            monthlyMap.set(monthKey, existing);
-          });
+          const monthData = monthlyMap.get(monthKey)!;
+          const status = item.status || 'Unknown';
+          const count = item.total_support_tickets || 0;
 
-          // Convert to array format
-          const monthlyData: MonthlyTicketData[] = monthKeys.map(monthKey => {
-            const data = monthlyMap.get(monthKey) || { total: 0, open: 0, closed: 0 };
+          monthData.statuses.set(status, (monthData.statuses.get(status) || 0) + count);
+          monthData.total += count;
+        });
+
+        // Convert to array format with all statuses
+        const monthlyData: MonthlyTicketData[] = Array.from(monthlyMap.entries())
+          .map(([monthKey, data]) => {
+            // Keep all statuses as-is (don't aggregate into open/closed)
+            const statusObj: any = {};
+            data.statuses.forEach((count, status) => {
+              statusObj[status.toLowerCase()] = count;
+            });
+
             return {
               month: formatMonth(monthKey),
               monthKey,
               tickets: data.total,
-              open: data.open,
-              closed: data.closed
+              ...statusObj  // Spread all statuses (open, closed, queued, awaiting, etc.)
             };
-          });
+          })
+          .sort((a, b) => a.monthKey - b.monthKey);
 
-          console.log('[useMonthlyTicketVolume] ✅ Successfully processed monthly breakdown');
-          return monthlyData;
-        }
+        console.log('[useMonthlyTicketVolume] ✅ Successfully processed', monthlyData.length, 'months with status breakdown');
+        console.log('[useMonthlyTicketVolume] Sample data:', monthlyData[0]);
+        return monthlyData;
+
       } catch (err) {
-        console.warn('[useMonthlyTicketVolume] Bulk fetch failed, trying month-by-month:', err);
+        console.error('[useMonthlyTicketVolume] Failed to fetch monthly status breakdown:', err);
       }
 
-      // Strategy 2: Fetch each month separately (more reliable)
-      console.log('[useMonthlyTicketVolume] Fetching month-by-month...');
-
-      const monthlyPromises = monthKeys.map(async (monthKey) => {
-        const monthFilters = {
-          ...filters,
-          Opened_YYYYMM: [monthKey]  // Single month
-        };
-
-        try {
-          const monthData = await fetchSupportCaseMetrics(
-            level,
-            null,
-            monthFilters
-          );
-
-          // Get total tickets for this month
-          const totalTickets = monthData?.reduce((sum, item) => sum + (item.total_support_tickets || 0), 0) || 0;
-
-          // Get open/closed breakdown if status is available
-          const openTickets = monthData
-            ?.filter(item => item.status && ['Open', 'In Progress', 'Pending Customer', 'Pending'].includes(item.status))
-            .reduce((sum, item) => sum + (item.total_support_tickets || 0), 0) || 0;
-
-          const closedTickets = monthData
-            ?.filter(item => item.status && ['Closed', 'Resolved'].includes(item.status))
-            .reduce((sum, item) => sum + (item.total_support_tickets || 0), 0) || 0;
-
-          return {
-            month: formatMonth(monthKey),
-            monthKey,
-            tickets: totalTickets,
-            open: openTickets,
-            closed: closedTickets
-          };
-        } catch (err) {
-          console.error(`[useMonthlyTicketVolume] Error fetching month ${monthKey}:`, err);
-          return {
-            month: formatMonth(monthKey),
-            monthKey,
-            tickets: 0,
-            open: 0,
-            closed: 0
-          };
-        }
-      });
-
-      const monthlyData = await Promise.all(monthlyPromises);
-      console.log('[useMonthlyTicketVolume] ✅ Fetched all months:', {
-        totalMonths: monthlyData.length,
-        totalTickets: monthlyData.reduce((sum, m) => sum + m.tickets, 0)
-      });
-
-      return monthlyData;
+      // Strategy 2: Fallback - return empty data if bulk fetch fails
+      console.warn('[useMonthlyTicketVolume] ⚠️ Unable to fetch monthly breakdown, returning empty data');
+      console.warn('[useMonthlyTicketVolume] This usually means the backend doesn\'t support monthly grouping');
+      return [];
     },
-    staleTime: 5 * 60 * 1000,
-    gcTime: 30 * 60 * 1000,
   });
+
+  console.log('[useMonthlyTicketVolume] Query result:', { dataLength: data?.length, isLoading, hasError: !!error });
 
   const totalTickets = data?.reduce((sum, d) => sum + d.tickets, 0) || 0;
 
   return {
     data: data || [],
     totalTickets,
-    isLoading,
+    isLoading: isLoading || !isDateRangeValid(dateRange),  // Show loading if date range not ready
     error: error instanceof Error ? error : null,
   };
 }

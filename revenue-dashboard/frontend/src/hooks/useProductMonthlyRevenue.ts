@@ -10,6 +10,9 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { fetchRevenueMetrics } from '@/services/api/backendApi';
+import { useDateRangeStore } from '@/store/dateRangeStore';
+import { useActiveStageStore } from '@/store/activeStageStore';
+import { isDateRangeValid } from '@/utils/dateRange';
 
 export interface MonthlyRevenueDataPoint {
   month: string;  // YYYYMM format (e.g., "202601")
@@ -41,25 +44,39 @@ function formatMonth(dateKey: string | number): string {
 }
 
 /**
- * Fetch Product-level monthly revenue trend
+ * Fetch Product-level monthly revenue trend with date range filtering
  * @param productName - Product name (e.g., "EG Clinea")
  */
 export function useProductMonthlyRevenue(productName: string | null | undefined): ProductMonthlyRevenueResult {
   console.log('[useProductMonthlyRevenue] Hook called with productName:', productName);
 
+  // Get date range from store
+  const dateRange = useDateRangeStore(state => state.dateRange);
+
+  // Get active stage to prevent fetching when not on Product level
+  const activeStage = useActiveStageStore(state => state.activeStage);
+
   const { data, isLoading, error } = useQuery({
-    queryKey: ['product-monthly-revenue', productName],
+    queryKey: ['product-monthly-revenue', productName, dateRange.startMonth, dateRange.endMonth],
     queryFn: async () => {
       if (!productName) throw new Error('Product name is required');
 
-      console.log('[useProductMonthlyRevenue] Fetching monthly revenue for Product:', productName);
+      console.log('[useProductMonthlyRevenue] Fetching monthly revenue for Product:', productName, 'Date range:', dateRange);
+
+      // Build filters with product name and date range
+      const filters: any = { product_name: [productName] };
+
+      if (isDateRangeValid(dateRange)) {
+        filters.date_key = [dateRange.startMonth, dateRange.endMonth];
+        console.log('[useProductMonthlyRevenue] Adding date filter:', filters.date_key);
+      }
 
       // Fetch monthly revenue breakdown
       const apiData = await fetchRevenueMetrics(
         'product',
         ['month'],  // Extra dimension: month
         ['total_revenue'],  // Metric: total_revenue
-        { product_name: [productName] }
+        filters
       );
 
       console.log('[useProductMonthlyRevenue] Received data:', apiData);
@@ -86,7 +103,8 @@ export function useProductMonthlyRevenue(productName: string | null | undefined)
 
       return monthlyData;
     },
-    enabled: !!productName,
+    // Only fetch when product name exists, date range valid, AND active stage is 'product'
+    enabled: activeStage === 'product' && !!productName && isDateRangeValid(dateRange),
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
   });

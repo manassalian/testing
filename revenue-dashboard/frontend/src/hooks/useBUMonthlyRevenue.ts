@@ -10,6 +10,8 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { fetchRevenueMetrics } from '@/services/api/backendApi';
+import { useDateRangeStore } from '@/store/dateRangeStore';
+import { toRevenueFilter, isDateRangeValid } from '@/utils/dateRange';
 
 export interface MonthlyRevenueDataPoint {
   month: string;  // YYYYMM format (e.g., "202601")
@@ -47,19 +49,30 @@ function formatMonth(dateKey: string | number): string {
 export function useBUMonthlyRevenue(buId: string | null | undefined): BUMonthlyRevenueResult {
   console.log('[useBUMonthlyRevenue] Hook called with buId:', buId);
 
+  // Get date range from global store
+  const dateRange = useDateRangeStore(state => state.dateRange);
+
   const { data, isLoading, error } = useQuery({
-    queryKey: ['bu-monthly-revenue', buId],
+    queryKey: ['bu-monthly-revenue', buId, dateRange.startMonth, dateRange.endMonth],
     queryFn: async () => {
       if (!buId) throw new Error('BU ID is required');
 
-      console.log('[useBUMonthlyRevenue] Fetching monthly revenue for BU:', buId);
+      console.log('[useBUMonthlyRevenue] Fetching monthly revenue for BU:', buId, 'Date range:', dateRange);
+
+      // Build filters with BU ID and date range
+      const filters = {
+        bu_id: [buId],
+        ...toRevenueFilter(dateRange)
+      };
+
+      console.log('[useBUMonthlyRevenue] Filters:', filters);
 
       // Fetch monthly revenue breakdown
       const apiData = await fetchRevenueMetrics(
         'bu',
         ['month'],  // Extra dimension: month
         ['total_revenue'],  // Metric: total_revenue
-        { bu_id: [buId] }
+        filters
       );
 
       console.log('[useBUMonthlyRevenue] Received data:', apiData);
@@ -86,7 +99,7 @@ export function useBUMonthlyRevenue(buId: string | null | undefined): BUMonthlyR
 
       return monthlyData;
     },
-    enabled: !!buId,
+    enabled: !!buId && isDateRangeValid(dateRange),
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
   });

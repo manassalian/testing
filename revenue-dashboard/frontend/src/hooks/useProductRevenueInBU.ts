@@ -17,6 +17,8 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { fetchRevenueMetrics, type RevenueMetricsResponse } from '@/services/api/backendApi';
+import { useDateRangeStore } from '@/store/dateRangeStore';
+import { isDateRangeValid } from '@/utils/dateRange';
 
 export interface ProductRevenue {
   productName: string;
@@ -31,19 +33,31 @@ export interface ProductRevenue {
  * @returns Array of products with revenue, sorted by revenue descending
  */
 export function useProductRevenueInBU(buId: string | null | undefined) {
+  // Get date range from store
+  const dateRange = useDateRangeStore(state => state.dateRange);
+
   const { data, isLoading, error } = useQuery({
-    queryKey: ['product-revenue-in-bu', buId],  // Cache key includes buId
+    queryKey: ['product-revenue-in-bu', buId, dateRange.startMonth, dateRange.endMonth],  // Cache key includes buId and date range
     queryFn: async () => {
       if (!buId) throw new Error('BU ID is required');
 
-      console.log('[useProductRevenueInBU] Fetching products for BU:', buId);
+      console.log('[useProductRevenueInBU] Fetching products for BU:', buId, 'Date range:', dateRange);
 
-      // Fetch product-level metrics filtered by BU
+      // Build filters with BU ID and date range
+      const filters: any = { bu_id: [buId] };
+
+      // Add date range filter if valid
+      if (isDateRangeValid(dateRange)) {
+        filters.date_key = [dateRange.startMonth, dateRange.endMonth];
+        console.log('[useProductRevenueInBU] Adding date filter:', filters.date_key);
+      }
+
+      // Fetch product-level metrics filtered by BU and date
       const apiData = await fetchRevenueMetrics(
         'product',  // Level: product aggregation
         undefined,  // No extra dimensions
         ['total_revenue', 'total_customer'],  // Metrics we need
-        { bu_id: [buId] }  // Filter by specific BU
+        filters  // Filter by BU ID and date range
       );
 
       console.log('[useProductRevenueInBU] Received data:', apiData);
@@ -78,7 +92,7 @@ export function useProductRevenueInBU(buId: string | null | undefined) {
 
       return sorted;
     },
-    enabled: !!buId,  // Only fetch if buId exists
+    enabled: !!buId && isDateRangeValid(dateRange),  // Only fetch if buId exists and date range is valid
     staleTime: 5 * 60 * 1000,  // 5 minutes
     gcTime: 30 * 60 * 1000,    // 30 minutes (formerly cacheTime)
   });

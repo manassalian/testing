@@ -3,6 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import { HIERARCHY_DATA } from '@/config/hierarchy';
 import { fetchRevenueMetrics } from '@/services/api/backendApi';
 import { formatRevenue } from '@/utils/formatters';
+import { useAuth } from '@/contexts/AuthContext';
+import { useDateRangeStore } from '@/store/dateRangeStore';
+import { toRevenueFilter, isDateRangeValid } from '@/utils/dateRange';
 
 interface BusinessUnitStats {
     revenue: string;
@@ -33,22 +36,36 @@ interface BusinessUnit {
  * - Loading states handled properly
  */
 export const useBusinessUnits = (): BusinessUnit[] => {
+    // Get authentication state
+    const { isAuthenticated, localToken } = useAuth();
+
+    // FIX: Get date range from store
+    const dateRange = useDateRangeStore(state => state.dateRange);
+
     // React Query - fetches and caches data
     const { data: buData, isLoading } = useQuery({
-        queryKey: ['business-units'],  // Cache key
+        // FIX: Include date range in cache key so it refetches when dates change
+        queryKey: ['business-units', dateRange.startMonth, dateRange.endMonth, isAuthenticated],
         queryFn: async () => {
-            console.log('[useBusinessUnits] Fetching BU-level revenue metrics...');
+            console.log('[useBusinessUnits] Fetching BU-level revenue metrics...', {
+                dateRange
+            });
+
+            // FIX: Apply date filter to the API call
+            const filters = toRevenueFilter(dateRange);
 
             const data = await fetchRevenueMetrics(
                 'bu',
                 undefined, // no extra dimensions
                 ['total_revenue', 'total_customer', 'total_product', 'average_revenue'],
-                undefined // no filters - returns ALL BUs
+                filters // FIX: Pass date filters instead of undefined
             );
 
             console.log('[useBusinessUnits] ✅ Received BU data from API:', data);
             return data;
         },
+        // FIX: Only fetch when authenticated, token exists, AND date range is valid
+        enabled: isAuthenticated && !!localToken && isDateRangeValid(dateRange),
         staleTime: 5 * 60 * 1000,  // 5 minutes
         gcTime: 30 * 60 * 1000,    // 30 minutes (formerly cacheTime)
     });

@@ -10,17 +10,19 @@ import { useChurnRisk } from '@/hooks/useChurnRisk';
  * - Modern donut chart with center metric
  * - Elegant legend with counts
  * - Clean typography
+ * - Supports BU-level filtering (when API integrated)
  *
  * File: ChurnRisk.tsx
  * Lines: 1-180
  */
 
 interface ChurnRiskProps {
+    buId?: string | null;
     height?: number | string;
 }
 
-const ChurnRisk: React.FC<ChurnRiskProps> = ({ height = 220 }) => {
-    const { data: churnRiskData, totalCustomers, highRiskCount } = useChurnRisk();
+const ChurnRisk: React.FC<ChurnRiskProps> = ({ buId, height = 220 }) => {
+    const { data: churnRiskData, totalCustomers, highRiskCount } = useChurnRisk({ buId });
 
     const CustomTooltip = ({ active, payload }: any) => {
         if (!active || !payload || !payload.length) return null;

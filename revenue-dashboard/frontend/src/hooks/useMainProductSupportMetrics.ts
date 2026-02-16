@@ -7,6 +7,7 @@
 
 import { useState, useEffect } from 'react';
 import { fetchSupportCaseMetrics, type CaseMetricResponse } from '@/services/api/backendApi';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface SupportMetrics {
   totalTickets: number;
@@ -25,6 +26,9 @@ interface SupportMetrics {
 export function useMainProductSupportMetrics(productName: string | null): SupportMetrics {
   console.log('[useMainProductSupportMetrics] Hook called with productName:', productName);
 
+  // Get authentication state
+  const { isAuthenticated, localToken } = useAuth();
+
   const [metrics, setMetrics] = useState<SupportMetrics>({
     totalTickets: 0,
     resolvedTickets: 0,
@@ -42,6 +46,13 @@ export function useMainProductSupportMetrics(productName: string | null): Suppor
   }, [productName]);
 
   useEffect(() => {
+    // Only fetch when authenticated and token exists
+    if (!isAuthenticated || !localToken) {
+      console.log('[useMainProductSupportMetrics] Not authenticated or no token, skipping fetch');
+      setMetrics(prev => ({ ...prev, isLoading: false }));
+      return;
+    }
+
     if (!productName) {
       console.log('[useMainProductSupportMetrics] No product name provided, using zeros');
       setMetrics({
@@ -59,7 +70,7 @@ export function useMainProductSupportMetrics(productName: string | null): Suppor
       return;
     }
 
-    console.log('[useMainProductSupportMetrics] useEffect triggered for product:', productName);
+    console.log('[useMainProductSupportMetrics] useEffect triggered for product:', productName, ', authentication confirmed');
 
     let isMounted = true;
 
@@ -127,7 +138,7 @@ export function useMainProductSupportMetrics(productName: string | null): Suppor
       console.log('[useMainProductSupportMetrics] Cleanup');
       isMounted = false;
     };
-  }, [productName, hasFetched]);
+  }, [isAuthenticated, localToken, productName, hasFetched]);
 
   return metrics;
 }

@@ -2,7 +2,6 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .api.v1.router import api_router
 from contextlib import asynccontextmanager
-from .db.session import get_db
 from .db.db_init import (
     enable_postgresql_extensions,
     create_schema,

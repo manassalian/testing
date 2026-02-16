@@ -86,20 +86,32 @@ export interface RevenueMetricsResponse {
 /**
  * Churn Analysis Types
  */
-export interface ChurnAnalysisRequest {
-  StartDate?: string;
-  EndDate?: string;
-  BU?: string[];
-  Product?: string[];
-  Geography?: string[];
+export interface ChurnFilter {
+  Month?: number[];  // [startMonth, endMonth] for SQL BETWEEN
+  Business_Unit?: string[];
+  Customer_Country_Code?: string[];
+  Main_Product_Name?: string[];
+  Sub_Product_Name?: string[];
+  Product_Item_Name?: string[];
+  Churn_Status?: string[];
+  Churn_Month?: number[];
 }
 
-export interface ChurnAnalysisResponse {
-  period: string;
-  churn_rate: number;
+export interface ChurnMetricResponse {
   churned_customers: number;
+  active_customers: number;
   total_customers: number;
-  revenue_lost: number;
+  churn_rate_percent: number;
+  active_customer_percent: number;
+  // Dynamic level fields (optional)
+  business_unit?: string;
+  main_product?: string;
+  sub_product?: string;
+  product_item?: string;
+  country_code?: string;
+  // Extra dimensions (optional)
+  churn_month?: number;  // YYYYMM format
+  churn_status?: string;  // "Churned" | "Active"
 }
 
 /**
@@ -124,6 +136,13 @@ export interface BUDimensionResponse {
   data: BUDimension[];
 }
 
+export interface DateDimension {
+  date_key: number;  // YYYYMM format (e.g., 202601)
+  year: number;
+  month: number;
+  quarter: number;
+}
+
 /**
  * ========== SUPPORT CASE ENDPOINTS ==========
  */
@@ -133,15 +152,17 @@ export interface BUDimensionResponse {
  * POST /support_case/metric-report
  *
  * @param level - overall | bu | product | sub_product | product_item
- * @param metricName - status | contact_channel | case_type (optional)
+ * @param metricName - status | contact_channel | case_type | opened_yyyymm (optional)
+ * @param extraDimensions - Additional dimensions to group by (e.g., ['status'] when grouping by opened_yyyymm)
  * @param filters - Filter criteria (optional)
  */
 export async function fetchSupportCaseMetrics(
   level: string,
   metricName?: string | null,
+  extraDimensions?: string[],
   filters?: CaseStatusFilter
 ): Promise<CaseMetricResponse[]> {
-  console.log('[fetchSupportCaseMetrics] Called with:', { level, metricName, filters });
+  console.log('[fetchSupportCaseMetrics] Called with:', { level, metricName, extraDimensions, filters });
   console.log('[fetchSupportCaseMetrics] useMockData:', apiConfig.useMockData);
   console.log('[fetchSupportCaseMetrics] baseUrl:', apiConfig.baseUrl);
 
@@ -150,6 +171,9 @@ export async function fetchSupportCaseMetrics(
   queryParams.append('level', level);
   if (metricName) {
     queryParams.append('metric_name', metricName);
+  }
+  if (extraDimensions && extraDimensions.length > 0) {
+    extraDimensions.forEach(dim => queryParams.append('extra_dimensions', dim));
   }
 
   const url = `/support_case/metric-report?${queryParams.toString()}`;
@@ -224,21 +248,48 @@ export async function fetchRevenueMetrics(
  */
 
 /**
- * Fetch churn analysis metrics
- * POST /analytics/churn
+ * Fetch churn metrics with dynamic grouping
+ * POST /analytics/churn?level={level}
+ *
+ * @param level - overall | business_unit | main_product | sub_product | product_item
+ * @param extraDimensions - Additional dimensions to group by (e.g., ['churn_month'], ['churn_status'])
+ * @param filters - Optional filters (Month, Business_Unit, etc.)
  */
-export async function fetchChurnAnalysis(
-  request: ChurnAnalysisRequest
-): Promise<ChurnAnalysisResponse[]> {
-  if (apiConfig.useMockData) {
-    console.warn('Using mock data for churn analysis');
-    return [];
+export async function fetchChurnMetrics(
+  level: string,
+  extraDimensions?: string[],
+  filters?: ChurnFilter
+): Promise<ChurnMetricResponse[]> {
+  if (import.meta.env.DEV) {
+    console.log('[fetchChurnMetrics] Called with:', { level, extraDimensions, filters });
   }
 
-  return apiFetch<ChurnAnalysisResponse[]>('/analytics/churn', {
+  const queryParams = new URLSearchParams();
+  queryParams.append('level', level);
+
+  const url = `/analytics/churn?${queryParams.toString()}`;
+
+  // Build request body matching ChurnRequest schema
+  const requestBody: any = {
+    extra_dimensions: extraDimensions || [],
+    filters: filters || null,
+  };
+
+  if (import.meta.env.DEV) {
+    console.log('[fetchChurnMetrics] 📡 API Call:', apiConfig.baseUrl + url);
+    console.log('[fetchChurnMetrics] Request body:', requestBody);
+  }
+
+  const result = await apiFetch<ChurnMetricResponse[]>(url, {
     method: 'POST',
-    body: JSON.stringify(request),
+    body: JSON.stringify(requestBody),  // Always send body to match ChurnRequest schema
   });
+
+  if (import.meta.env.DEV) {
+    console.log('[fetchChurnMetrics] ✅ Received:', result.length, 'records');
+  }
+
+  return result;
 }
 
 /**
@@ -260,13 +311,40 @@ export async function fetchGeographies(): Promise<GeographyDimension[]> {
 
 /**
  * Fetch all business units from dimension table
- * GET /dim/bu
+ * GET /dim/bu-eg
  */
 export async function fetchBUDimensions(): Promise<BUDimension[]> {
   console.log('[fetchBUDimensions] Fetching BU dimensions...');
 
-  const response = await apiFetch<BUDimensionResponse>('/dim/bu');
+  const response = await apiFetch<BUDimensionResponse>('/dim/bu-eg');
   console.log('[fetchBUDimensions] Response:', response);
 
   return response.data || [];
+}
+
+/**
+ * Fetch distinct business units from dataset (for BU selection)
+ * GET /dim/bu-dataset
+ * Returns: Array of { bu_id, bu_name } from fact table
+ */
+export async function fetchDistinctBusinessUnits(): Promise<BUDimension[]> {
+  console.log('[fetchDistinctBusinessUnits] Fetching distinct BUs from dataset...');
+
+  const response = await apiFetch<BUDimension[]>('/dim/bu-dataset');
+  console.log('[fetchDistinctBusinessUnits] ✅ Received:', response.length, 'business units');
+
+  return response || [];
+}
+
+/**
+ * Fetch all available dates from dimension table
+ * GET /dim/dates
+ */
+export async function fetchDateDimensions(): Promise<DateDimension[]> {
+  console.log('[fetchDateDimensions] Fetching date dimensions...');
+
+  const response = await apiFetch<DateDimension[]>('/dim/dates');
+  console.log('[fetchDateDimensions] Response:', response);
+
+  return response || [];
 }

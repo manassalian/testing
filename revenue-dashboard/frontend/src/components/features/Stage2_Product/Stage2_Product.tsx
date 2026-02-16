@@ -3,6 +3,7 @@ import { BentoGrid, BentoGridItem } from '@/components/common/layout/BentoGrid';
 import { KPIGrid } from '@/components/common/widgets/KPICard';
 import { useProductKPIs } from '@/hooks/useProductKPIs';
 import { RESPONSIVE_CONFIG } from '@/config/responsive.config';
+import DateRangeFilter from '@/components/common/widgets/DateRangeFilter/DateRangeFilter';
 
 // Lazy load chart components (aligned with PRD 5.3)
 const SubProductsList = lazy(() => import('@/components/common/charts/SubProductsList/SubProductsList'));
@@ -51,6 +52,9 @@ const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, upda
         <div className={`min-h-screen bg-slate-50 ${RESPONSIVE_CONFIG.container.padding.mobile} ${RESPONSIVE_CONFIG.container.padding.desktop} animate-in fade-in duration-700`}>
             <div className={`${RESPONSIVE_CONFIG.container.maxWidth} mx-auto w-full ${RESPONSIVE_CONFIG.container.spacing.mobile} ${RESPONSIVE_CONFIG.container.spacing.desktop}`}>
 
+                {/* Date Range Filter */}
+                <DateRangeFilter />
+
                 {/* KPI Cards */}
                 <KPIGrid kpis={kpis} />
 
@@ -84,7 +88,7 @@ const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, upda
                         <BentoGridItem size="6x2" title="Monthly Churn Timeline" description="Churn trends over time" showHeader noPadding>
                             <div className="h-full w-full p-4">
                                 <Suspense fallback={<ChartLoader />}>
-                                    <MonthlyChurnRate height="100%" />
+                                    <MonthlyChurnRate buId={null} productName={mainProductName} height="100%" />
                                 </Suspense>
                             </div>
                         </BentoGridItem>
@@ -101,7 +105,7 @@ const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, upda
                         <BentoGridItem size="4x2" title="Geographic Revenue + Churn" description="Regional performance with churn overlay" showHeader noPadding>
                             <div className="h-full w-full p-4">
                                 <Suspense fallback={<ChartLoader />}>
-                                    <RegionDistribution />
+                                    <RegionDistribution buId={null} productName={mainProductName} />
                                 </Suspense>
                             </div>
                         </BentoGridItem>
@@ -109,7 +113,7 @@ const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, upda
                         <BentoGridItem size="4x2" title="Channel Usage" description="Channel distribution for this product" showHeader noPadding>
                             <div className="h-full w-full p-4">
                                 <Suspense fallback={<ChartLoader />}>
-                                    <ChannelUsage height="100%" />
+                                    <ChannelUsage buId={null} productName={mainProductName} height="100%" />
                                 </Suspense>
                             </div>
                         </BentoGridItem>

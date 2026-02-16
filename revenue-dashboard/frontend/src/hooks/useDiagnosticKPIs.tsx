@@ -11,6 +11,9 @@ import { useMainProductSupportMetrics } from './useMainProductSupportMetrics';
 import { useSubProductSupportMetrics } from './useSubProductSupportMetrics';
 import { useProductItemSupportMetrics } from './useProductItemSupportMetrics';
 import { useOverallRevenueMetrics } from './useOverallRevenueMetrics';
+import { useOverallChurnRate } from './useOverallChurnRate';
+import { useProductItemChurnRate } from './useProductItemChurnRate';
+import { useProductItemRevenueMetrics } from './useProductItemRevenueMetrics';
 import { getBUNameFromId, getProductNameFromId } from '@/config/hierarchy';
 import { formatRevenue } from '@/utils/formatters';
 
@@ -56,9 +59,16 @@ export function useDiagnosticKPIs(params: KPIParams): KPICardProps[] {
     // Fetch real overall revenue metrics from API
     const { totalRevenue, totalCustomers, isLoading: revenueLoading } = useOverallRevenueMetrics();
 
+    // Fetch real churn metrics from API (portfolio level only)
+    const { churnRatePercent, totalCustomers: overallTotalCustomers, isLoading: churnLoading } = useOverallChurnRate();
+
+    // Fetch real Product Item churn and revenue metrics (item level only)
+    const { churnRatePercent: itemChurnRate, totalCustomers: itemTotalCustomers, isLoading: itemChurnLoading } = useProductItemChurnRate(itemProductName);
+    const { totalRevenue: itemTotalRevenue, totalCustomers: itemRevenueCustomers, averageRevenue: itemAvgRevenue, isLoading: itemRevenueLoading } = useProductItemRevenueMetrics(itemProductName);
+
     // Fetch real support case metrics from backend based on level
     const overallMetrics = useOverallSupportMetrics();
-    const buMetrics = useBUSupportMetrics(buName);
+    const buMetrics = useBUSupportMetrics(); // Gets buName from store internally
     const productMetrics = useMainProductSupportMetrics(productName);
     const subProductMetrics = useSubProductSupportMetrics(subProductId);
     const itemMetrics = useProductItemSupportMetrics(itemProductName);
@@ -83,9 +93,11 @@ export function useDiagnosticKPIs(params: KPIParams): KPICardProps[] {
             {
                 id: `${level}-revenue`,
                 label: level === 'portfolio' ? 'Total Revenue' : `${prefix} Revenue`,
-                // Use real API data for portfolio level, fallback to mock for other levels
+                // Use real API data for portfolio AND item levels, fallback to mock for others
                 value: level === 'portfolio' && !revenueLoading
                     ? formatRevenue(totalRevenue)
+                    : level === 'item' && !itemRevenueLoading
+                    ? formatRevenue(itemTotalRevenue)
                     : revenueData.length > 0
                     ? formatRevenue(revenueData[revenueData.length - 1].revenue * 1000) // Mock data is in thousands
                     : '$0',
@@ -127,7 +139,12 @@ export function useDiagnosticKPIs(params: KPIParams): KPICardProps[] {
             {
                 id: `${level}-avg-revenue`,
                 label: level === 'portfolio' ? 'Average Revenue' : `${prefix} Avg Revenue`,
-                value: avgRevenue > 0 ? formatRevenue(avgRevenue * 1000) : '$0', // Mock data is in thousands
+                // Use real API data for item level, fallback to mock for others
+                value: level === 'item' && !itemRevenueLoading && itemAvgRevenue > 0
+                    ? formatRevenue(itemAvgRevenue)
+                    : avgRevenue > 0
+                    ? formatRevenue(avgRevenue * 1000) // Mock data is in thousands
+                    : '$0',
                 trend: `per period`,
                 trendUp: true,
                 icon: DollarSign,
@@ -163,7 +180,12 @@ export function useDiagnosticKPIs(params: KPIParams): KPICardProps[] {
             {
                 id: `${level}-churn`,
                 label: level === 'portfolio' ? 'Overall Churn Rate' : `${prefix} Churn Rate`,
-                value: `${avgChurnRate}%`,
+                // Use real API data for portfolio AND item levels, fallback to mock for others
+                value: level === 'portfolio' && !churnLoading && churnRatePercent != null
+                    ? `${Number(churnRatePercent).toFixed(1)}%`
+                    : level === 'item' && !itemChurnLoading && itemChurnRate != null
+                    ? `${Number(itemChurnRate).toFixed(1)}%`
+                    : `${avgChurnRate}%`,
                 trend: `${churnTrend > 0 ? '+' : ''}${churnTrend}%`,
                 trendUp: churnTrend <= 0,
                 icon: Users,
@@ -268,7 +290,25 @@ export function useDiagnosticKPIs(params: KPIParams): KPICardProps[] {
             },
         ];
 
+        // Add Total Customers KPI only for item level
+        if (level === 'item') {
+            kpis.push({
+                id: `${level}-total-customers`,
+                label: `${prefix} Customers`,
+                value: !itemChurnLoading
+                    ? itemTotalCustomers.toLocaleString()
+                    : '0',
+                trend: !itemChurnLoading
+                    ? `${itemTotalCustomers - Math.floor(itemTotalCustomers * (itemChurnRate / 100))} active`
+                    : '',
+                trendUp: true,
+                icon: Users,
+                color: 'cyan' as const,
+                chart: undefined  // No chart for this KPI
+            });
+        }
+
         console.log('[useDiagnosticKPIs] Generated KPIs:', kpis.map(k => ({ id: k.id, value: k.value, hasChart: !!k.chart })));
         return kpis;
-    }, [revenueData, revenueGrowth, avgRevenue, ticketData, ticketTrend, resolutionRate, resolutionTrend, resolutionData, churnData, avgChurnRate, churnTrend, level, prefix, realSupportMetrics, totalRevenue, revenueLoading]);
+    }, [revenueData, revenueGrowth, avgRevenue, ticketData, ticketTrend, resolutionRate, resolutionTrend, resolutionData, churnData, avgChurnRate, churnTrend, level, prefix, realSupportMetrics, totalRevenue, revenueLoading, churnRatePercent, churnLoading, overallTotalCustomers, itemChurnRate, itemTotalCustomers, itemChurnLoading, itemTotalRevenue, itemRevenueCustomers, itemAvgRevenue, itemRevenueLoading]);
 }

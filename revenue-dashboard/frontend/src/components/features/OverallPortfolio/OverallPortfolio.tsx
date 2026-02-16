@@ -4,11 +4,12 @@ import { KPIGrid } from '@/components/common/widgets/KPICard';
 import { usePortfolioKPIs } from '@/hooks/usePortfolioKPIs';
 import { RESPONSIVE_CONFIG, getResponsiveClasses } from '@/config/responsive.config';
 import BentoGrid, { BentoGridItem } from '@/components/common/layout/BentoGrid/BentoGrid.v2';
+import DateRangeFilter from '@/components/common/widgets/DateRangeFilter/DateRangeFilter';
 
 // Lazy load heavy chart components
 const RegionDistribution = lazy(() => import('@/components/common/charts/RegionDistribution/RegionDistribution'));
 const RevenueTrend = lazy(() => import('@/components/common/charts/RevenueTrend/RevenueTrend'));
-const ChurnRisk = lazy(() => import('@/components/common/charts/ChurnRisk/ChurnRisk'));
+const ChurnDistribution = lazy(() => import('@/components/common/charts/ChurnDistribution/ChurnDistribution'));
 const OpenVsClosedTickets = lazy(() => import('@/components/common/charts/OpenVsClosedTickets/OpenVsClosedTickets'));
 const MonthlyChurnRate = lazy(() => import('@/components/common/charts/MonthlyChurnRate/MonthlyChurnRate'));
 const MonthlyTicketsRaised = lazy(() => import('@/components/common/charts/MonthlyTicketsRaised/MonthlyTicketsRaised'));
@@ -42,6 +43,9 @@ const OverallPortfolio: React.FC = React.memo(() => {
 
                 {/* Header Section Removed - Moved to App Header */}
 
+                {/* Date Range Filter */}
+                <DateRangeFilter />
+
                 <KPIGrid kpis={kpis} />
 
                 {/* Analytics Charts - Bento Grid Layout */}
@@ -71,7 +75,7 @@ const OverallPortfolio: React.FC = React.memo(() => {
                     >
                         <div className="h-full w-full p-4 flex items-center justify-center">
                             <Suspense fallback={<ChartLoader />}>
-                                <ChurnRisk height="100%" />
+                                <ChurnDistribution />
                             </Suspense>
                         </div>
                     </BentoGridItem>

@@ -1,52 +1,95 @@
-import { useMemo } from 'react';
-import { DIM_PRODUCT } from '@mocks/data/dimensions';
-// Risk is simulated as it's not directly in facts efficiently for this view
+/**
+ * useProductChurnRisk Hook
+ *
+ * Fetches product-level churn risk data for a specific Business Unit
+ * Uses POST /analytics/churn?level=main_product endpoint
+ *
+ * Returns: Array of products with churn rates and risk levels
+ * Filters by: Business Unit and Date Range
+ */
 
-export interface ProductRiskResult {
-  product: string;
-  low: number;
-  medium: number;
-  high: number;
+import { useQuery } from '@tanstack/react-query';
+import { fetchChurnMetrics } from '@/services/api/backendApi';
+import { useAuth } from '@/contexts/AuthContext';
+import { useSelectedBuStore } from '@/store/selectedBuStore';
+import { useDateRangeStore } from '@/store/dateRangeStore';
+import { isDateRangeValid } from '@/utils/dateRange';
+
+export interface ProductChurnData {
+  name: string;
+  churnRate: number;
+  riskLevel: 'high' | 'medium' | 'low';
 }
 
+/**
+ * Determine risk level based on churn rate
+ * - High Risk: >= 10%
+ * - Medium Risk: 5-10%
+ * - Low Risk: < 5%
+ */
+function getRiskLevel(churnRate: number): 'high' | 'medium' | 'low' {
+  if (churnRate >= 10) return 'high';
+  if (churnRate >= 5) return 'medium';
+  return 'low';
+}
+
+/**
+ * Custom hook for fetching product churn risk data
+ *
+ * React Query benefits:
+ * - Automatic caching (5 min fresh)
+ * - Automatic refetch when BU or date range changes
+ * - Loading/error states handled
+ */
 export const useProductChurnRisk = (buId?: string | null) => {
-  const data = useMemo(() => {
-    // 1. Filter products by BU if provided
-    const buMap: Record<string, string> = {
-      'finance': 'Financial',
-      'hr': 'Consumer',
-      'legal': 'Industrial',
-      'sales': 'Technology',
-      'marketing': 'Healthcare'
-    };
-    const targetBU = buId ? (buMap[buId] || buId) : null;
+  const buName = useSelectedBuStore(state => state.selectedBuName);
+  const dateRange = useDateRangeStore(state => state.dateRange);
+  const { isAuthenticated, localToken } = useAuth();
 
-    const relevantProducts = targetBU
-      ? DIM_PRODUCT.filter(p => p.Business_Unit === targetBU)
-      : DIM_PRODUCT;
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['product-churn-risk', buName, dateRange.startMonth, dateRange.endMonth, isAuthenticated],
+    queryFn: async () => {
+      console.log('[useProductChurnRisk] Fetching product churn data for BU:', buName);
 
-    // 2. Aggregate unique Main Products
-    const uniqueProducts = Array.from(new Set(relevantProducts.map(p => p.Main_Product_Name)));
+      const filters: any = {};
 
-    // 3. Generate risk distribution for each product
-    return uniqueProducts.map(product => {
-      // Deterministic hash for consistent "random" values
-      const hash = product.split('').reduce((a, b) => a + b.charCodeAt(0), 0);
+      // Filter by Business Unit
+      if (buName) {
+        filters.Business_Unit = [buName];
+      }
 
-      // Generate low/med/high counts (simulating customer counts)
-      const low = (hash % 40) + 20; // 20-60
-      const medium = (hash % 15) + 5; // 5-20
-      const high = (hash % 10) + 1;   // 1-11
+      // Filter by Date Range
+      if (isDateRangeValid(dateRange)) {
+        filters.Churn_Month = [dateRange.startMonth, dateRange.endMonth];
+      }
 
-      return {
-        product,
-        low,
-        medium,
-        high
-      };
-    }).slice(0, 8); // Limit to top 8 for chart clarity
+      console.log('[useProductChurnRisk] Filters:', filters);
 
-  }, [buId]);
+      const result = await fetchChurnMetrics('main_product', undefined, filters);
 
-  return { data };
+      console.log('[useProductChurnRisk] ✅ Received:', result.length, 'products');
+
+      // Transform API response to component format
+      const transformed: ProductChurnData[] = result
+        .map(item => ({
+          name: item.main_product || 'Unknown Product',
+          churnRate: parseFloat(String(item.churn_rate_percent || 0)),
+          riskLevel: getRiskLevel(parseFloat(String(item.churn_rate_percent || 0)))
+        }))
+        // Sort by churn rate descending (highest risk first)
+        .sort((a, b) => b.churnRate - a.churnRate)
+        // Take top 10 products
+        .slice(0, 10);
+
+      return transformed;
+    },
+    enabled: isAuthenticated && !!localToken && !!buName && isDateRangeValid(dateRange),
+    staleTime: 5 * 60 * 1000,  // 5 minutes
+  });
+
+  return {
+    products: data || [],
+    isLoading,
+    error
+  };
 };

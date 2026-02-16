@@ -79,12 +79,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     const kc = keycloakManager.getKeycloakInstance();
                     setKeycloakToken(kc.token || null);
 
+                    // FIX: Wait for token exchange to complete before proceeding
                     if (kc.token) {
                         try {
                             await exchangeToken(kc.token);
+
+                            // FIX: Verify token was actually stored
+                            const storedToken = localStorage.getItem('auth_token');
+                            if (!storedToken || storedToken === 'mock_dev_token') {
+                                console.error("Token exchange completed but no valid token stored");
+                                setIsAuthenticated(false);
+                                setLocalToken(null);
+                                setLoading(false);
+                                return;
+                            }
+
+                            console.log("✅ Token exchange verified, localToken ready");
                         } catch (e) {
                             console.error("Token exchange failed", e);
-                            setLoading(false); // Stop loading on error
+                            setIsAuthenticated(false); // FIX: Reset auth state on failure
+                            setLocalToken(null);
+                            setLoading(false);
                             return;
                         }
                     }
@@ -119,12 +134,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 }
             } catch (error) {
                 console.error('Auth initialization error:', error);
+                setIsAuthenticated(false); // FIX: Ensure auth is false on error
             } finally {
-                // If we are NOT authenticated, we must stop loading to show the Landing Page
-                // If we ARE authenticated, we might still be loading profile/token exchange
-                // But generally, the 'finally' here runs after initKeycloak returns.
-                // If initKeycloak returns false, we stop loading.
-                // If it returns true, we did profile load inside the 'if (authenticated)' block
+                // FIX: Only stop loading after ALL auth operations complete
+                // This ensures localToken is set before components try to fetch data
                 setLoading(false);
             }
         };

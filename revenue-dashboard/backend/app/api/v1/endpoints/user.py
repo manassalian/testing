@@ -7,9 +7,7 @@ from ....config import get_settings
 from ....core.security import create_access_token,get_password_hash,verify_password
 from ....schemas.user_account import Login, Token,UserAccountUpdate,UserAccountBase,UserBUMappingBase
 from ....services.user_account import UserService
-# TODO: Re-enable authentication after API integration testing
-# from .deps import CurrentUser, get_db
-from .deps import get_db
+from .deps import CurrentUser, get_db
 
 
 logger = logging.getLogger(__name__)
@@ -69,20 +67,18 @@ async def login_users(
         raise HTTPException(status_code=500, detail="Unable to process login request")
 
 @router.get("/get-user")
-async def get_user() -> Any:  # TODO: Re-enable - current_user: CurrentUser
-    # TODO: Re-enable authentication - return current_user
-    return {"message": "Authentication disabled for testing"}
+async def get_user(current_user: CurrentUser) -> Any:
+    return current_user
 
 @router.patch("/update/{user_id}")
 async def admin_update_user(
     user_id: str,
     updates: UserAccountUpdate,
-    # TODO: Re-enable - current_user: CurrentUser,
+    current_user: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> UserAccountBase:
-    # TODO: Re-enable authorization check
-    # if current_user.role != "admin":
-    #     raise HTTPException(status_code=403, detail="Not authorized")
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Not authorized")
 
     try:
         user = await UserService.update_user(db, user_id, updates)
@@ -98,7 +94,7 @@ async def admin_update_user(
 @router.get("/get-bu/{user_email}")
 async def get_bu_for_current_user(
     user_email:str,
-    # TODO: Re-enable - current_user: CurrentUser,
+    current_user: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> UserBUMappingBase:
     """

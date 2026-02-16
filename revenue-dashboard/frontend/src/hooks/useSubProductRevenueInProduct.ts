@@ -17,6 +17,8 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { fetchRevenueMetrics, type RevenueMetricsResponse } from '@/services/api/backendApi';
+import { useDateRangeStore } from '@/store/dateRangeStore';
+import { isDateRangeValid } from '@/utils/dateRange';
 
 export interface SubProductRevenue {
   subProductName: string;
@@ -25,26 +27,38 @@ export interface SubProductRevenue {
 }
 
 /**
- * Fetch sub-products within a specific Product with revenue data
+ * Fetch sub-products within a specific Product with revenue data and date range filtering
  *
  * @param productName - Product Name to filter by (e.g., "EG Care")
  * @returns Array of sub-products with revenue, sorted by revenue descending
  */
 export function useSubProductRevenueInProduct(productName: string | null | undefined) {
+  // Get date range from store
+  const dateRange = useDateRangeStore(state => state.dateRange);
+
   const { data, isLoading, error } = useQuery({
-    queryKey: ['subproduct-revenue-in-product', productName],
+    queryKey: ['subproduct-revenue-in-product', productName, dateRange.startMonth, dateRange.endMonth],
     queryFn: async () => {
       if (!productName) throw new Error('Product Name is required');
 
-      console.log('[useSubProductRevenueInProduct] Fetching sub-products for Product:', productName);
-      console.log('[useSubProductRevenueInProduct] Request body:', JSON.stringify({ product_name: [productName] }));
+      console.log('[useSubProductRevenueInProduct] Fetching sub-products for Product:', productName, 'Date range:', dateRange);
+
+      // Build filters with product name and date range
+      const filters: any = { product_name: [productName] };
+
+      if (isDateRangeValid(dateRange)) {
+        filters.date_key = [dateRange.startMonth, dateRange.endMonth];
+        console.log('[useSubProductRevenueInProduct] Adding date filter:', filters.date_key);
+      }
+
+      console.log('[useSubProductRevenueInProduct] Request body:', JSON.stringify(filters));
 
       // Fetch sub-product-level metrics filtered by Product
       const apiData = await fetchRevenueMetrics(
         'sub_product',  // Level: sub_product aggregation
         undefined,  // No extra dimensions
         ['total_revenue', 'total_customer'],  // Metrics we need
-        { product_name: [productName] }  // Filter by specific Product (snake_case)
+        filters  // Filter by specific Product with date range
       );
 
       console.log('[useSubProductRevenueInProduct] Received data:', apiData);
@@ -78,7 +92,7 @@ export function useSubProductRevenueInProduct(productName: string | null | undef
 
       return sorted;
     },
-    enabled: !!productName,  // Only fetch if productName exists
+    enabled: !!productName && isDateRangeValid(dateRange),  // Only fetch if productName exists and date range is valid
     staleTime: 5 * 60 * 1000,  // 5 minutes
     gcTime: 30 * 60 * 1000,    // 30 minutes
   });

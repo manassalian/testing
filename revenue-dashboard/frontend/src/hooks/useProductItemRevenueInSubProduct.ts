@@ -17,6 +17,8 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { fetchRevenueMetrics, type RevenueMetricsResponse } from '@/services/api/backendApi';
+import { useDateRangeStore } from '@/store/dateRangeStore';
+import { isDateRangeValid } from '@/utils/dateRange';
 
 export interface ProductItemRevenue {
   productItemName: string;
@@ -31,20 +33,32 @@ export interface ProductItemRevenue {
  * @returns Array of product items with revenue, sorted by revenue descending
  */
 export function useProductItemRevenueInSubProduct(subProductName: string | null | undefined) {
+  // Get date range from store
+  const dateRange = useDateRangeStore(state => state.dateRange);
+
   const { data, isLoading, error } = useQuery({
-    queryKey: ['productitem-revenue-in-subproduct', subProductName],
+    queryKey: ['productitem-revenue-in-subproduct', subProductName, dateRange.startMonth, dateRange.endMonth],
     queryFn: async () => {
       if (!subProductName) throw new Error('Sub-Product Name is required');
 
-      console.log('[useProductItemRevenueInSubProduct] Fetching product items for Sub-Product:', subProductName);
-      console.log('[useProductItemRevenueInSubProduct] Request body:', JSON.stringify({ sub_product_name: [subProductName] }));
+      console.log('[useProductItemRevenueInSubProduct] Fetching product items for Sub-Product:', subProductName, 'Date range:', dateRange);
+
+      // Build filters with sub-product name and date range
+      const filters: any = { sub_product_name: [subProductName] };
+
+      if (isDateRangeValid(dateRange)) {
+        filters.date_key = [dateRange.startMonth, dateRange.endMonth];
+        console.log('[useProductItemRevenueInSubProduct] Adding date filter:', filters.date_key);
+      }
+
+      console.log('[useProductItemRevenueInSubProduct] Request body:', JSON.stringify(filters));
 
       // Fetch product-item-level metrics filtered by Sub-Product
       const apiData = await fetchRevenueMetrics(
         'product_item',  // Level: product_item aggregation
         undefined,  // No extra dimensions
         ['total_revenue', 'total_customer'],  // Metrics we need
-        { sub_product_name: [subProductName] }  // Filter by specific Sub-Product (snake_case)
+        filters  // Apply filters
       );
 
       console.log('[useProductItemRevenueInSubProduct] Received data:', apiData);
@@ -78,7 +92,7 @@ export function useProductItemRevenueInSubProduct(subProductName: string | null 
 
       return sorted;
     },
-    enabled: !!subProductName,  // Only fetch if subProductName exists
+    enabled: !!subProductName && isDateRangeValid(dateRange),  // Only fetch if subProductName exists and date range valid
     staleTime: 5 * 60 * 1000,  // 5 minutes
     gcTime: 30 * 60 * 1000,    // 30 minutes
   });

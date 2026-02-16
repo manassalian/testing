@@ -3,13 +3,16 @@
  *
  * Fetches monthly revenue trend for Overall Portfolio using React Query
  * POST /subscription_revenue/metrics?level=overall&extra_dimensions=month&extra_metrics=total_revenue
- * No filters - aggregates across all BUs
+ * Filters by date range from store (defaults to 6 months)
  *
  * Returns monthly revenue data points for trend visualization
  */
 
-import { useQuery } from '@tanstack/react-query';
+import { useAuthenticatedQuery } from './useAuthenticatedQuery';
 import { fetchRevenueMetrics } from '@/services/api/backendApi';
+import { useDateRangeStore } from '@/store/dateRangeStore';
+import { useActiveStageStore } from '@/store/activeStageStore';
+import { isDateRangeValid, toRevenueFilter } from '@/utils/dateRange';
 
 export interface MonthlyRevenueDataPoint {
   month: string;  // YYYYMM format (e.g., "202601")
@@ -42,22 +45,32 @@ function formatMonth(dateKey: string | number): string {
 
 /**
  * Fetch Overall Portfolio monthly revenue trend
- * No parameters needed - aggregates all data
+ * Filters by date range from store
  */
 export function useOverallMonthlyRevenue(): OverallMonthlyRevenueResult {
   console.log('[useOverallMonthlyRevenue] Hook called for overall portfolio');
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['overall-monthly-revenue'],
-    queryFn: async () => {
-      console.log('[useOverallMonthlyRevenue] Fetching monthly revenue for overall portfolio');
+  // Get date range from store
+  const dateRange = useDateRangeStore(state => state.dateRange);
 
-      // Fetch monthly revenue breakdown for overall level (no filters)
+  // Get active stage to prevent fetching when not on Overall Portfolio
+  const activeStage = useActiveStageStore(state => state.activeStage);
+
+  const { data, isLoading, error } = useAuthenticatedQuery({
+    queryKey: ['overall-monthly-revenue', dateRange.startMonth, dateRange.endMonth],  // Cache key includes date range
+    queryFn: async () => {
+      // Convert date range to API filter format
+      const filters = toRevenueFilter(dateRange);
+      // filters = { date_key: [202408, 202501] } → Backend uses SQL BETWEEN
+
+      console.log('[useOverallMonthlyRevenue] Fetching with filters:', filters);
+
+      // Fetch monthly revenue breakdown for overall level
       const apiData = await fetchRevenueMetrics(
         'overall',
         ['month'],  // Extra dimension: month
         ['total_revenue'],  // Metric: total_revenue
-        {}  // No filters - aggregate all
+        filters  // Apply date range filter
       );
 
       console.log('[useOverallMonthlyRevenue] Received data:', apiData);
@@ -84,13 +97,13 @@ export function useOverallMonthlyRevenue(): OverallMonthlyRevenueResult {
 
       return monthlyData;
     },
-    staleTime: 5 * 60 * 1000,
-    gcTime: 30 * 60 * 1000,
+    // Only fetch when date range is valid AND active stage is 'overall'
+    enabled: activeStage === 'overall' && isDateRangeValid(dateRange),
   });
 
   return {
     data: data || [],
-    isLoading,
+    isLoading: isLoading || !isDateRangeValid(dateRange),  // Show loading if date range not ready
     error: error instanceof Error ? error : null,
   };
 }

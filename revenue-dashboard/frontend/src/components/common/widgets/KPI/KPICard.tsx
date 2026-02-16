@@ -9,7 +9,7 @@ export interface KPICardProps {
     trend?: string;
     trendUp?: boolean;
     icon: LucideIcon;
-    color?: 'emerald' | 'indigo' | 'blue' | 'rose' | 'amber' | 'violet';
+    color?: 'emerald' | 'indigo' | 'blue' | 'rose' | 'amber' | 'violet' | 'cyan';
     chart?: React.ReactNode;
     onClick?: () => void;
     className?: string;
@@ -109,6 +109,17 @@ export const KPICard: React.FC<KPICardProps> = ({
             icon: 'bg-violet-100/50 text-violet-700',
             ring: 'ring-violet-100',
             trend: 'bg-violet-100/50 text-violet-700'
+        },
+        cyan: {
+            bg: 'bg-cyan-50/50',
+            hover: 'hover:bg-cyan-50',
+            border: 'border-cyan-100',
+            hoverBorder: 'hover:border-cyan-200',
+            text: 'text-cyan-700',
+            label: 'text-cyan-600/70',
+            icon: 'bg-cyan-100/50 text-cyan-700',
+            ring: 'ring-cyan-100',
+            trend: 'bg-cyan-100/50 text-cyan-700'
         }
     };
 

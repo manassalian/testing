@@ -19,6 +19,7 @@ class CaseMetricRepository:
         db: AsyncSession,
         level: str,
         metric_name: Optional[str] = None,
+        extra_dimensions: Optional[List[str]] = None,
         filters: Optional[Dict[str, Any]] = None,
     ) -> List[CaseMetricResponse]:
 
@@ -77,6 +78,15 @@ class CaseMetricRepository:
 
                 select_columns.append(metric_column.label(metric_name))
                 group_columns.append(metric_column)
+
+                # Add extra dimensions (e.g., status when grouping by opened_yyyymm)
+                if extra_dimensions:
+                    for dim_name in extra_dimensions:
+                        if dim_name not in METRIC_MAP:
+                            raise ValueError(f"Invalid extra_dimension: {dim_name}")
+                        dim_column = METRIC_MAP[dim_name]
+                        select_columns.append(dim_column.label(dim_name))
+                        group_columns.append(dim_column)
 
                 if level_column is not None:
                     select_columns.append(level_column.label(level))

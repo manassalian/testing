@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ComposableMap, Geographies, Geography, ZoomableGroup } from 'react-simple-maps';
 import { ChevronDown, Check, ZoomIn, ZoomOut } from 'lucide-react';
 import { cn } from '@/utils/classnames';
-import { useEuropeRegionData } from '@/hooks/useEuropeRegionData';
+import { useGeographicRevenueData } from '@/hooks/useGeographicRevenueData';
 import { getISOFromName } from '@/utils/countryMapping';
 import worldMap from 'world-atlas/countries-110m.json';
 
@@ -14,13 +14,21 @@ import worldMap from 'world-atlas/countries-110m.json';
  * - Expand/collapse mode
  * - Smart tooltip positioning (avoids obstruction)
  * - Draggable map (pan to explore)
+ * - Supports BU-level filtering via buId prop
  *
  * File: RegionDistribution.tsx
  * Lines: 1-350
  */
 
-const RegionDistribution: React.FC = () => {
-    const data = useEuropeRegionData();
+interface RegionDistributionProps {
+    buId?: string | null;
+    productName?: string | null;
+    subProductName?: string | null;
+    itemProductName?: string | null;
+}
+
+const RegionDistribution: React.FC<RegionDistributionProps> = ({ buId, productName, subProductName, itemProductName }) => {
+    const data = useGeographicRevenueData(buId, productName, subProductName, itemProductName);
     const [selectedCountry, setSelectedCountry] = useState<string | null>('NO');
     const [hoveredCountry, setHoveredCountry] = useState<string | null>(null);
     const [dropdownOpen, setDropdownOpen] = useState(false);

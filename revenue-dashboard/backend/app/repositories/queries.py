@@ -137,7 +137,8 @@ CHURN_LEVEL_MAP = {
 
 CHURN_METRIC_MAP = {
     "country_code": SubscriptionRevenueLabeled.Customer_Country_Code,
-
+    "churn_month": SubscriptionRevenueLabeled.Churn_Month,
+    "churn_status": SubscriptionRevenueLabeled.Churn_Status,
 }
 
 

@@ -10,6 +10,9 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { fetchRevenueMetrics } from '@/services/api/backendApi';
+import { useDateRangeStore } from '@/store/dateRangeStore';
+import { useActiveStageStore } from '@/store/activeStageStore';
+import { isDateRangeValid } from '@/utils/dateRange';
 
 export interface MonthlyRevenueDataPoint {
   month: string;  // YYYYMM format (e.g., "202601")
@@ -41,25 +44,39 @@ function formatMonth(dateKey: string | number): string {
 }
 
 /**
- * Fetch Sub-Product-level monthly revenue trend
+ * Fetch Sub-Product-level monthly revenue trend with date range filtering
  * @param subProductName - Sub-Product name (e.g., "EG Care Premium")
  */
 export function useSubProductMonthlyRevenue(subProductName: string | null | undefined): SubProductMonthlyRevenueResult {
   console.log('[useSubProductMonthlyRevenue] Hook called with subProductName:', subProductName);
 
+  // Get date range from store
+  const dateRange = useDateRangeStore(state => state.dateRange);
+
+  // Get active stage to prevent fetching when not on Sub-Product level
+  const activeStage = useActiveStageStore(state => state.activeStage);
+
   const { data, isLoading, error } = useQuery({
-    queryKey: ['subproduct-monthly-revenue', subProductName],
+    queryKey: ['subproduct-monthly-revenue', subProductName, dateRange.startMonth, dateRange.endMonth],
     queryFn: async () => {
       if (!subProductName) throw new Error('Sub-Product name is required');
 
-      console.log('[useSubProductMonthlyRevenue] Fetching monthly revenue for Sub-Product:', subProductName);
+      console.log('[useSubProductMonthlyRevenue] Fetching monthly revenue for Sub-Product:', subProductName, 'Date range:', dateRange);
+
+      // Build filters with sub-product name and date range
+      const filters: any = { sub_product_name: [subProductName] };
+
+      if (isDateRangeValid(dateRange)) {
+        filters.date_key = [dateRange.startMonth, dateRange.endMonth];
+        console.log('[useSubProductMonthlyRevenue] Adding date filter:', filters.date_key);
+      }
 
       // Fetch monthly revenue breakdown
       const apiData = await fetchRevenueMetrics(
         'sub_product',
         ['month'],  // Extra dimension: month
         ['total_revenue'],  // Metric: total_revenue
-        { sub_product_name: [subProductName] }
+        filters
       );
 
       console.log('[useSubProductMonthlyRevenue] Received data:', apiData);
@@ -86,7 +103,8 @@ export function useSubProductMonthlyRevenue(subProductName: string | null | unde
 
       return monthlyData;
     },
-    enabled: !!subProductName,
+    // Only fetch when sub-product name exists, date range valid, AND active stage is 'sub_product'
+    enabled: activeStage === 'sub_product' && !!subProductName && isDateRangeValid(dateRange),
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
   });

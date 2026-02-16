@@ -1,4 +1,5 @@
-import React, { useMemo, lazy, Suspense } from 'react';
+import React, { useMemo, lazy, Suspense, useEffect } from 'react';
+import { useActiveStageStore } from '@/store/activeStageStore';
 
 // Lazy load all stages
 const OverallPortfolio = lazy(() => import('../OverallPortfolio/OverallPortfolio'));
@@ -66,6 +67,37 @@ interface InvestigationViewProps {
 }
 
 const InvestigationView: React.FC<InvestigationViewProps> = ({ activeView, scope, data, actions }) => {
+    const setActiveStage = useActiveStageStore(state => state.setActiveStage);
+
+    // ✅ FIXED: Hooks MUST be called unconditionally at the top level
+    // Calculate currentStageId for drill-down mode
+    const currentStageId = useMemo(() => {
+        if (activeView === 'portfolio') return -1; // Special value for portfolio
+        if (!scope.buId) return 0;
+        if (!scope.productId) return 1;
+        if (!scope.subProductId) return 2;
+        if (!scope.itemId) return 3;
+        return 4;
+    }, [activeView, scope]);
+
+    // Set active stage based on activeView and currentStageId
+    useEffect(() => {
+        if (activeView === 'portfolio') {
+            setActiveStage('overall');
+            return;
+        }
+
+        // Drill-down mode: set stage based on currentStageId
+        const stageMap = {
+            0: null,                // BU Cards (no specific level)
+            1: 'bu' as const,       // BU level
+            2: 'product' as const,  // Product level
+            3: 'sub_product' as const, // Sub-Product level
+            4: 'product_item' as const // Product Item level
+        };
+        setActiveStage(stageMap[currentStageId as keyof typeof stageMap] || null);
+    }, [activeView, currentStageId, setActiveStage]);
+
     // Overall Portfolio mode - show aggregate view only
     if (activeView === 'portfolio') {
         return (
@@ -76,14 +108,6 @@ const InvestigationView: React.FC<InvestigationViewProps> = ({ activeView, scope
     }
 
     // Drill Down mode - hierarchical navigation
-    // Stage Determination Logic
-    const currentStageId = useMemo(() => {
-        if (!scope.buId) return 0;
-        if (!scope.productId) return 1;
-        if (!scope.subProductId) return 2;
-        if (!scope.itemId) return 3;
-        return 4;
-    }, [scope]);
 
     // Drill Down stage registry
     switch (currentStageId) {

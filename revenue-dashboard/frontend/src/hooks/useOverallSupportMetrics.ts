@@ -3,10 +3,17 @@
  *
  * Fetches support case metrics for overall level from backend API
  * Used in KPIs for Total Support Tickets and Resolution Rate
+ *
+ * Features:
+ * - Date range filtering via store (defaults to 6 months)
+ * - React Query caching and automatic refetch
+ * - Only runs after authentication completes
  */
 
-import { useState, useEffect } from 'react';
-import { fetchSupportCaseMetrics, type CaseMetricResponse } from '@/services/api/backendApi';
+import { useAuthenticatedQuery } from './useAuthenticatedQuery';
+import { fetchSupportCaseMetrics } from '@/services/api/backendApi';
+import { useDateRangeStore } from '@/store/dateRangeStore';
+import { isDateRangeValid, toSupportFilter } from '@/utils/dateRange';
 
 interface SupportMetrics {
   totalTickets: number;
@@ -21,90 +28,50 @@ interface SupportMetrics {
  * Calls: POST /support_case/metric-report?level=overall
  */
 export function useOverallSupportMetrics(): SupportMetrics {
-  console.log('[useOverallSupportMetrics] Hook mounted/rendered');
+  console.log('[useOverallSupportMetrics] Hook called');
 
-  const [metrics, setMetrics] = useState<SupportMetrics>({
-    totalTickets: 0,
-    resolvedTickets: 0,
-    resolutionRate: 0,
-    isLoading: true,
-    error: null,
-  });
+  // Get date range from store
+  const dateRange = useDateRangeStore(state => state.dateRange);
 
-  const [hasFetched, setHasFetched] = useState(false);
+  // React Query - fetches and caches data
+  const { data, isLoading, error } = useAuthenticatedQuery({
+    queryKey: ['overall-support-metrics', dateRange.startMonth, dateRange.endMonth],  // Cache key includes date range
+    queryFn: async () => {
+      // Convert date range to API filter format
+      const filters = toSupportFilter(dateRange);
+      // filters = { Opened_YYYYMM: [202408, 202501] } → Backend uses SQL BETWEEN
 
-  useEffect(() => {
-    // Prevent multiple fetches
-    if (hasFetched) {
-      console.log('[useOverallSupportMetrics] Already fetched, skipping');
-      return;
-    }
+      console.log('[useOverallSupportMetrics] Fetching with filters:', filters);
 
-    console.log('[useOverallSupportMetrics] useEffect triggered');
+      const apiData = await fetchSupportCaseMetrics('overall', null, undefined, filters);
+      console.log('[useOverallSupportMetrics] Received data:', apiData);
 
-    let isMounted = true;
-
-    const fetchMetrics = async () => {
-      console.log('[useOverallSupportMetrics] Starting fetch...');
-      try {
-        const data = await fetchSupportCaseMetrics('overall');
-        console.log('[useOverallSupportMetrics] Received data:', data);
-
-        if (!isMounted) {
-          console.log('[useOverallSupportMetrics] Component unmounted, skipping state update');
-          return;
-        }
-
-        setHasFetched(true); // Mark as fetched
-
-        // Response format: [{ total_support_tickets, resolved_tickets, resolution_rate_percent }]
-        if (data && data.length > 0) {
-          const overall = data[0];
-          console.log('[useOverallSupportMetrics] Setting metrics:', {
-            totalTickets: overall.total_support_tickets,
-            resolvedTickets: overall.resolved_tickets,
-            resolutionRate: overall.resolution_rate_percent
-          });
-          setMetrics({
-            totalTickets: overall.total_support_tickets || 0,
-            resolvedTickets: overall.resolved_tickets || 0,
-            resolutionRate: overall.resolution_rate_percent || 0,
-            isLoading: false,
-            error: null,
-          });
-        } else {
-          console.log('[useOverallSupportMetrics] No data received, using zeros');
-          setMetrics({
-            totalTickets: 0,
-            resolvedTickets: 0,
-            resolutionRate: 0,
-            isLoading: false,
-            error: null,
-          });
-        }
-      } catch (err) {
-        console.error('[useOverallSupportMetrics] Error fetching:', err);
-        if (!isMounted) return;
-
-        setMetrics({
+      // Response format: [{ total_support_tickets, resolved_tickets, resolution_rate_percent }]
+      if (!apiData || apiData.length === 0) {
+        console.warn('[useOverallSupportMetrics] No data returned');
+        return {
           totalTickets: 0,
           resolvedTickets: 0,
           resolutionRate: 0,
-          isLoading: false,
-          error: err instanceof Error ? err : new Error('Failed to fetch support metrics'),
-        });
+        };
       }
-    };
 
-    // Call fetch immediately
-    fetchMetrics();
+      const overall = apiData[0];
+      return {
+        totalTickets: overall.total_support_tickets || 0,
+        resolvedTickets: overall.resolved_tickets || 0,
+        resolutionRate: overall.resolution_rate_percent || 0,
+      };
+    },
+    // Only fetch when date range is valid
+    enabled: isDateRangeValid(dateRange),
+  });
 
-    // Cleanup function
-    return () => {
-      console.log('[useOverallSupportMetrics] Cleanup - component unmounting');
-      isMounted = false;
-    };
-  }, []); // Empty dependency array - run once on mount
-
-  return metrics;
+  return {
+    totalTickets: data?.totalTickets || 0,
+    resolvedTickets: data?.resolvedTickets || 0,
+    resolutionRate: data?.resolutionRate || 0,
+    isLoading: isLoading || !isDateRangeValid(dateRange),  // Show loading if date range not ready
+    error: error instanceof Error ? error : null,
+  };
 }

@@ -3,7 +3,6 @@ import { DollarSign, TrendingUp, Users, Package, Ticket, CheckCircle } from 'luc
 import { KPICardProps } from '@/components/common/widgets/KPICard';
 import { useBURevenueMetrics } from './useBURevenueMetrics';
 import { useBUSupportMetrics } from './useBUSupportMetrics';
-import { getBUNameFromId } from '@/config/hierarchy';
 import { formatRevenue } from '@/utils/formatters';
 
 /**
@@ -24,15 +23,12 @@ export const useBUKPIs = ({ buId }: UseBUKPIsProps): KPICardProps[] => {
     // IMPORTANT: Call useMemo FIRST to maintain consistent hook order
     // This must match the original implementation's hook call order
 
-    // Get BU name for support metrics (not a hook, safe to call conditionally)
-    const buName = useMemo(() => getBUNameFromId(buId), [buId]);
-
     // Fetch BU-specific revenue metrics (filtered by bu_id)
     // Always call this hook, even if buId is null (hook handles it internally)
     const { totalRevenue, totalCustomers, totalProducts, averageRevenue, isLoading } = useBURevenueMetrics(buId);
 
-    // Fetch BU-specific support metrics
-    const supportMetrics = useBUSupportMetrics(buName);
+    // Fetch BU-specific support metrics (gets buName from store internally)
+    const supportMetrics = useBUSupportMetrics();
 
     // Memoize the KPIs array
     const kpis = useMemo(() => {

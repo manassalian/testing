@@ -1,9 +1,7 @@
 from fastapi import APIRouter, Body, Depends, Path
 import logging
 from sqlalchemy.ext.asyncio import AsyncSession
-# TODO: Re-enable authentication after API integration testing
-# from .deps import CurrentUser, get_db
-from .deps import get_db
+from .deps import CurrentUser, get_db
 from ....services.dim_division import DimDivisionService
 from ....schemas.dim_division import (
     DimDivisionBase,
@@ -19,7 +17,7 @@ router = APIRouter(prefix="/dim", tags=["divisions"])
 
 @router.get("/division", response_model=ResponseModel, response_model_exclude_none=True
 )
-async def get_all_divisions(db: AsyncSession = Depends(get_db)):  # TODO: Re-enable - current_user: CurrentUser,
+async def get_all_divisions(current_user: CurrentUser,db: AsyncSession = Depends(get_db)):
     try:
         data = await DimDivisionService.get_all_divisions(db)
         data = [DimDivisionBase.model_validate(d) for d in data]
@@ -36,7 +34,7 @@ async def get_all_divisions(db: AsyncSession = Depends(get_db)):  # TODO: Re-ena
 @router.get("/division/{div_id}", response_model=ResponseModel,    response_model_exclude_none=True
 )
 async def get_division_by_id(
-    # TODO: Re-enable - current_user: CurrentUser,
+    current_user: CurrentUser,
     div_id: str = Path(..., description="The ID of the Division"),
     db: AsyncSession = Depends(get_db),
 ):
@@ -64,7 +62,7 @@ async def get_division_by_id(
 
 @router.post("/division", response_model=ResponseModel, response_model_exclude_none=True)
 async def create_division(
-    # TODO: Re-enable - current_user: CurrentUser,
+    current_user: CurrentUser,
     division: DimDivisionCreate = Body(...),
     db: AsyncSession = Depends(get_db),
 ):
@@ -95,7 +93,7 @@ async def create_division(
 
 @router.delete("/division/{div_id}", response_model=ResponseModel,    response_model_exclude_none=True)
 async def delete_division(
-    # TODO: Re-enable - current_user: CurrentUser,
+    current_user: CurrentUser,
     div_id: str = Path(..., description="The ID of the Division to delete"),
     db: AsyncSession = Depends(get_db),
 ):

@@ -1,10 +1,13 @@
 import React from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
-import { AlertCircle } from 'lucide-react';
+import { useProductChurnRisk } from '@/hooks/useProductChurnRisk';
 
 /**
  * ProductsByChurnRisk - Bar chart showing products ranked by churn risk
  * PRD Section 5.2 - BU Dashboard Chart #3
+ *
+ * Data Source: POST /analytics/churn?level=main_product
+ * Filters by: Business Unit and Date Range
  */
 
 interface ProductChurnData {
@@ -14,18 +17,13 @@ interface ProductChurnData {
 }
 
 interface ProductsByChurnRiskProps {
+    buId?: string | null;
     height?: number | string;
 }
 
-const ProductsByChurnRisk: React.FC<ProductsByChurnRiskProps> = ({ height = '100%' }) => {
-    // TODO: Replace with actual API call
-    const data: ProductChurnData[] = [
-        { name: 'DevOps Automation Suite', churnRate: 11.2, riskLevel: 'high' },
-        { name: 'Security & Compliance Tools', churnRate: 7.5, riskLevel: 'medium' },
-        { name: 'Data Analytics Platform', churnRate: 5.2, riskLevel: 'low' },
-        { name: 'API Management Gateway', churnRate: 4.1, riskLevel: 'low' },
-        { name: 'Cloud Infrastructure Suite', churnRate: 3.8, riskLevel: 'low' },
-    ];
+const ProductsByChurnRisk: React.FC<ProductsByChurnRiskProps> = ({ buId, height = '100%' }) => {
+    const { products, isLoading, error } = useProductChurnRisk(buId);
+    const data: ProductChurnData[] = products;
 
     const getRiskColor = (risk: string) => {
         switch (risk) {
@@ -63,6 +61,52 @@ const ProductsByChurnRisk: React.FC<ProductsByChurnRiskProps> = ({ height = '100
         }
         return null;
     };
+
+    // Loading state
+    if (isLoading) {
+        return (
+            <div className="h-full flex items-center justify-center">
+                <div className="text-center">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                    <p className="text-sm font-semibold text-slate-600">Loading product churn data...</p>
+                </div>
+            </div>
+        );
+    }
+
+    // Error state
+    if (error) {
+        return (
+            <div className="h-full flex items-center justify-center">
+                <div className="text-center px-4">
+                    <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
+                        <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </div>
+                    <p className="text-sm font-bold text-slate-800 mb-1">Failed to load data</p>
+                    <p className="text-xs text-slate-500">Please try again later</p>
+                </div>
+            </div>
+        );
+    }
+
+    // Empty state
+    if (!data || data.length === 0) {
+        return (
+            <div className="h-full flex items-center justify-center">
+                <div className="text-center px-4">
+                    <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-4">
+                        <svg className="w-6 h-6 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+                        </svg>
+                    </div>
+                    <p className="text-sm font-bold text-slate-800 mb-1">No product data</p>
+                    <p className="text-xs text-slate-500">No products found for the selected filters</p>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="h-full flex flex-col">
@@ -122,14 +166,6 @@ const ProductsByChurnRisk: React.FC<ProductsByChurnRiskProps> = ({ height = '100
                 <div className="flex items-center gap-1.5">
                     <div className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
                     <span className="text-xs font-bold text-slate-700">Low Risk (&lt;5%)</span>
-                </div>
-            </div>
-
-            {/* Data Pending Badge */}
-            <div className="px-4 py-2 border-t border-slate-200 bg-amber-50/50">
-                <div className="flex items-center gap-2 text-xs text-amber-700">
-                    <AlertCircle size={14} />
-                    <span className="font-semibold">Data Pending Integration</span>
                 </div>
             </div>
         </div>

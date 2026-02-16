@@ -31,6 +31,9 @@ export * from './useCustomerLTV';
 export * from './useSubProductKPIs';
 export * from './useProductItems';
 export * from './useSubProductRevenueTrend';
+export * from './useProductItemMonthlyRevenue';
+export * from './useProductItemChurnRate';
+export * from './useProductItemRevenueMetrics';
 
 export * from './useTicketSeverity';
 

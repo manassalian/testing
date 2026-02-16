@@ -10,6 +10,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { fetchSupportCaseMetrics, CaseStatusFilter } from '@/services/api/backendApi';
+import { useSelectedBuStore } from '@/store/selectedBuStore';
 
 export interface TicketsByStatusData {
   status: string;
@@ -29,11 +30,12 @@ interface TicketsByStatusResult {
  */
 function getLevelAndFilters(params: {
   buId?: string | null;
+  buName?: string | null;
   productName?: string | null;
   subProductName?: string | null;
   itemProductName?: string | null;
 }): { level: string; filters: CaseStatusFilter } {
-  const { buId, productName, subProductName, itemProductName } = params;
+  const { buId, buName, productName, subProductName, itemProductName } = params;
 
   if (itemProductName) {
     return {
@@ -56,10 +58,10 @@ function getLevelAndFilters(params: {
     };
   }
 
-  if (buId) {
+  if (buId && buName) {
     return {
       level: 'bu',
-      filters: { ServiceBusinessUnit: [buId] }
+      filters: { ServiceBusinessUnit: [buName] }  // Use buName, not buId!
     };
   }
 
@@ -81,12 +83,15 @@ export function useTicketsByStatus(params: {
 } = {}): TicketsByStatusResult {
   const { buId, productName, subProductName, itemProductName } = params;
 
-  console.log('[useTicketsByStatus] Hook called with:', params);
+  // Get BU name from store (if buId provided)
+  const buName = useSelectedBuStore(state => state.selectedBuName);
+
+  console.log('[useTicketsByStatus] Hook called with:', params, 'buName:', buName);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['tickets-by-status', buId, productName, subProductName, itemProductName],
     queryFn: async () => {
-      const { level, filters } = getLevelAndFilters(params);
+      const { level, filters } = getLevelAndFilters({ ...params, buName });
 
       console.log('[useTicketsByStatus] Fetching with level:', level, 'filters:', filters);
 

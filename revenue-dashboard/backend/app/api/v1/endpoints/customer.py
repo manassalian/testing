@@ -3,9 +3,7 @@ import logging
 from sqlalchemy.ext.asyncio import AsyncSession
 from uuid import UUID
 
-# TODO: Re-enable authentication after API integration testing
-# from .deps import CurrentUser, get_db
-from .deps import get_db
+from .deps import CurrentUser, get_db
 from ....services.dim_customer import DimCustomerService
 from ....schemas.dim_customer import DimCustomerBase, DimCustomerCreate
 from ....schemas.dim_bu import ResponseModel  # generic ResponseModel
@@ -16,7 +14,7 @@ router = APIRouter(prefix="/dim", tags=["customers"])
 
 @router.get("/customer", response_model=ResponseModel, response_model_exclude_none=True)
 async def get_customers_paginated(
-    # TODO: Re-enable - current_user: CurrentUser,
+    current_user: CurrentUser,
     offset: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=500),
     db: AsyncSession = Depends(get_db)
@@ -36,7 +34,7 @@ async def get_customers_paginated(
 
 @router.get("/customer/{customer_key}", response_model=ResponseModel, response_model_exclude_none=True)
 async def get_customer_by_key(
-    # TODO: Re-enable - current_user: CurrentUser,
+    current_user: CurrentUser,
     customer_key: UUID = Path(..., description="The UUID of the customer"),
     db: AsyncSession = Depends(get_db)
 ):
@@ -54,7 +52,7 @@ async def get_customer_by_key(
 
 @router.post("/customer", response_model=ResponseModel, response_model_exclude_none=True)
 async def create_customer(
-    # TODO: Re-enable - current_user: CurrentUser,
+    current_user: CurrentUser,
     customer: DimCustomerCreate = Body(...),
     db: AsyncSession = Depends(get_db)
 ):
@@ -72,7 +70,7 @@ async def create_customer(
 
 @router.delete("/customer/{customer_key}", response_model=ResponseModel, response_model_exclude_none=True)
 async def delete_customer(
-    # TODO: Re-enable - current_user: CurrentUser,
+    current_user: CurrentUser,
     customer_key: UUID = Path(..., description="The UUID of the customer to delete"),
     db: AsyncSession = Depends(get_db)
 ):

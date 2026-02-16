@@ -3,6 +3,7 @@ import { BentoGrid, BentoGridItem } from '@/components/common/layout/BentoGrid';
 import { KPIGrid } from '@/components/common/widgets/KPICard';
 import { useBUKPIs } from '@/hooks/useBUKPIs';
 import { RESPONSIVE_CONFIG } from '@/config/responsive.config';
+import DateRangeFilter from '@/components/common/widgets/DateRangeFilter/DateRangeFilter';
 
 // Lazy load chart components (PRD Section 5.2 - 10 Charts)
 const ProductsList = lazy(() => import('@/components/common/charts/ProductsList/ProductsList'));
@@ -10,7 +11,7 @@ const ProductsByRevenue = lazy(() => import('@/components/common/charts/Products
 const ProductsByChurnRisk = lazy(() => import('@/components/common/charts/ProductsByChurnRisk/ProductsByChurnRisk'));
 const RevenueTrend = lazy(() => import('@/components/common/charts/RevenueTrend/RevenueTrend'));
 const OpenVsClosedTickets = lazy(() => import('@/components/common/charts/OpenVsClosedTickets/OpenVsClosedTickets'));
-const ChurnRisk = lazy(() => import('@/components/common/charts/ChurnRisk/ChurnRisk'));
+const ChurnDistribution = lazy(() => import('@/components/common/charts/ChurnDistribution/ChurnDistribution'));
 const RegionDistribution = lazy(() => import('@/components/common/charts/RegionDistribution/RegionDistribution'));
 const MonthlyChurnRate = lazy(() => import('@/components/common/charts/MonthlyChurnRate/MonthlyChurnRate'));
 const MonthlyTicketsRaised = lazy(() => import('@/components/common/charts/MonthlyTicketsRaised/MonthlyTicketsRaised'));
@@ -55,6 +56,9 @@ const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ buId, productsInBU, upda
         <div className={`min-h-screen bg-slate-50 ${RESPONSIVE_CONFIG.container.padding.mobile} ${RESPONSIVE_CONFIG.container.padding.desktop}`}>
             <div className={`${RESPONSIVE_CONFIG.container.maxWidth} mx-auto w-full ${RESPONSIVE_CONFIG.container.spacing.mobile} ${RESPONSIVE_CONFIG.container.spacing.desktop}`}>
 
+                {/* Date Range Filter */}
+                <DateRangeFilter />
+
                 {/* Top Level KPIs - Static Display */}
                 <KPIGrid kpis={kpis} />
 
@@ -97,7 +101,7 @@ const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ buId, productsInBU, upda
                     >
                         <div className="h-full w-full p-4">
                             <Suspense fallback={<ChartLoader />}>
-                                <ProductsByChurnRisk height="100%" />
+                                <ProductsByChurnRisk buId={buId} height="100%" />
                             </Suspense>
                         </div>
                     </BentoGridItem>
@@ -135,13 +139,13 @@ const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ buId, productsInBU, upda
                     <BentoGridItem
                         size="4x2"
                         title="Churn Distribution"
-                        description="Pie chart of churn categories"
+                        description="Churned vs Active customers"
                         showHeader
                         noPadding
                     >
                         <div className="h-full w-full p-4 flex items-center justify-center">
                             <Suspense fallback={<ChartLoader />}>
-                                <ChurnRisk height="100%" />
+                                <ChurnDistribution buId={buId} />
                             </Suspense>
                         </div>
                     </BentoGridItem>
@@ -155,7 +159,7 @@ const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ buId, productsInBU, upda
                     >
                         <div className="h-full w-full p-4">
                             <Suspense fallback={<ChartLoader />}>
-                                <MonthlyChurnRate height="100%" />
+                                <MonthlyChurnRate buId={buId} height="100%" />
                             </Suspense>
                         </div>
                     </BentoGridItem>
@@ -184,7 +188,7 @@ const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ buId, productsInBU, upda
                     >
                         <div className="h-full w-full p-4">
                             <Suspense fallback={<ChartLoader />}>
-                                <RegionDistribution />
+                                <RegionDistribution buId={buId} />
                             </Suspense>
                         </div>
                     </BentoGridItem>
@@ -198,7 +202,7 @@ const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ buId, productsInBU, upda
                     >
                         <div className="h-full w-full p-4">
                             <Suspense fallback={<ChartLoader />}>
-                                <ChannelUsage height="100%" />
+                                <ChannelUsage buId={buId} height="100%" />
                             </Suspense>
                         </div>
                     </BentoGridItem>

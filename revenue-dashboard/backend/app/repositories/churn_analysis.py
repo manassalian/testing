@@ -49,7 +49,8 @@ class ChurnMetricRepository:
                     continue
 
                 if isinstance(value, list) and len(value) == 2 and col_name in ["Month", "Churn_Month"]:
-                    conditions.append(column_attr.between(value[0], value[1]))
+                    # Cast to Integer for BETWEEN comparison (both Month and Churn_Month are TEXT in database)
+                    conditions.append(cast(column_attr, Integer).between(value[0], value[1]))
                 elif isinstance(value, list):
                     conditions.append(column_attr.in_(value))
                 else:
@@ -123,7 +124,7 @@ class ChurnMetricRepository:
                 query = (
                     select(*select_columns)
                     .select_from(distinct_subq)
-                    .group_by(*grouped_columns)  # Unpack the list
+                    .group_by(*grouped_columns)
                 )
 
             elif level_column is not None and len(grouped_columns) == 0:
@@ -147,15 +148,21 @@ class ChurnMetricRepository:
                     .group_by(*all_group_cols)
                 )
 
-            print("Churn Analysis Query:", query)
-
             result = await db.execute(query)
             rows = result.mappings().all()
 
             return rows
 
         except SQLAlchemyError as db_error:
+            print(f"[CHURN ERROR] SQLAlchemyError: {str(db_error)}")
+            print(f"[CHURN ERROR] Error type: {type(db_error)}")
+            import traceback
+            traceback.print_exc()
             raise RuntimeError("Database error while fetching churn metrics") from db_error
 
         except Exception as e:
+            print(f"[CHURN ERROR] Exception: {str(e)}")
+            print(f"[CHURN ERROR] Error type: {type(e)}")
+            import traceback
+            traceback.print_exc()
             raise RuntimeError("Unexpected error while fetching churn metrics") from e

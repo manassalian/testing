@@ -13,6 +13,9 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { fetchSupportCaseMetrics } from '@/services/api/backendApi';
+import { useAuth } from '@/contexts/AuthContext';
+import { useDateRangeStore } from '@/store/dateRangeStore';
+import { isDateRangeValid, toSupportFilter } from '@/utils/dateRange';
 
 interface SupportMetrics {
   totalTickets: number;
@@ -23,23 +26,32 @@ interface SupportMetrics {
 }
 
 /**
- * Fetch Sub-Product-level support case metrics
+ * Fetch Sub-Product-level support case metrics with date range filtering
  * @param subProductName - Sub-Product name to filter by (e.g., "EG Care Premium")
  */
 export function useSubProductSupportMetrics(subProductName: string | null | undefined): SupportMetrics {
   console.log('[useSubProductSupportMetrics] Hook called with subProductName:', subProductName);
 
+  // Get authentication state
+  const { isAuthenticated, localToken } = useAuth();
+
+  // Get date range from store
+  const dateRange = useDateRangeStore(state => state.dateRange);
+
   const { data, isLoading, error } = useQuery({
-    queryKey: ['subproduct-support-metrics', subProductName],
+    queryKey: ['subproduct-support-metrics', subProductName, dateRange.startMonth, dateRange.endMonth],
     queryFn: async () => {
       if (!subProductName) throw new Error('Sub-Product name is required');
 
-      console.log('[useSubProductSupportMetrics] Fetching support metrics for Sub-Product:', subProductName);
+      console.log('[useSubProductSupportMetrics] Fetching support metrics for Sub-Product:', subProductName, 'Date range:', dateRange);
 
-      // Filter by SubProductName (backend uses this field for sub-product-level support cases)
-      const filters = {
-        SubProductName: [subProductName]
+      // Build filters with SubProductName and date range
+      const filters: any = {
+        SubProductName: [subProductName],
+        ...toSupportFilter(dateRange)  // Add date range filter (Opened_YYYYMM)
       };
+
+      console.log('[useSubProductSupportMetrics] Filters:', filters);
 
       const apiData = await fetchSupportCaseMetrics('sub_product', null, filters);
       console.log('[useSubProductSupportMetrics] Received data:', apiData);
@@ -68,7 +80,7 @@ export function useSubProductSupportMetrics(subProductName: string | null | unde
         resolutionRate: subProductData.resolution_rate_percent || 0,
       };
     },
-    enabled: !!subProductName,
+    enabled: isAuthenticated && !!localToken && !!subProductName && isDateRangeValid(dateRange),  // Only fetch when authenticated, token exists, subProductName provided, and date range valid
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
   });

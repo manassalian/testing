@@ -15,6 +15,7 @@ class CaseMetricService:
         db: AsyncSession,
         level: str,
         metric_name: Optional[str],
+        extra_dimensions: Optional[List[str]] = None,
         filters: Optional[Dict[str, Any]] = None,
     ) -> List[CaseMetricResponse]:
 
@@ -23,6 +24,7 @@ class CaseMetricService:
                 db=db,
                 level=level,
                 metric_name=metric_name,
+                extra_dimensions=extra_dimensions,
                 filters=filters,
             )
 

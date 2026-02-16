@@ -14,6 +14,8 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { fetchRevenueMetrics } from '@/services/api/backendApi';
+import { useDateRangeStore } from '@/store/dateRangeStore';
+import { isDateRangeValid } from '@/utils/dateRange';
 
 interface SubProductRevenueMetrics {
   totalRevenue: number;
@@ -25,25 +27,36 @@ interface SubProductRevenueMetrics {
 }
 
 /**
- * Fetch Sub-Product-level revenue metrics
+ * Fetch Sub-Product-level revenue metrics with date range filtering
  * @param subProductName - Sub-Product name to filter by (e.g., "EG Care Premium")
  */
 export function useSubProductRevenueMetrics(subProductName: string | null | undefined): SubProductRevenueMetrics {
   console.log('[useSubProductRevenueMetrics] Hook called with subProductName:', subProductName);
 
+  // Get date range from store
+  const dateRange = useDateRangeStore(state => state.dateRange);
+
   const { data, isLoading, error } = useQuery({
-    queryKey: ['subproduct-revenue-metrics', subProductName],
+    queryKey: ['subproduct-revenue-metrics', subProductName, dateRange.startMonth, dateRange.endMonth],
     queryFn: async () => {
       if (!subProductName) throw new Error('Sub-Product name is required');
 
-      console.log('[useSubProductRevenueMetrics] Fetching metrics for Sub-Product:', subProductName);
+      console.log('[useSubProductRevenueMetrics] Fetching metrics for Sub-Product:', subProductName, 'Date range:', dateRange);
+
+      // Build filters with sub-product name and date range
+      const filters: any = { sub_product_name: [subProductName] };
+
+      if (isDateRangeValid(dateRange)) {
+        filters.date_key = [dateRange.startMonth, dateRange.endMonth];
+        console.log('[useSubProductRevenueMetrics] Adding date filter:', filters.date_key);
+      }
 
       // Fetch sub-product-level aggregated metrics
       const apiData = await fetchRevenueMetrics(
         'sub_product',
         undefined,
         ['total_revenue', 'total_customer', 'total_product_item', 'average_revenue'],
-        { sub_product_name: [subProductName] }
+        filters
       );
 
       console.log('[useSubProductRevenueMetrics] Received data:', apiData);
@@ -71,7 +84,7 @@ export function useSubProductRevenueMetrics(subProductName: string | null | unde
       console.log('[useSubProductRevenueMetrics] Returning metrics:', metrics);
       return metrics;
     },
-    enabled: !!subProductName,
+    enabled: !!subProductName && isDateRangeValid(dateRange),
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
   });

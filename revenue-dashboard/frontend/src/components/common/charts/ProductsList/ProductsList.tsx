@@ -1,8 +1,9 @@
 import React, { useState, useMemo } from 'react';
-import { ChevronRight, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import { ChevronRight, ArrowUpDown, ArrowUp, ArrowDown, AlertTriangle, CheckCircle, AlertCircle } from 'lucide-react';
 import { cn } from '@/utils/classnames';
 import { formatRevenue } from '@/utils/formatters';
 import { useProductRevenueInBU } from '@/hooks/useProductRevenueInBU';
+import { useProductChurnRisk } from '@/hooks/useProductChurnRisk';
 
 /**
  * ProductsList - Interactive list of products with drill-down capability
@@ -20,7 +21,8 @@ interface Product {
     revenue: number;
     revenueDisplay: string;
     customers: number;
-    churnRisk: string | null; // Placeholder for future churn data
+    churnRisk: 'high' | 'medium' | 'low' | null;
+    churnRate: number | null;
 }
 
 type SortField = 'name' | 'revenue' | 'customers' | 'churnRisk';
@@ -35,25 +37,40 @@ const ProductsList: React.FC<ProductsListProps> = ({ buId, onProductClick }) => 
     console.log('[ProductsList] Rendered with buId:', buId);
 
     // Fetch products for this BU from API
-    const { products: apiProducts, isLoading } = useProductRevenueInBU(buId);
+    const { products: apiProducts, isLoading: revenueLoading } = useProductRevenueInBU(buId);
+
+    // Fetch churn risk data for products
+    const { products: churnProducts, isLoading: churnLoading } = useProductChurnRisk(buId);
 
     // Sorting state
     const [sortField, setSortField] = useState<SortField>('revenue');
     const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
 
-    // Transform API data to component format
+    const isLoading = revenueLoading || churnLoading;
+
+    // Transform API data and merge churn risk
     const products: Product[] = useMemo(() => {
         if (!apiProducts || apiProducts.length === 0) return [];
 
-        return apiProducts.map((product) => ({
-            id: product.productName, // Use product name as ID for drill-down
-            name: product.productName,
-            revenue: product.revenue,
-            revenueDisplay: formatRevenue(product.revenue),
-            customers: product.customers,
-            churnRisk: null, // Placeholder - will be populated when churn API is ready
-        }));
-    }, [apiProducts]);
+        // Create a map of product name to churn data for quick lookup
+        const churnMap = new Map(
+            churnProducts?.map(p => [p.name, { churnRate: p.churnRate, riskLevel: p.riskLevel }]) || []
+        );
+
+        return apiProducts.map((product) => {
+            const churnData = churnMap.get(product.productName);
+
+            return {
+                id: product.productName, // Use product name as ID for drill-down
+                name: product.productName,
+                revenue: product.revenue,
+                revenueDisplay: formatRevenue(product.revenue),
+                customers: product.customers,
+                churnRisk: churnData?.riskLevel || null,
+                churnRate: churnData?.churnRate || null,
+            };
+        });
+    }, [apiProducts, churnProducts]);
 
     // Sort products
     const sortedProducts = useMemo(() => {
@@ -212,11 +229,37 @@ const ProductsList: React.FC<ProductsListProps> = ({ buId, onProductClick }) => 
                                 </span>
                             </div>
 
-                            {/* Churn Risk - Placeholder */}
-                            <div className="col-span-4 text-center">
-                                <span className="text-xs font-medium text-slate-400 italic">
-                                    Pending Integration
-                                </span>
+                            {/* Churn Risk */}
+                            <div className="col-span-4 flex items-center justify-center gap-2">
+                                {product.churnRisk === 'high' && (
+                                    <>
+                                        <AlertTriangle size={14} className="text-rose-500" />
+                                        <span className="text-xs font-bold text-rose-600">
+                                            High Risk ({product.churnRate?.toFixed(1)}%)
+                                        </span>
+                                    </>
+                                )}
+                                {product.churnRisk === 'medium' && (
+                                    <>
+                                        <AlertCircle size={14} className="text-amber-500" />
+                                        <span className="text-xs font-bold text-amber-600">
+                                            Medium Risk ({product.churnRate?.toFixed(1)}%)
+                                        </span>
+                                    </>
+                                )}
+                                {product.churnRisk === 'low' && (
+                                    <>
+                                        <CheckCircle size={14} className="text-emerald-500" />
+                                        <span className="text-xs font-bold text-emerald-600">
+                                            Low Risk ({product.churnRate?.toFixed(1)}%)
+                                        </span>
+                                    </>
+                                )}
+                                {!product.churnRisk && (
+                                    <span className="text-xs font-medium text-slate-400">
+                                        No Data
+                                    </span>
+                                )}
                             </div>
                         </div>
                     </button>

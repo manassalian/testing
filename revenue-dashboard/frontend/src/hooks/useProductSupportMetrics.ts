@@ -13,6 +13,8 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { fetchSupportCaseMetrics } from '@/services/api/backendApi';
+import { useDateRangeStore } from '@/store/dateRangeStore';
+import { isDateRangeValid, toSupportFilter } from '@/utils/dateRange';
 
 interface SupportMetrics {
   totalTickets: number;
@@ -23,23 +25,29 @@ interface SupportMetrics {
 }
 
 /**
- * Fetch Product-level support case metrics
+ * Fetch Product-level support case metrics with date range filtering
  * @param productName - Product name to filter by (e.g., "EG Clinea")
  */
 export function useProductSupportMetrics(productName: string | null | undefined): SupportMetrics {
   console.log('[useProductSupportMetrics] Hook called with productName:', productName);
 
+  // Get date range from store
+  const dateRange = useDateRangeStore(state => state.dateRange);
+
   const { data, isLoading, error } = useQuery({
-    queryKey: ['product-support-metrics', productName],
+    queryKey: ['product-support-metrics', productName, dateRange.startMonth, dateRange.endMonth],
     queryFn: async () => {
       if (!productName) throw new Error('Product name is required');
 
-      console.log('[useProductSupportMetrics] Fetching support metrics for Product:', productName);
+      console.log('[useProductSupportMetrics] Fetching support metrics for Product:', productName, 'Date range:', dateRange);
 
-      // Filter by MainProductName (backend uses this field for product-level support cases)
-      const filters = {
-        MainProductName: [productName]
+      // Build filters with MainProductName and date range
+      const filters: any = {
+        MainProductName: [productName],
+        ...toSupportFilter(dateRange)  // Add date range filter (CaseCreatedDate)
       };
+
+      console.log('[useProductSupportMetrics] Filters:', filters);
 
       const apiData = await fetchSupportCaseMetrics('main_product', null, filters);
       console.log('[useProductSupportMetrics] Received data:', apiData);
@@ -68,7 +76,7 @@ export function useProductSupportMetrics(productName: string | null | undefined)
         resolutionRate: productData.resolution_rate_percent || 0,
       };
     },
-    enabled: !!productName,
+    enabled: !!productName && isDateRangeValid(dateRange),
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
   });
