@@ -74,10 +74,9 @@ const InvestigationView: React.FC<InvestigationViewProps> = ({ activeView, scope
     const currentStageId = useMemo(() => {
         if (activeView === 'portfolio') return -1; // Special value for portfolio
         if (!scope.buId) return 0;
-        if (!scope.productId) return 1;
-        if (!scope.subProductId) return 2;
-        if (!scope.itemId) return 3;
-        return 4;
+        if (!scope.productId) return 1; // BU Level (show products)
+        if (!scope.itemId) return 2;    // Product Level (now shows items directly)
+        return 4;                       // Product Item level
     }, [activeView, scope]);
 
     // Set active stage based on activeView and currentStageId
@@ -89,10 +88,9 @@ const InvestigationView: React.FC<InvestigationViewProps> = ({ activeView, scope
 
         // Drill-down mode: set stage based on currentStageId
         const stageMap = {
-            0: null,                // BU Cards (no specific level)
-            1: 'bu' as const,       // BU level
-            2: 'product' as const,  // Product level
-            3: 'sub_product' as const, // Sub-Product level
+            0: null,                   // BU Cards
+            1: 'bu' as const,          // BU level
+            2: 'product' as const,     // Product level (shows items)
             4: 'product_item' as const // Product Item level
         };
         setActiveStage(stageMap[currentStageId as keyof typeof stageMap] || null);
@@ -142,18 +140,7 @@ const InvestigationView: React.FC<InvestigationViewProps> = ({ activeView, scope
                     />
                 </Suspense>
             );
-        case 3:
-            return (
-                <Suspense fallback={<Stage0LoadingSkeleton />}>
-                    <Stage3SubProduct
-                        subItems={data.subItems}
-                        scope={scope}
-                        productItems={data.productItems}
-                        enrichedItemMetrics={data.enrichedItemMetrics}
-                        updateScope={actions.updateScope}
-                    />
-                </Suspense>
-            );
+        // Stage 3 (Sub-Product) bypassed as per user request
         case 4:
             return (
                 <Suspense fallback={<Stage0LoadingSkeleton />}>

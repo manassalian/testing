@@ -27,33 +27,41 @@ export interface ProductItemRevenue {
 }
 
 /**
- * Fetch product items within a specific Sub-Product with revenue data
+ * Fetch product items within a specific Product or Sub-Product with revenue data
  *
- * @param subProductName - Sub-Product Name to filter by (e.g., "EG Care Premium")
+ * @param params - { productName, subProductName } to filter by
  * @returns Array of product items with revenue, sorted by revenue descending
  */
-export function useProductItemRevenueInSubProduct(subProductName: string | null | undefined) {
+export function useProductItemRevenue(
+  subProductName?: string | null | undefined,
+  productName?: string | null | undefined
+) {
   // Get date range from store
   const dateRange = useDateRangeStore(state => state.dateRange);
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['productitem-revenue-in-subproduct', subProductName, dateRange.startMonth, dateRange.endMonth],
+    queryKey: ['productitem-revenue', subProductName, productName, dateRange.startMonth, dateRange.endMonth],
     queryFn: async () => {
-      if (!subProductName) throw new Error('Sub-Product Name is required');
+      console.log('[useProductItemRevenue] Fetching product items', { subProductName, productName, dateRange });
 
-      console.log('[useProductItemRevenueInSubProduct] Fetching product items for Sub-Product:', subProductName, 'Date range:', dateRange);
+      // Build filters
+      const filters: any = {};
 
-      // Build filters with sub-product name and date range
-      const filters: any = { sub_product_name: [subProductName] };
+      if (subProductName) {
+        filters.sub_product_name = [subProductName];
+      }
+
+      if (productName) {
+        filters.product_name = [productName];
+      }
 
       if (isDateRangeValid(dateRange)) {
         filters.date_key = [dateRange.startMonth, dateRange.endMonth];
-        console.log('[useProductItemRevenueInSubProduct] Adding date filter:', filters.date_key);
       }
 
-      console.log('[useProductItemRevenueInSubProduct] Request body:', JSON.stringify(filters));
+      console.log('[useProductItemRevenue] Request body:', JSON.stringify(filters));
 
-      // Fetch product-item-level metrics filtered by Sub-Product
+      // Fetch product-item-level metrics
       const apiData = await fetchRevenueMetrics(
         'product_item',  // Level: product_item aggregation
         undefined,  // No extra dimensions
@@ -61,40 +69,27 @@ export function useProductItemRevenueInSubProduct(subProductName: string | null 
         filters  // Apply filters
       );
 
-      console.log('[useProductItemRevenueInSubProduct] Received data:', apiData);
+      console.log('[useProductItemRevenue] Received data:', apiData);
 
       if (!apiData || apiData.length === 0) {
-        console.warn('[useProductItemRevenueInSubProduct] No product items found for Sub-Product:', subProductName);
         return [];
       }
 
-      // Transform API response to ProductItemRevenue format
+      // Transform API response
       const productItems: ProductItemRevenue[] = apiData
-        .filter(item => {
-          const revenue = item.total_revenue || 0;
-          // Only exclude negative revenue
-          return revenue > 0;
-        })
+        .filter(item => (item.total_revenue || 0) > 0)
         .map(item => ({
           productItemName: item.product_item_name || item.product_item || 'Unknown Item',
           revenue: item.total_revenue || 0,
           customers: item.total_customer || 0,
         }));
 
-      // Sort by revenue descending (highest first)
-      const sorted = productItems.sort((a, b) => b.revenue - a.revenue);
-
-      console.log('[useProductItemRevenueInSubProduct] Transformed and sorted:', {
-        count: sorted.length,
-        topItem: sorted[0]?.productItemName,
-        topRevenue: sorted[0]?.revenue
-      });
-
-      return sorted;
+      // Sort by revenue descending
+      return productItems.sort((a, b) => b.revenue - a.revenue);
     },
-    enabled: !!subProductName && isDateRangeValid(dateRange),  // Only fetch if subProductName exists and date range valid
-    staleTime: 5 * 60 * 1000,  // 5 minutes
-    gcTime: 30 * 60 * 1000,    // 30 minutes
+    enabled: (!!subProductName || !!productName) && isDateRangeValid(dateRange),
+    staleTime: 5 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
   });
 
   return {

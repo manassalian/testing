@@ -15,11 +15,14 @@ import { useChurnDistribution } from '@/hooks/useChurnDistribution';
  */
 
 interface ChurnDistributionProps {
-  buId?: string | null;  // Optional BU ID for BU-level filtering
+  buId?: string | null;            // Optional BU ID for BU-level filtering
+  productName?: string | null;     // Optional Product Name for product-level filtering
+  subProductName?: string | null;  // Optional Sub-Product Name
+  productItemName?: string | null; // Optional Product Item Name
 }
 
-const ChurnDistribution: React.FC<ChurnDistributionProps> = ({ buId }) => {
-  const { data, totalCustomers, isLoading, error } = useChurnDistribution(buId);
+const ChurnDistribution: React.FC<ChurnDistributionProps> = ({ buId, productName, subProductName, productItemName }) => {
+  const { data, totalCustomers, isLoading, error } = useChurnDistribution(buId, productName, subProductName, productItemName);
 
   if (isLoading) {
     return (

@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { ChevronRight, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { cn } from '@/utils/classnames';
 import { formatRevenue } from '@/utils/formatters';
-import { useProductItemRevenueInSubProduct } from '@/hooks/useProductItemRevenueInSubProduct';
+import { useProductItemRevenue } from '@/hooks/useProductItemRevenueInSubProduct';
 
 /**
  * ProductItemsList - Interactive list of product items with drill-down capability
@@ -11,7 +11,7 @@ import { useProductItemRevenueInSubProduct } from '@/hooks/useProductItemRevenue
  *
  * Uses real API data from:
  * POST /subscription_revenue/metrics?level=product_item
- * Body: { "sub_product_name": ["EG Care Premium"] }
+ * Body: { "sub_product_name": ["EG Care Premium"] } or { "product_name": ["Product A"] }
  */
 
 interface ProductItem {
@@ -28,14 +28,15 @@ type SortDirection = 'asc' | 'desc';
 
 interface ProductItemsListProps {
     subProductName?: string | null;
+    productName?: string | null;
     onProductItemClick?: (productItemId: string) => void;
 }
 
-const ProductItemsList: React.FC<ProductItemsListProps> = ({ subProductName, onProductItemClick }) => {
-    console.log('[ProductItemsList] Rendered with subProductName:', subProductName);
+const ProductItemsList: React.FC<ProductItemsListProps> = ({ subProductName, productName, onProductItemClick }) => {
+    console.log('[ProductItemsList] Rendered with filters:', { subProductName, productName });
 
-    // Fetch product items for this Sub-Product from API
-    const { productItems: apiProductItems, isLoading } = useProductItemRevenueInSubProduct(subProductName);
+    // Fetch product items from API
+    const { productItems: apiProductItems, isLoading } = useProductItemRevenue(subProductName, productName);
 
     // Sorting state
     const [sortField, setSortField] = useState<SortField>('revenue');

@@ -29,42 +29,61 @@ interface ChurnDistributionResult {
 
 /**
  * Fetch churn distribution by status
- * Supports both overall and BU-level filtering
+ * Supports overall, BU-level, and product-level filtering
+ * 
+ * NOTE: As per user request, this hook does NOT use the date range filter.
+ * It shows the "Overall Churn Distribution" for the specified level/entity.
  */
-export function useChurnDistribution(buId?: string | null): ChurnDistributionResult {
+export function useChurnDistribution(
+  buId?: string | null,
+  productName?: string | null,
+  subProductName?: string | null,
+  productItemName?: string | null
+): ChurnDistributionResult {
   // Get BU name from store (if buId provided)
   const buName = useSelectedBuStore(state => state.selectedBuName);
-
-  // Get date range from store
-  const dateRange = useDateRangeStore(state => state.dateRange);
 
   // FIX: Get auth state to include in query key
   const { isAuthenticated } = useAuth();
 
-  // Determine level based on buId presence
-  const level = buId ? 'business_unit' : 'overall';
+  // Determine level accurately
+  let level = 'overall';
+  if (productItemName) level = 'product_item';
+  else if (subProductName) level = 'sub_product';
+  else if (productName) level = 'main_product';
+  else if (buId) level = 'business_unit';
 
   if (import.meta.env.DEV) {
-    console.log('[useChurnDistribution] Hook called', { buId, buName, level });
+    console.log('[useChurnDistribution] Hook called', { buId, buName, productName, subProductName, productItemName, level });
   }
 
   const { data, isLoading, error } = useAuthenticatedQuery({
-    // FIX: Include isAuthenticated so queries refetch on auth/date changes
-    queryKey: ['churn-distribution', level, buId, dateRange.startMonth, dateRange.endMonth, isAuthenticated],
+    // REMOVED: dateRange.startMonth, dateRange.endMonth from queryKey
+    queryKey: ['churn-distribution', level, buId, productName, subProductName, productItemName, isAuthenticated],
     queryFn: async () => {
       if (import.meta.env.DEV) {
         console.log('[useChurnDistribution] Fetching churn distribution for level:', level);
       }
 
-      // Build filters with date range and BU
+      // Build filters with level-specific entities
       const filters: any = {};
 
-      if (dateRange.startMonth && dateRange.endMonth) {
-        filters.Churn_Month = [dateRange.startMonth, dateRange.endMonth];
+      // REMOVED: Date range filter application
+
+      if (buId && buName) {
+        filters.Business_Unit = [buName];
       }
 
-      if (buId && buName && level === 'business_unit') {
-        filters.Business_Unit = [buName];
+      if (productName) {
+        filters.Main_Product_Name = [productName];
+      }
+
+      if (subProductName) {
+        filters.Sub_Product_Name = [subProductName];
+      }
+
+      if (productItemName) {
+        filters.Product_Item_Name = [productItemName];
       }
 
       if (import.meta.env.DEV) {
@@ -101,7 +120,8 @@ export function useChurnDistribution(buId?: string | null): ChurnDistributionRes
 
       return distributionData;
     },
-    enabled: isDateRangeValid(dateRange),
+    // ENABLED: remove isDateRangeValid dependency
+    enabled: isAuthenticated,
   });
 
   const totalCustomers = data?.reduce((sum, item) => sum + item.customers, 0) || 0;
@@ -109,7 +129,7 @@ export function useChurnDistribution(buId?: string | null): ChurnDistributionRes
   return {
     data: data || [],
     totalCustomers,
-    isLoading: isLoading || !isDateRangeValid(dateRange),
+    isLoading: isLoading,
     error: error instanceof Error ? error : null,
   };
 }

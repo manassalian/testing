@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { DollarSign } from 'lucide-react';
 import { formatRevenue } from '@/utils/formatters';
-import { useProductItemRevenueInSubProduct } from '@/hooks/useProductItemRevenueInSubProduct';
+import { useProductItemRevenue } from '@/hooks/useProductItemRevenueInSubProduct';
 
 /**
  * ProductItemsByRevenue - Bar chart showing product items ranked by revenue
@@ -10,7 +10,7 @@ import { useProductItemRevenueInSubProduct } from '@/hooks/useProductItemRevenue
  *
  * Uses real API data from:
  * POST /subscription_revenue/metrics?level=product_item
- * Body: { "sub_product_name": ["EG Care Premium"] }
+ * Body: { "sub_product_name": ["EG Care Premium"] } or { "product_name": ["Product A"] }
  */
 
 interface ProductItemRevenueData {
@@ -20,16 +20,17 @@ interface ProductItemRevenueData {
 }
 
 interface ProductItemsByRevenueProps {
-    subProductName?: string | null;  // Sub-Product Name to filter product items
+    subProductName?: string | null;  // Sub-Product Name index filter
+    productName?: string | null;     // Main product name filter
     height?: number | string;
     onProductItemClick?: (name: string) => void;
 }
 
-const ProductItemsByRevenue: React.FC<ProductItemsByRevenueProps> = ({ subProductName, height = '100%', onProductItemClick }) => {
-    console.log('[ProductItemsByRevenue] Rendered with subProductName:', subProductName);
+const ProductItemsByRevenue: React.FC<ProductItemsByRevenueProps> = ({ subProductName, productName, height = '100%', onProductItemClick }) => {
+    console.log('[ProductItemsByRevenue] Rendered with filters:', { subProductName, productName });
 
-    // Fetch product items for this Sub-Product from API
-    const { productItems, isLoading } = useProductItemRevenueInSubProduct(subProductName);
+    // Fetch product items from API
+    const { productItems, isLoading } = useProductItemRevenue(subProductName, productName);
 
     console.log('[ProductItemsByRevenue] Product Items from hook:', {
         count: productItems?.length,

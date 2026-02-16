@@ -13,6 +13,7 @@ const OpenVsClosedTickets = lazy(() => import('@/components/common/charts/OpenVs
 const RegionDistribution = lazy(() => import('@/components/common/charts/RegionDistribution/RegionDistribution'));
 const MonthlyChurnRate = lazy(() => import('@/components/common/charts/MonthlyChurnRate/MonthlyChurnRate'));
 const ChannelUsage = lazy(() => import('@/components/common/charts/ChannelUsage/ChannelUsage'));
+const ChurnDistribution = lazy(() => import('@/components/common/charts/ChurnDistribution/ChurnDistribution'));
 
 const ChartLoader = () => (
     <div className="w-full h-full flex items-center justify-center bg-slate-50/50 rounded-xl">
@@ -72,8 +73,8 @@ const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productI
                             </div>
                         </BentoGridItem>
 
-                        {/* Row 2: Sub-Product Revenue Trend (6x2) + Monthly Churn Timeline (6x2) */}
-                        <BentoGridItem size="6x2" title="Sub-Product Monthly Revenue" description="Revenue trends for this sub-product" showHeader noPadding>
+                        {/* Row 2: Sub-Product Revenue Trend (4x2) + Monthly Churn Timeline (4x2) + Overall Churn Distribution (4x2) */}
+                        <BentoGridItem size="4x2" title="Sub-Product Monthly Revenue" description="Revenue trends for this sub-product" showHeader noPadding>
                             <div className="h-full w-full p-4">
                                 <Suspense fallback={<ChartLoader />}>
                                     <SubProductRevenueTrendChart subProductName={mainSubProductName} />
@@ -81,10 +82,18 @@ const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productI
                             </div>
                         </BentoGridItem>
 
-                        <BentoGridItem size="6x2" title="Monthly Churn Timeline" description="Product-level churn trends" showHeader noPadding>
+                        <BentoGridItem size="4x2" title="Monthly Churn Timeline" description="Product-level churn trends" showHeader noPadding>
                             <div className="h-full w-full p-4">
                                 <Suspense fallback={<ChartLoader />}>
                                     <MonthlyChurnRate productName={mainProductName} height="100%" />
+                                </Suspense>
+                            </div>
+                        </BentoGridItem>
+
+                        <BentoGridItem size="4x2" title="Overall Churn Distribution" description="Cumulative churn status distribution" showHeader noPadding>
+                            <div className="h-full w-full p-4">
+                                <Suspense fallback={<ChartLoader />}>
+                                    <ChurnDistribution subProductName={mainSubProductName} />
                                 </Suspense>
                             </div>
                         </BentoGridItem>
