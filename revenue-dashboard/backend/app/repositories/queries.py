@@ -93,7 +93,7 @@ SUBSCRIPTION_LEVEL_CONFIG = {
         "default_metrics": [
             "total_revenue",
             "total_product_item",
-            "total_customer"
+            "total_customer",
             "average_revenue"
         ],
     },
@@ -102,7 +102,7 @@ SUBSCRIPTION_LEVEL_CONFIG = {
         "dimensions": SUBSCRIPTION_DIMENSION_REGISTRY["product_item"],
         "default_metrics": [
             "total_revenue",
-            "total_customer"
+            "total_customer",
             "average_revenue"
         ],
     }
@@ -139,5 +139,8 @@ CHURN_METRIC_MAP = {
     "country_code": SubscriptionRevenueLabeled.Customer_Country_Code,
 
 }
+
+
+
 
 

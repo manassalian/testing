@@ -1,5 +1,5 @@
 from typing import List, Optional, Dict, Any
-from sqlalchemy import select, func, case, and_,cast,Numeric,Integer
+from sqlalchemy import select, func, case, and_,cast,Numeric,Integer,distinct
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import SQLAlchemyError
 from ..models.ml_layer import SubscriptionRevenueLabeled
@@ -159,3 +159,199 @@ class ChurnMetricRepository:
 
         except Exception as e:
             raise RuntimeError("Unexpected error while fetching churn metrics") from e
+
+    @classmethod
+    async def get_churn_rate(
+            cls,
+            db: AsyncSession,
+            level: str,
+            filters: Optional[Dict[str, Any]] = None,
+    ) -> List[Dict[str, Any]]:
+
+        try:
+            filters = filters or {}
+
+            if level not in CHURN_LEVEL_MAP:
+                raise ValueError(f"Invalid level: {level}")
+
+            level_column = CHURN_LEVEL_MAP[level]
+
+            # ---------------------------------------------------
+            # BASE QUERY FOR FILTERING
+            # ---------------------------------------------------
+            base_conditions = []
+
+            for col_name, value in filters.items():
+                column_attr = getattr(SubscriptionRevenueLabeled, col_name, None)
+                if not column_attr:
+                    continue
+
+                if (
+                        isinstance(value, list)
+                        and len(value) == 2
+                        and col_name == "Churn_Month"
+                ):
+                    base_conditions.append(column_attr.between(value[0], value[1]))
+
+                elif isinstance(value, list):
+                    base_conditions.append(column_attr.in_(value))
+
+                else:
+                    base_conditions.append(column_attr == value)
+
+            # ---------------------------------------------------
+            # CTE 1: CHURNED CUSTOMERS (by Churn_Month)
+            # ---------------------------------------------------
+            churned_query = select(
+                cast(SubscriptionRevenueLabeled.Churn_Month, Integer).label("churn_month"),
+                SubscriptionRevenueLabeled.Business_Unit,
+                SubscriptionRevenueLabeled.Main_Product_Name,
+                SubscriptionRevenueLabeled.Sub_Product_Name,
+                SubscriptionRevenueLabeled.Product_Item_Name,
+                SubscriptionRevenueLabeled.Customer,
+            ).where(
+                SubscriptionRevenueLabeled.Churn_Status == "Churned"
+            )
+
+            if base_conditions:
+                churned_query = churned_query.where(and_(*base_conditions))
+
+            churned_subq = churned_query.subquery("churned_customers")
+
+            # ---------------------------------------------------
+            # CTE 2: ACTIVE CUSTOMERS (by Month)
+            # ---------------------------------------------------
+            active_query = select(
+                cast(SubscriptionRevenueLabeled.Month, Integer).label("month"),
+                SubscriptionRevenueLabeled.Business_Unit,
+                SubscriptionRevenueLabeled.Main_Product_Name,
+                SubscriptionRevenueLabeled.Sub_Product_Name,
+                SubscriptionRevenueLabeled.Product_Item_Name,
+                SubscriptionRevenueLabeled.Customer,
+            ).where(
+                SubscriptionRevenueLabeled.Churn_Status.in_(["Active", "Churned"])
+            )
+
+            if base_conditions:
+                active_query = active_query.where(and_(*base_conditions))
+
+            active_subq = active_query.subquery("active_customers")
+
+            # ---------------------------------------------------
+            # AGGREGATIONS
+            # ---------------------------------------------------
+            churned_count = func.count(distinct(churned_subq.c.Customer)).label("churned_count")
+            active_count = func.count(distinct(active_subq.c.Customer)).label("active_count")
+
+            churn_rate = func.round(
+                (cast(churned_count, Numeric) * 100.0) /
+                func.nullif(cast(active_count, Numeric), 0),
+                2
+            ).label("churn_rate_percent")
+
+            # ---------------------------------------------------
+            # BUILD FINAL QUERY WITH JOIN
+            # ---------------------------------------------------
+            if level_column is None:
+                # Overall level - no business unit grouping
+                churned_agg = (
+                    select(
+                        churned_subq.c.churn_month,
+                        churned_count
+                    )
+                    .select_from(churned_subq)
+                    .group_by(churned_subq.c.churn_month)
+                ).subquery("churned_agg")
+
+                active_agg = (
+                    select(
+                        active_subq.c.month,
+                        active_count
+                    )
+                    .select_from(active_subq)
+                    .group_by(active_subq.c.month)
+                ).subquery("active_agg")
+
+                query = (
+                    select(
+                        churned_agg.c.churn_month,
+                        churned_agg.c.churned_count,
+                        active_agg.c.active_count,
+                        func.round(
+                            (cast(churned_agg.c.churned_count, Numeric) * 100.0) /
+                            func.nullif(cast(active_agg.c.active_count, Numeric), 0),
+                            2
+                        ).label("churn_rate_percent")
+                    )
+                    .select_from(
+                        churned_agg.outerjoin(
+                            active_agg,
+                            churned_agg.c.churn_month == active_agg.c.month
+                        )
+                    )
+                    .order_by(churned_agg.c.churn_month)
+                )
+
+            else:
+                # With business unit or product level grouping
+                level_col_churned = getattr(churned_subq.c, level_column.key)
+                level_col_active = getattr(active_subq.c, level_column.key)
+
+                churned_agg = (
+                    select(
+                        churned_subq.c.churn_month,
+                        level_col_churned.label(level),
+                        churned_count
+                    )
+                    .select_from(churned_subq)
+                    .group_by(churned_subq.c.churn_month, level_col_churned)
+                ).subquery("churned_agg")
+
+                active_agg = (
+                    select(
+                        active_subq.c.month,
+                        level_col_active.label(level),
+                        active_count
+                    )
+                    .select_from(active_subq)
+                    .group_by(active_subq.c.month, level_col_active)
+                ).subquery("active_agg")
+
+                query = (
+                    select(
+                        churned_agg.c.churn_month,
+                        getattr(churned_agg.c, level),
+                        churned_agg.c.churned_count,
+                        active_agg.c.active_count,
+                        func.round(
+                            (cast(churned_agg.c.churned_count, Numeric) * 100.0) /
+                            func.nullif(cast(active_agg.c.active_count, Numeric), 0),
+                            2
+                        ).label("churn_rate_percent")
+                    )
+                    .select_from(
+                        churned_agg.outerjoin(
+                            active_agg,
+                            and_(
+                                churned_agg.c.churn_month == active_agg.c.month,
+                                getattr(churned_agg.c, level) == getattr(active_agg.c, level)
+                            )
+                        )
+                    )
+                    .order_by(churned_agg.c.churn_month, getattr(churned_agg.c, level))
+                )
+
+            print("Churn Rate Query:", query)
+
+            result = await db.execute(query)
+            return result.mappings().all()
+
+        except SQLAlchemyError as db_error:
+            raise RuntimeError(
+                "Database error while calculating churn rate"
+            ) from db_error
+
+        except Exception as e:
+            raise RuntimeError(
+                "Unexpected error while calculating churn rate"
+            ) from e

@@ -10,6 +10,7 @@ router = APIRouter(prefix="/subscription_revenue", tags=["subscription-revenue"]
 
 @router.post("/metrics", response_model=List[RevenueMetricResponse],response_model_exclude_none=True)
 async def get_revenue_metrics(
+    current_user: CurrentUser,
     level: str = Query(..., description="Aggregation level"),
     extra_dimensions: list[str] = Query(default=[]),
     extra_metrics: list[str] = Query(default=[]),
