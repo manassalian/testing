@@ -17,15 +17,7 @@ const MonthlyChurnRate = lazy(() => import('@/components/common/charts/MonthlyCh
 const MonthlyTicketsRaised = lazy(() => import('@/components/common/charts/MonthlyTicketsRaised/MonthlyTicketsRaised'));
 const ChannelUsage = lazy(() => import('@/components/common/charts/ChannelUsage/ChannelUsage'));
 
-const ChartLoader = () => (
-    <div className="w-full h-full flex items-center justify-center bg-slate-50 rounded-lg">
-        <div className="flex gap-2">
-            <div className="w-2 h-2 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
-            <div className="w-2 h-2 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
-            <div className="w-2 h-2 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
-        </div>
-    </div>
-);
+import { ChartLoader } from '@/components/common';
 
 /**
  * Stage1_BU - Business Unit Dashboard

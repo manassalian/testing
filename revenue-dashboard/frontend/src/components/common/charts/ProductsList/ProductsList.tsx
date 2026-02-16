@@ -4,6 +4,7 @@ import { cn } from '@/utils/classnames';
 import { formatRevenue } from '@/utils/formatters';
 import { useProductRevenueInBU } from '@/hooks/useProductRevenueInBU';
 import { useProductChurnRisk } from '@/hooks/useProductChurnRisk';
+import { ChartLoader } from '@/components/common';
 
 /**
  * ProductsList - Interactive list of products with drill-down capability
@@ -131,18 +132,7 @@ const ProductsList: React.FC<ProductsListProps> = ({ buId, onProductClick }) => 
 
     // Show loading state
     if (isLoading) {
-        return (
-            <div className="h-full flex items-center justify-center">
-                <div className="flex flex-col items-center gap-3">
-                    <div className="flex gap-2">
-                        <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
-                        <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
-                        <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
-                    </div>
-                    <p className="text-sm font-semibold text-slate-500">Loading products...</p>
-                </div>
-            </div>
-        );
+        return <ChartLoader />;
     }
 
     // Show empty state

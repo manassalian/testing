@@ -1,6 +1,7 @@
 import React from 'react';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { useChurnDistribution } from '@/hooks/useChurnDistribution';
+import { ChartLoader } from '@/components/common';
 
 /**
  * ChurnDistribution - Pie chart showing distribution of churned vs active customers
@@ -22,11 +23,7 @@ const ChurnDistribution: React.FC<ChurnDistributionProps> = ({ buId }) => {
   const { data, totalCustomers, isLoading, error } = useChurnDistribution(buId);
 
   if (isLoading) {
-    return (
-      <div className="w-full h-full flex items-center justify-center text-slate-400">
-        <p>Loading churn distribution...</p>
-      </div>
-    );
+    return <ChartLoader />;
   }
 
   if (error) {

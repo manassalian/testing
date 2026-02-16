@@ -127,7 +127,11 @@ const App: React.FC = () => {
         else if (scope.buId) updateScope('buId', null);
     };
 
-    if (!isAuthenticated && !loading) {
+    if (loading) {
+        return null;
+    }
+
+    if (!isAuthenticated) {
         return <LandingPage />;
     }
 

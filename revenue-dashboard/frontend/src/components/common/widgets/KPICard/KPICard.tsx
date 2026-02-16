@@ -11,7 +11,7 @@ import { RESPONSIVE_CONFIG } from '@/config/responsive.config';
 export interface KPICardProps {
     id: string;
     label: string;
-    value: string;
+    value: React.ReactNode;
     trend?: string;
     trendUp?: boolean;
     icon: LucideIcon;

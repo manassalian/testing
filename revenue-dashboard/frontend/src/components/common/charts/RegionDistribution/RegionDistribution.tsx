@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ComposableMap, Geographies, Geography, ZoomableGroup } from 'react-simple-maps';
 import { ChevronDown, Check, ZoomIn, ZoomOut } from 'lucide-react';
 import { cn } from '@/utils/classnames';
+import { ChartLoader } from '@/components/common';
 import { useGeographicRevenueData } from '@/hooks/useGeographicRevenueData';
 import { getISOFromName } from '@/utils/countryMapping';
 import worldMap from 'world-atlas/countries-110m.json';
@@ -17,7 +18,6 @@ import worldMap from 'world-atlas/countries-110m.json';
  * - Supports BU-level filtering via buId prop
  *
  * File: RegionDistribution.tsx
- * Lines: 1-350
  */
 
 interface RegionDistributionProps {
@@ -28,11 +28,15 @@ interface RegionDistributionProps {
 }
 
 const RegionDistribution: React.FC<RegionDistributionProps> = ({ buId, productName, subProductName, itemProductName }) => {
-    const data = useGeographicRevenueData(buId, productName, subProductName, itemProductName);
+    const { isLoading, ...data } = useGeographicRevenueData(buId, productName, subProductName, itemProductName);
     const [selectedCountry, setSelectedCountry] = useState<string | null>('NO');
     const [hoveredCountry, setHoveredCountry] = useState<string | null>(null);
     const [dropdownOpen, setDropdownOpen] = useState(false);
     const [zoom, setZoom] = useState(100); // 100 = baseline (was 80%), can only zoom IN
+
+    if (isLoading) {
+        return <ChartLoader />;
+    }
 
     const handleCountrySelect = (code: string) => {
         setSelectedCountry(prev => prev === code ? null : code);
@@ -204,7 +208,7 @@ const RegionDistribution: React.FC<RegionDistributionProps> = ({ buId, productNa
                                             className="w-2 h-2 rounded-full ring-2 ring-offset-1"
                                             style={{
                                                 backgroundColor: data.getCountryByCode(hoveredCountry)?.color,
-                                                ringColor: `${data.getCountryByCode(hoveredCountry)?.color}40`
+                                                boxShadow: `0 0 0 2px ${data.getCountryByCode(hoveredCountry)?.color}40`
                                             }}
                                         />
                                         <span className="font-black text-xs text-slate-900 tracking-tight">
@@ -249,36 +253,34 @@ const RegionDistribution: React.FC<RegionDistributionProps> = ({ buId, productNa
                 {/* Top 5 Labels - Vertical */}
                 <div className="flex-1 p-2 space-y-1.5 overflow-y-auto">
                     {data.topCountries.map((country, idx) => (
-                        <button
+                        <div
                             key={country.code}
-                            onClick={() => handleCountrySelect(country.code)}
+                            onMouseEnter={() => setHoveredCountry(country.code)}
+                            onMouseLeave={() => setHoveredCountry(null)}
                             className={cn(
-                                'w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition-all duration-300 border group',
-                                selectedCountry === country.code
-                                    ? 'border-slate-700 bg-white scale-105 shadow-lg'
-                                    : 'border-slate-200/50 bg-white/60 hover:border-slate-400 hover:scale-102 hover:shadow-md hover:bg-white'
+                                'w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition-all duration-300 border group cursor-default',
+                                hoveredCountry === country.code
+                                    ? 'border-indigo-400 bg-white scale-102 shadow-md'
+                                    : 'border-slate-200/50 bg-white/60'
                             )}
                             style={{
-                                animationDelay: `${idx * 60}ms`,
-                                backgroundColor: selectedCountry === country.code
-                                    ? `${country.color}08`
-                                    : undefined
+                                animationDelay: `${idx * 60}ms`
                             }}
                         >
                             <div
                                 className="w-5 h-5 rounded-full flex-shrink-0 transition-all duration-300"
                                 style={{
                                     backgroundColor: country.color,
-                                    boxShadow: selectedCountry === country.code
-                                        ? `0 0 0 3px ${country.color}25, 0 4px 16px ${country.color}35`
-                                        : '0 2px 8px rgba(0,0,0,0.12)',
-                                    transform: selectedCountry === country.code ? 'scale(1.15)' : 'scale(1)'
+                                    boxShadow: hoveredCountry === country.code
+                                        ? `0 0 0 3px ${country.color}25, 0 4px 12px ${country.color}35`
+                                        : '0 2px 6px rgba(0,0,0,0.08)',
+                                    transform: hoveredCountry === country.code ? 'scale(1.1)' : 'scale(1)'
                                 }}
                             />
                             <span className="font-black text-sm text-slate-800 tracking-tight">
                                 {country.code}
                             </span>
-                        </button>
+                        </div>
                     ))}
 
                     {/* Others Dropdown */}
@@ -356,7 +358,7 @@ const RegionDistribution: React.FC<RegionDistributionProps> = ({ buId, productNa
                                 className="w-3 h-3 rounded-full flex-shrink-0 ring-2 ring-offset-1"
                                 style={{
                                     backgroundColor: selectedData.color,
-                                    ringColor: `${selectedData.color}40`
+                                    boxShadow: `0 0 0 2px ${selectedData.color}40`
                                 }}
                             />
                             <span className="font-black text-xs text-slate-900 tracking-tight">

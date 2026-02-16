@@ -62,8 +62,10 @@ export interface RevenueMetricsRequest {
 export interface RevenueMetricsResponse {
   // Level fields (present based on level and extra_dimensions)
   month?: string;
+  date_key?: number;
   quarter?: string;
   country?: string;
+  country_code?: string;
   bu?: string;
   bu_id?: string;
   bu_name?: string;

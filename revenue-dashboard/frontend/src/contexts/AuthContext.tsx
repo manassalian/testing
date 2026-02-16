@@ -22,9 +22,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const [keycloakToken, setKeycloakToken] = useState<string | null>(null);
     const [localToken, setLocalToken] = useState<string | null>(null);
     const [buId, setBuId] = useState<string | null>(null);
-    // Check if we are in a redirect loop from Keycloak to show loading immediately
-    const isRedirect = window.location.search.includes('code=') || window.location.search.includes('state=');
-    const [loading, setLoading] = useState(isRedirect);
+    // Capture SSO redirect status at mount - standard standard standard standard Keycloak params
+    const [isSSORedirect] = useState(() =>
+        window.location.search.includes('code=') ||
+        window.location.search.includes('state=') ||
+        window.location.hash.includes('code=') ||
+        window.location.hash.includes('state=')
+    );
+
+    const [loading, setLoading] = useState(true);
 
     const loginAsGuest = useCallback(() => {
         setIsAuthenticated(true);
@@ -54,8 +60,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setLocalToken(token);
             localStorage.setItem('auth_token', token);
             setBuId(data.bu_id);
-            // Optionally store user details from data if available
-            console.log('Token exchanged successfully, Local Token set.');
+            console.log('Local token exchange complete.');
         } catch (error) {
             console.error('Error exchanging token:', error);
         }
@@ -63,7 +68,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     useEffect(() => {
         const initAuth = async () => {
-            // If we already have a mock dev token, stay logged in
+            // Check for mock session first
             if (localStorage.getItem('auth_token') === 'mock_dev_token') {
                 setIsAuthenticated(true);
                 setUser({ name: 'Guest Developer', preferred_username: 'dev_guest' });
@@ -72,6 +77,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             }
 
             try {
+                // Initialize Keycloak
                 const authenticated = await keycloakManager.initKeycloak();
                 setIsAuthenticated(authenticated);
 
@@ -79,47 +85,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     const kc = keycloakManager.getKeycloakInstance();
                     setKeycloakToken(kc.token || null);
 
-                    // FIX: Wait for token exchange to complete before proceeding
+                    const authTasks: Promise<any>[] = [];
+
+                    // Backend token exchange
                     if (kc.token) {
-                        try {
-                            await exchangeToken(kc.token);
-
-                            // FIX: Verify token was actually stored
-                            const storedToken = localStorage.getItem('auth_token');
-                            if (!storedToken || storedToken === 'mock_dev_token') {
-                                console.error("Token exchange completed but no valid token stored");
-                                setIsAuthenticated(false);
-                                setLocalToken(null);
-                                setLoading(false);
-                                return;
-                            }
-
-                            console.log("✅ Token exchange verified, localToken ready");
-                        } catch (e) {
-                            console.error("Token exchange failed", e);
-                            setIsAuthenticated(false); // FIX: Reset auth state on failure
-                            setLocalToken(null);
-                            setLoading(false);
-                            return;
-                        }
+                        authTasks.push(exchangeToken(kc.token));
                     }
 
-                    // Load user profile
-                    try {
-                        const profile = await kc.loadUserProfile();
-                        console.log("Loaded Keycloak Profile:", profile);
-
-                        // Construct a displayable user object even if some fields are missing
-                        const userProfile = {
+                    // User profile load
+                    authTasks.push(kc.loadUserProfile().then(profile => {
+                        setUser({
                             ...profile,
-                            name: profile.firstName && profile.lastName ? `${profile.firstName} ${profile.lastName}` : (profile.username || profile.email || 'Keycloak User'),
+                            name: profile.firstName && profile.lastName ? `${profile.firstName} ${profile.lastName}` : (profile.username || profile.email || 'User'),
                             preferred_username: profile.username || profile.email
-                        };
-
-                        setUser(userProfile);
-                    } catch (err) {
-                        console.error('Failed to load user profile', err);
-                        // Fallback using token parsing if profile load fails
+                        });
+                    }).catch(() => {
                         if (kc.tokenParsed) {
                             const parsed = kc.tokenParsed as any;
                             setUser({
@@ -127,35 +107,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                                 preferred_username: parsed.preferred_username || parsed.email
                             });
                         }
+                    }));
+
+                    // Only wait for token exchange if we don't have a local session yet
+                    if (kc.token && !localStorage.getItem('auth_token')) {
+                        await exchangeToken(kc.token);
+                    } else if (kc.token) {
+                        exchangeToken(kc.token); // Silently sync in background
                     }
-                } else {
-                    setUser(null);
-                    setIsAuthenticated(false);
                 }
             } catch (error) {
                 console.error('Auth initialization error:', error);
-                setIsAuthenticated(false); // FIX: Ensure auth is false on error
+                setIsAuthenticated(false);
             } finally {
-                // FIX: Only stop loading after ALL auth operations complete
-                // This ensures localToken is set before components try to fetch data
-                setLoading(false);
+                setLoading(false); // ALWAYS release loading once check is done
             }
         };
 
         initAuth();
 
-        // Listen for token refreshes
-        keycloakManager.onTokenRefresh((newToken) => {
+        const handleTokenRefresh = (newToken: string) => {
             setKeycloakToken(newToken);
-            // Re-exchange token on refresh to keep local session alive?
-            // Depends on backend token expiry vs KC token expiry.
-            // For now, let's re-exchange to be safe.
             exchangeToken(newToken);
-        });
+        };
+
+        keycloakManager.onTokenRefresh(handleTokenRefresh);
     }, [exchangeToken]);
 
     const login = () => {
-        console.log('Login button clicked, triggering Keycloak login...');
         keycloakManager.login();
     };
 
@@ -168,12 +147,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(null);
     };
 
-    // Minimal Loading Screen
-    if (loading) {
+    // Splash screen ONLY for SSO redirects
+    if (loading && isSSORedirect) {
         return (
-            <div className="fixed inset-0 bg-white/50 backdrop-blur-sm z-50 flex flex-col items-center justify-center animate-in fade-in duration-200">
-                <div className="w-10 h-10 rounded-full border-2 border-indigo-100 border-t-indigo-600 animate-spin" />
-                <span className="mt-3 text-[10px] font-bold tracking-[0.2em] text-indigo-400 uppercase">Authenticating</span>
+            <div className="fixed inset-0 bg-white z-[9999] flex flex-col items-center justify-center gap-6">
+                <style dangerouslySetInnerHTML={{
+                    __html: `
+                    @keyframes custom-bounce {
+                        0%, 100% { transform: translateY(0); }
+                        50% { transform: translateY(-10px); }
+                    }
+                    .dot-bounce {
+                        animation: custom-bounce 0.6s infinite ease-in-out;
+                    }
+                `}} />
+                <div className="flex gap-2.5">
+                    <div className="w-3 h-3 bg-indigo-600 rounded-full dot-bounce" style={{ animationDelay: '0s' }} />
+                    <div className="w-3 h-3 bg-indigo-600 rounded-full dot-bounce" style={{ animationDelay: '0.1s' }} />
+                    <div className="w-3 h-3 bg-indigo-600 rounded-full dot-bounce" style={{ animationDelay: '0.2s' }} />
+                </div>
+                <span className="text-[11px] font-black uppercase tracking-[0.3em] text-slate-400">Authenticating</span>
             </div>
         );
     }

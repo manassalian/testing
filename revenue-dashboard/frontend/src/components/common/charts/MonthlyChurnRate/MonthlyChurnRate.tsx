@@ -1,6 +1,7 @@
 import React from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useMonthlyChurnRate } from '@/hooks/useMonthlyChurnRate';
+import { ChartLoader } from '@/components/common';
 
 interface MonthlyChurnRateProps {
   buId?: string | null;
@@ -20,11 +21,7 @@ const MonthlyChurnRate: React.FC<MonthlyChurnRateProps> = ({
   const { data, isLoading, error } = useMonthlyChurnRate(buId, productName, subProductName, itemProductName);
 
   if (isLoading) {
-    return (
-      <div className="w-full h-full flex items-center justify-center text-slate-400">
-        <p>Loading churn data...</p>
-      </div>
-    );
+    return <ChartLoader />;
   }
 
   if (error) {

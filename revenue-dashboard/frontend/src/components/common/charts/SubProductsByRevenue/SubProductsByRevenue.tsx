@@ -3,6 +3,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { DollarSign } from 'lucide-react';
 import { formatRevenue } from '@/utils/formatters';
 import { useSubProductRevenueInProduct } from '@/hooks/useSubProductRevenueInProduct';
+import { ChartLoader } from '@/components/common';
 
 /**
  * SubProductsByRevenue - Bar chart showing sub-products ranked by revenue
@@ -62,18 +63,7 @@ const SubProductsByRevenue: React.FC<SubProductsByRevenueProps> = ({ productName
 
     // Show loading state
     if (isLoading) {
-        return (
-            <div className="h-full flex items-center justify-center">
-                <div className="flex flex-col items-center gap-3">
-                    <div className="flex gap-2">
-                        <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
-                        <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
-                        <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
-                    </div>
-                    <p className="text-sm font-semibold text-slate-500">Loading sub-products...</p>
-                </div>
-            </div>
-        );
+        return <ChartLoader />;
     }
 
     // Show empty state if no data

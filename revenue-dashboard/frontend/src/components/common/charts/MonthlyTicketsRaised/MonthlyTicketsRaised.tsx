@@ -1,6 +1,7 @@
 import React from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useTicketTrends } from '@/hooks/useTicketTrends';
+import { ChartLoader } from '@/components/common';
 
 interface MonthlyTicketsRaisedProps {
   buId?: string | null;
@@ -17,7 +18,11 @@ const MonthlyTicketsRaised: React.FC<MonthlyTicketsRaisedProps> = ({
   itemProductName,
   height = 300
 }) => {
-  const { data } = useTicketTrends({ buId, productId, subProductId, itemProductName });
+  const { data, isLoading } = useTicketTrends({ buId, productId, subProductId, itemProductName });
+
+  if (isLoading) {
+    return <ChartLoader />;
+  }
 
   if (!data || data.length === 0) {
     return (
@@ -60,7 +65,7 @@ const MonthlyTicketsRaised: React.FC<MonthlyTicketsRaisedProps> = ({
             fontSize: '14px',
             padding: '12px 16px'
           }}
-          formatter={(value: number) => [value, 'Tickets Raised']}
+          formatter={(value: number | undefined) => [value || 0, 'Tickets Raised']}
           cursor={{ fill: 'rgba(245, 158, 11, 0.1)' }}
         />
         <Bar

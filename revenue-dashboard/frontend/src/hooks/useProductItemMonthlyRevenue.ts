@@ -14,11 +14,7 @@ import { useDateRangeStore } from '@/store/dateRangeStore';
 import { useActiveStageStore } from '@/store/activeStageStore';
 import { isDateRangeValid } from '@/utils/dateRange';
 
-export interface MonthlyRevenueDataPoint {
-  month: string;  // YYYYMM format (e.g., "202601")
-  revenue: number;
-  formattedMonth?: string;  // Optional formatted display (e.g., "Jan 2026")
-}
+import { MonthlyRevenueDataPoint } from '@/types/revenue';
 
 interface ProductItemMonthlyRevenueResult {
   data: MonthlyRevenueDataPoint[];
@@ -37,7 +33,7 @@ function formatMonth(dateKey: string | number): string {
   const month = dateStr.substring(4, 6);
 
   const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-                      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const monthIndex = parseInt(month) - 1;
 
   return `${monthNames[monthIndex]} ${year}`;

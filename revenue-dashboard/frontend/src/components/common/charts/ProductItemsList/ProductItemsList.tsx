@@ -3,6 +3,7 @@ import { ChevronRight, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { cn } from '@/utils/classnames';
 import { formatRevenue } from '@/utils/formatters';
 import { useProductItemRevenueInSubProduct } from '@/hooks/useProductItemRevenueInSubProduct';
+import { ChartLoader } from '@/components/common';
 
 /**
  * ProductItemsList - Interactive list of product items with drill-down capability
@@ -114,18 +115,7 @@ const ProductItemsList: React.FC<ProductItemsListProps> = ({ subProductName, onP
 
     // Show loading state
     if (isLoading) {
-        return (
-            <div className="h-full flex items-center justify-center">
-                <div className="flex flex-col items-center gap-3">
-                    <div className="flex gap-2">
-                        <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
-                        <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
-                        <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
-                    </div>
-                    <p className="text-sm font-semibold text-slate-500">Loading product items...</p>
-                </div>
-            </div>
-        );
+        return <ChartLoader />;
     }
 
     // Show empty state

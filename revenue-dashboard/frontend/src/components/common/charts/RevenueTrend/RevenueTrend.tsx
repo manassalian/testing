@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
 import { TrendingUp } from 'lucide-react';
+import { ChartLoader } from '@/components/common';
 import { useProductMonthlyRevenue } from '@/hooks/useProductMonthlyRevenue';
 import { useSubProductMonthlyRevenue } from '@/hooks/useSubProductMonthlyRevenue';
 import { useProductItemMonthlyRevenue } from '@/hooks/useProductItemMonthlyRevenue';
@@ -60,14 +61,14 @@ const RevenueTrend: React.FC<RevenueTrendProps> = ({ buId, productName, subProdu
 
     // Select the appropriate data and loading state based on level
     const monthlyData = isProductItem ? productItemMonthlyData :
-                       (isSubProduct ? subProductMonthlyData :
-                       (isProduct ? productMonthlyData :
-                       (isBU ? buMonthlyData : overallMonthlyData)));
+        (isSubProduct ? subProductMonthlyData :
+            (isProduct ? productMonthlyData :
+                (isBU ? buMonthlyData : overallMonthlyData)));
 
     const isLoading = isProductItem ? isProductItemLoading :
-                     (isSubProduct ? isSubProductLoading :
-                     (isProduct ? isProductLoading :
-                     (isBU ? isBULoading : isOverallLoading)));
+        (isSubProduct ? isSubProductLoading :
+            (isProduct ? isProductLoading :
+                (isBU ? isBULoading : isOverallLoading)));
 
     console.log('[RevenueTrend] 📊 Selected data:', {
         dataLength: monthlyData?.length || 0,
@@ -114,15 +115,7 @@ const RevenueTrend: React.FC<RevenueTrendProps> = ({ buId, productName, subProdu
 
     // Show loading state
     if (isLoading) {
-        return (
-            <div className="w-full h-full flex items-center justify-center">
-                <div className="flex gap-2">
-                    <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
-                    <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
-                    <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
-                </div>
-            </div>
-        );
+        return <ChartLoader />;
     }
 
     // Show empty state

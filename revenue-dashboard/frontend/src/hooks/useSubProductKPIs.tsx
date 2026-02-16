@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { DollarSign, TrendingUp, CheckCircle, Ticket, Package } from 'lucide-react';
-import { KPICardProps } from '@/components/common/widgets/KPICard';
+import { KPICardProps, KPILoader } from '@/components/common';
 import { useSubProductRevenueMetrics } from './useSubProductRevenueMetrics';
 import { useSubProductSupportMetrics } from './useSubProductSupportMetrics';
 import { formatRevenue } from '@/utils/formatters';
@@ -30,7 +30,7 @@ export function useSubProductKPIs(subProductName?: string): KPICardProps[] {
             {
                 id: 'subproduct-total-revenue',
                 label: 'Total Revenue',
-                value: revenueLoading ? 'Loading...' : formatRevenue(totalRevenue),
+                value: revenueLoading ? <KPILoader /> : formatRevenue(totalRevenue),
                 trend: '+0% growth', // TODO: Calculate from historical data
                 trendUp: true,
                 icon: DollarSign,
@@ -39,7 +39,7 @@ export function useSubProductKPIs(subProductName?: string): KPICardProps[] {
             {
                 id: 'subproduct-avg-revenue',
                 label: 'Average Revenue',
-                value: revenueLoading ? 'Loading...' : formatRevenue(averageRevenue, 2),
+                value: revenueLoading ? <KPILoader /> : formatRevenue(averageRevenue, 2),
                 trend: 'per customer',
                 trendUp: true,
                 icon: TrendingUp,
@@ -48,7 +48,7 @@ export function useSubProductKPIs(subProductName?: string): KPICardProps[] {
             {
                 id: 'subproduct-ticket-resolution',
                 label: 'Ticket Resolution %',
-                value: supportMetrics.isLoading ? 'Loading...' : `${supportMetrics.resolutionRate.toFixed(1)}%`,
+                value: supportMetrics.isLoading ? <KPILoader /> : `${supportMetrics.resolutionRate.toFixed(1)}%`,
                 trend: 'ticket resolution',
                 trendUp: supportMetrics.resolutionRate > 50,
                 icon: CheckCircle,
@@ -57,7 +57,7 @@ export function useSubProductKPIs(subProductName?: string): KPICardProps[] {
             {
                 id: 'subproduct-total-items',
                 label: 'Total Product Items',
-                value: revenueLoading ? 'Loading...' : totalProductItems.toString(),
+                value: revenueLoading ? <KPILoader /> : totalProductItems.toString(),
                 trend: 'product items',
                 trendUp: true,
                 icon: Package,
@@ -66,7 +66,7 @@ export function useSubProductKPIs(subProductName?: string): KPICardProps[] {
             {
                 id: 'subproduct-support-tickets',
                 label: 'Total Support Tickets',
-                value: supportMetrics.isLoading ? 'Loading...' : supportMetrics.totalTickets.toLocaleString(),
+                value: supportMetrics.isLoading ? <KPILoader /> : supportMetrics.totalTickets.toLocaleString(),
                 trend: `${supportMetrics.resolvedTickets} resolved`,
                 trendUp: true,
                 icon: Ticket,

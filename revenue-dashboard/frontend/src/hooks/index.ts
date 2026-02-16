@@ -59,6 +59,7 @@ export * from './useActionImpact';
 export * from './useItemRevenueWaterfall';
 export * from './useTicketTimeline';
 export * from './useCustomerTicketHistory';
+export * from '../types/revenue';
 
 // API Integration Hooks
 export * from './useBUDimensions';
@@ -83,3 +84,4 @@ export * from './useProductMonthlyRevenue';
 export * from './useSubProductMonthlyRevenue';
 export * from './useTicketsByStatus';
 export * from './useMonthlyTicketVolume';
+export * from './useDiagnosticKPIs';
