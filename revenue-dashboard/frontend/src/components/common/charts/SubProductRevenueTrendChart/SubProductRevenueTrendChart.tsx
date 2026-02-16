@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useSubProductMonthlyRevenue } from '@/hooks/useSubProductMonthlyRevenue';
+import { ChartLoader } from '@/components/common';
 
 /**
  * SubProductRevenueTrendChart - Monthly Revenue Trend for Sub-Product Level
@@ -26,15 +27,7 @@ const SubProductRevenueTrendChart: React.FC<ChartProps> = ({ subProductName }) =
 
     // Show loading state
     if (isLoading) {
-        return (
-            <div className="w-full h-full flex items-center justify-center">
-                <div className="flex gap-2">
-                    <div className="w-2 h-2 bg-emerald-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
-                    <div className="w-2 h-2 bg-emerald-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
-                    <div className="w-2 h-2 bg-emerald-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
-                </div>
-            </div>
-        );
+        return <ChartLoader />;
     }
 
     // Show empty state

@@ -36,6 +36,7 @@ export interface EuropeRegionData {
   allCountries: CountryData[];
   totalCustomers: number;
   totalRevenue: number;
+  isLoading: boolean;
   getCountryByCode: (code: string) => CountryData | undefined;
 }
 
@@ -81,9 +82,9 @@ export function useGeographicRevenueData(buId?: string | null, productName?: str
 
   // Determine required stage based on parameters
   const requiredStage = itemProductName ? 'product_item' :
-                       subProductName ? 'sub_product' :
-                       productName ? 'product' :
-                       buId ? 'bu' : 'overall';
+    subProductName ? 'sub_product' :
+      productName ? 'product' :
+        buId ? 'bu' : 'overall';
 
   // Debug: Log enabled condition values
   if (import.meta.env.DEV) {
@@ -153,6 +154,7 @@ export function useGeographicRevenueData(buId?: string | null, productName?: str
         allCountries: [],
         totalCustomers: 0,
         totalRevenue: 0,
+        isLoading,
         getCountryByCode: () => undefined
       };
     }
@@ -199,6 +201,7 @@ export function useGeographicRevenueData(buId?: string | null, productName?: str
       allCountries,
       totalCustomers: allCountries.reduce((s, c) => s + c.customers, 0),
       totalRevenue: allCountries.reduce((s, c) => s + c.revenue, 0),
+      isLoading,
       getCountryByCode: (code: string) => allCountries.find(c => c.code === code)
     };
 

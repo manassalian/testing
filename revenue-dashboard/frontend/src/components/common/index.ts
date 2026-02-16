@@ -6,3 +6,4 @@
 export * from './widgets/KPICard';
 export * from './layout/BentoGrid';
 export * from './widgets/Selector';
+export * from './loaders';

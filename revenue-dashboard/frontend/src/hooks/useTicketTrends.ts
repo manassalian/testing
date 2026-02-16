@@ -20,6 +20,7 @@ export interface TicketTrendsResult {
   resolutionRate: number;
   resolutionTrend: number;
   resolutionData: { month: string; rate: number }[];
+  isLoading: boolean;
 }
 
 /**
@@ -72,16 +73,18 @@ export const useTicketTrends = (params: {
     }
 
     // Calculate overall resolution rate
-    const totalOpen = monthlyData.reduce((sum, d) => sum + d.open, 0);
-    const totalClosed = monthlyData.reduce((sum, d) => sum + d.closed, 0);
+    const totalOpen = monthlyData.reduce((sum, d) => sum + Number(d.open || 0), 0);
+    const totalClosed = monthlyData.reduce((sum, d) => sum + Number(d.closed || 0), 0);
     const totalAll = totalOpen + totalClosed;
 
     const rate = totalAll > 0 ? Number(((totalClosed / totalAll) * 100).toFixed(1)) : 0;
 
     // Calculate per-month resolution rate
     const history = monthlyData.map(d => {
-      const monthTotal = d.open + d.closed;
-      const monthRate = monthTotal > 0 ? Number(((d.closed / monthTotal) * 100).toFixed(1)) : 0;
+      const open = Number(d.open || 0);
+      const closed = Number(d.closed || 0);
+      const monthTotal = open + closed;
+      const monthRate = monthTotal > 0 ? Number(((closed / monthTotal) * 100).toFixed(1)) : 0;
 
       return {
         month: d.month.split(' ')[0],  // Extract "Jan" from "Jan 2026"
@@ -103,6 +106,7 @@ export const useTicketTrends = (params: {
     trend,
     resolutionRate: resolutionMetrics.rate,
     resolutionTrend: resolutionMetrics.trend,
-    resolutionData: resolutionMetrics.history
+    resolutionData: resolutionMetrics.history,
+    isLoading
   };
 };

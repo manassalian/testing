@@ -2,6 +2,7 @@
 import React, { useMemo } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { useMonthlyTicketVolume } from '@/hooks/useMonthlyTicketVolume';
+import { ChartLoader } from '@/components/common';
 
 interface OpenVsClosedTicketsProps {
   buId?: string | null;
@@ -100,11 +101,7 @@ const OpenVsClosedTickets: React.FC<OpenVsClosedTicketsProps> = ({
   }, [data, statuses]);
 
   if (isLoading) {
-    return (
-      <div className="w-full h-full flex items-center justify-center text-slate-400">
-        <p>Loading ticket data...</p>
-      </div>
-    );
+    return <ChartLoader />;
   }
 
   if (!chartData || chartData.length === 0) {

@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { DollarSign, Users, Ticket, CheckCircle } from 'lucide-react';
 import { AreaChart, Area, ResponsiveContainer, Tooltip, CartesianGrid, XAxis, LineChart, Line, BarChart, Bar } from 'recharts';
-import { KPICardProps } from '@/components/common/widgets/KPICard';
+import { KPICardProps, KPILoader } from '@/components/common';
 import { useRevenueTrend } from './useRevenueTrend';
 import { useTicketTrends } from './useTicketTrends';
 import { useChurnTimeline } from './useChurnTimeline';
@@ -76,10 +76,10 @@ export function useDiagnosticKPIs(params: KPIParams): KPICardProps[] {
     // Select the appropriate metrics based on level
     const realSupportMetrics = level === 'portfolio' ? overallMetrics
         : level === 'bu' ? buMetrics
-        : level === 'product' ? productMetrics
-        : level === 'sub-product' ? subProductMetrics
-        : level === 'item' ? itemMetrics
-        : overallMetrics; // fallback
+            : level === 'product' ? productMetrics
+                : level === 'sub-product' ? subProductMetrics
+                    : level === 'item' ? itemMetrics
+                        : overallMetrics; // fallback
 
     const prefix = level.charAt(0).toUpperCase() + level.slice(1);
 
@@ -94,13 +94,15 @@ export function useDiagnosticKPIs(params: KPIParams): KPICardProps[] {
                 id: `${level}-revenue`,
                 label: level === 'portfolio' ? 'Total Revenue' : `${prefix} Revenue`,
                 // Use real API data for portfolio AND item levels, fallback to mock for others
-                value: level === 'portfolio' && !revenueLoading
-                    ? formatRevenue(totalRevenue)
-                    : level === 'item' && !itemRevenueLoading
-                    ? formatRevenue(itemTotalRevenue)
-                    : revenueData.length > 0
-                    ? formatRevenue(revenueData[revenueData.length - 1].revenue * 1000) // Mock data is in thousands
-                    : '$0',
+                value: revenueLoading || (level === 'item' && itemRevenueLoading)
+                    ? <KPILoader />
+                    : level === 'portfolio'
+                        ? formatRevenue(totalRevenue)
+                        : level === 'item'
+                            ? formatRevenue(itemTotalRevenue)
+                            : revenueData.length > 0
+                                ? formatRevenue(revenueData[revenueData.length - 1].revenue * 1000)
+                                : '$0',
                 trend: `${revenueGrowth > 0 ? '+' : ''}${revenueGrowth}%`,
                 trendUp: revenueGrowth >= 0,
                 icon: DollarSign,
@@ -140,11 +142,13 @@ export function useDiagnosticKPIs(params: KPIParams): KPICardProps[] {
                 id: `${level}-avg-revenue`,
                 label: level === 'portfolio' ? 'Average Revenue' : `${prefix} Avg Revenue`,
                 // Use real API data for item level, fallback to mock for others
-                value: level === 'item' && !itemRevenueLoading && itemAvgRevenue > 0
-                    ? formatRevenue(itemAvgRevenue)
-                    : avgRevenue > 0
-                    ? formatRevenue(avgRevenue * 1000) // Mock data is in thousands
-                    : '$0',
+                value: revenueLoading || (level === 'item' && itemRevenueLoading)
+                    ? <KPILoader />
+                    : level === 'item' && itemAvgRevenue > 0
+                        ? formatRevenue(itemAvgRevenue)
+                        : avgRevenue > 0
+                            ? formatRevenue(avgRevenue * 1000)
+                            : '$0',
                 trend: `per period`,
                 trendUp: true,
                 icon: DollarSign,
@@ -181,11 +185,13 @@ export function useDiagnosticKPIs(params: KPIParams): KPICardProps[] {
                 id: `${level}-churn`,
                 label: level === 'portfolio' ? 'Overall Churn Rate' : `${prefix} Churn Rate`,
                 // Use real API data for portfolio AND item levels, fallback to mock for others
-                value: level === 'portfolio' && !churnLoading && churnRatePercent != null
-                    ? `${Number(churnRatePercent).toFixed(1)}%`
-                    : level === 'item' && !itemChurnLoading && itemChurnRate != null
-                    ? `${Number(itemChurnRate).toFixed(1)}%`
-                    : `${avgChurnRate}%`,
+                value: churnLoading || (level === 'item' && itemChurnLoading)
+                    ? <KPILoader />
+                    : level === 'portfolio' && churnRatePercent != null
+                        ? `${Number(churnRatePercent).toFixed(1)}%`
+                        : level === 'item' && itemChurnRate != null
+                            ? `${Number(itemChurnRate).toFixed(1)}%`
+                            : `${avgChurnRate}%`,
                 trend: `${churnTrend > 0 ? '+' : ''}${churnTrend}%`,
                 trendUp: churnTrend <= 0,
                 icon: Users,
@@ -217,9 +223,9 @@ export function useDiagnosticKPIs(params: KPIParams): KPICardProps[] {
                 id: `${level}-tickets`,
                 label: level === 'portfolio' ? 'Support Volume' : `${prefix} Tickets`,
                 // Use real backend data for all levels
-                value: !realSupportMetrics.isLoading
-                    ? `${realSupportMetrics.totalTickets.toLocaleString()}`
-                    : (ticketData.length > 0 ? `${ticketData[ticketData.length - 1].tickets}` : '0'),
+                value: realSupportMetrics.isLoading
+                    ? <KPILoader />
+                    : `${realSupportMetrics.totalTickets.toLocaleString()}`,
                 trend: `${ticketTrend > 0 ? '+' : ''}${ticketTrend}%`,
                 trendUp: ticketTrend <= 0,
                 icon: Ticket,
@@ -251,9 +257,9 @@ export function useDiagnosticKPIs(params: KPIParams): KPICardProps[] {
                 id: `${level}-resolution`,
                 label: 'Resolution Rate',
                 // Use real backend data for all levels
-                value: !realSupportMetrics.isLoading
-                    ? `${realSupportMetrics.resolutionRate.toFixed(1)}%`
-                    : `${resolutionRate}%`,
+                value: realSupportMetrics.isLoading
+                    ? <KPILoader />
+                    : `${realSupportMetrics.resolutionRate.toFixed(1)}%`,
                 trend: `${resolutionTrend > 0 ? '+' : ''}${resolutionTrend}%`,
                 trendUp: resolutionTrend >= 0,
                 icon: CheckCircle,
@@ -295,9 +301,9 @@ export function useDiagnosticKPIs(params: KPIParams): KPICardProps[] {
             kpis.push({
                 id: `${level}-total-customers`,
                 label: `${prefix} Customers`,
-                value: !itemChurnLoading
-                    ? itemTotalCustomers.toLocaleString()
-                    : '0',
+                value: itemChurnLoading
+                    ? <KPILoader />
+                    : itemTotalCustomers.toLocaleString(),
                 trend: !itemChurnLoading
                     ? `${itemTotalCustomers - Math.floor(itemTotalCustomers * (itemChurnRate / 100))} active`
                     : '',

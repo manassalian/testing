@@ -1,6 +1,7 @@
 import React from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
 import { useChannelUsage } from '@/hooks/useChannelUsage';
+import { ChartLoader } from '@/components/common';
 
 /**
  * ChannelUsage - Distribution of support case contact channels
@@ -42,14 +43,7 @@ const ChannelUsage: React.FC<ChannelUsageProps> = ({ buId, productName, subProdu
 
     // Loading state
     if (isLoading) {
-        return (
-            <div className="w-full h-full flex items-center justify-center">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                    <p className="text-sm font-semibold text-slate-600">Loading channel data...</p>
-                </div>
-            </div>
-        );
+        return <ChartLoader />;
     }
 
     // Error state
