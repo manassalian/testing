@@ -56,6 +56,7 @@ export interface RevenueMetricsRequest {
   bu_name?: string[];
   product_name?: string[];
   sub_product_name?: string[];
+  product_item_name?: string[];
   country_code?: string[];
 }
 
@@ -96,7 +97,7 @@ export interface ChurnFilter {
   Sub_Product_Name?: string[];
   Product_Item_Name?: string[];
   Churn_Status?: string[];
-  Churn_Month?: number[];
+  Churn_Month?: (string | number)[];
 }
 
 export interface ChurnMetricResponse {

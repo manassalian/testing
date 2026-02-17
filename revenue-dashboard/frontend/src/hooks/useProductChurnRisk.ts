@@ -60,7 +60,7 @@ export const useProductChurnRisk = (buId?: string | null) => {
 
       // Filter by Date Range
       if (isDateRangeValid(dateRange)) {
-        filters.Churn_Month = [dateRange.startMonth, dateRange.endMonth];
+        filters.Churn_Month = [String(dateRange.startMonth), String(dateRange.endMonth)];
       }
 
       console.log('[useProductChurnRisk] Filters:', filters);

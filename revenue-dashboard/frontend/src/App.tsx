@@ -80,7 +80,7 @@ const App: React.FC = () => {
 
     const { data: subItems } = useSubProducts(scope.productId);
 
-    const { data: productItems } = useProductItems(scope.subProductId);
+    const { data: productItems } = useProductItems(scope.productId);
 
     const enrichedItemMetrics = useMemo(() => {
         if (productItems.length === 0) return [];
@@ -110,19 +110,17 @@ const App: React.FC = () => {
             setSearchQuery('');
         } else if (key === 'productId') {
             newState.subProductId = null; newState.itemId = null; newState.customerId = null;
-        } else if (key === 'subProductId') {
-            newState.itemId = null; newState.customerId = null;
         }
+        // SubProduct skipped in new hierarchy
         setScopeState(newState);
     };
 
-    const canGoBack = scope.itemId || scope.subProductId || scope.productId || scope.buId;
+    const canGoBack = scope.itemId || scope.productId || scope.buId;
 
     const goBack = () => {
         if (!canGoBack) return; // Prevent action if nowhere to go back to
 
         if (scope.itemId) updateScope('itemId', null);
-        else if (scope.subProductId) updateScope('subProductId', null);
         else if (scope.productId) updateScope('productId', null);
         else if (scope.buId) updateScope('buId', null);
     };
@@ -155,11 +153,11 @@ const App: React.FC = () => {
                     onViewChange={handleViewChange}
                     drillDownSelectors={
                         activeView === 'drilldown' ? (
-                            <div className="ml-4 mt-3 space-y-4">
+                            <div className="ml-4 mt-3 space-y-1.5">
                                 <Selector label="Business Unit" value={scope.buId} options={buOptions} onChange={(v: any) => updateScope('buId', v)} />
                                 <Selector label="Product" value={scope.productId} options={productsInBU} onChange={(v: any) => updateScope('productId', v)} disabled={!scope.buId} />
-                                <Selector label="Sub-Product" value={scope.subProductId} options={subItems} onChange={(v: any) => updateScope('subProductId', v)} disabled={!scope.productId} />
-                                <Selector label="System Item" value={scope.itemId} options={productItems} onChange={(v: any) => updateScope('itemId', v)} disabled={!scope.subProductId} />
+                                {/* Sub-Product Selector Removed */}
+                                <Selector label="Product Item" value={scope.itemId} options={productItems} onChange={(v: any) => updateScope('itemId', v)} disabled={!scope.productId} />
                             </div>
                         ) : undefined
                     }
@@ -198,19 +196,12 @@ const App: React.FC = () => {
                                     {scope.productId && (
                                         <div className="flex items-center gap-3 animate-in fade-in slide-in-from-left duration-300 flex-shrink-0 min-w-0">
                                             <ChevronRight size={16} className="text-slate-300 flex-shrink-0" />
-                                            <button onClick={() => updateScope('subProductId', null)} className={`max-w-[200px] truncate px-4 py-1.5 text-[11px] font-black uppercase tracking-widest rounded-lg border shadow-sm transition-colors cursor-pointer ${scope.subProductId ? 'bg-white text-slate-500 hover:text-slate-900 border-slate-200' : 'bg-indigo-50 text-indigo-700 border-indigo-100'}`} title={productsInBU.find(p => p.id === scope.productId)?.name || scope.productId}>
+                                            <button onClick={() => updateScope('itemId', null)} className={`max-w-[200px] truncate px-4 py-1.5 text-[11px] font-black uppercase tracking-widest rounded-lg border shadow-sm transition-colors cursor-pointer ${scope.itemId ? 'bg-white text-slate-500 hover:text-slate-900 border-slate-200' : 'bg-indigo-50 text-indigo-700 border-indigo-100'}`} title={productsInBU.find(p => p.id === scope.productId)?.name || scope.productId}>
                                                 {productsInBU.find(p => p.id === scope.productId)?.name || scope.productId}
                                             </button>
                                         </div>
                                     )}
-                                    {scope.subProductId && (
-                                        <div className="flex items-center gap-3 animate-in fade-in slide-in-from-left duration-300 flex-shrink-0 min-w-0">
-                                            <ChevronRight size={16} className="text-slate-300 flex-shrink-0" />
-                                            <button onClick={() => updateScope('itemId', null)} className={`max-w-[200px] truncate px-4 py-1.5 text-[11px] font-black uppercase tracking-widest rounded-lg border shadow-sm transition-colors cursor-pointer ${scope.itemId ? 'bg-white text-slate-500 hover:text-slate-900 border-slate-200' : 'bg-emerald-50 text-emerald-700 border-emerald-100'}`} title={subItems.find(p => p.id === scope.subProductId)?.name || scope.subProductId}>
-                                                {subItems.find(p => p.id === scope.subProductId)?.name || scope.subProductId}
-                                            </button>
-                                        </div>
-                                    )}
+                                    {/* Sub-Product Breadcrumb Removed */}
                                     {scope.itemId && (
                                         <div className="flex items-center gap-3 animate-in fade-in slide-in-from-left duration-300 flex-shrink-0 min-w-0">
                                             <ChevronRight size={16} className="text-slate-300 flex-shrink-0" />

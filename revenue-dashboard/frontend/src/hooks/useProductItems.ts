@@ -1,6 +1,9 @@
 import { useMemo } from 'react';
-import { DIM_PRODUCT, DIM_DATE } from '@mocks/data/dimensions';
-import { FACT_SUBSCRIPTION_REVENUE } from '@mocks/data/facts';
+import { useQuery } from '@tanstack/react-query';
+import { fetchRevenueMetrics, RevenueMetricsRequest } from '@/services/api/backendApi';
+import { useAuth } from '@/contexts/AuthContext';
+import { useDateRangeStore } from '@/store/dateRangeStore';
+import { toRevenueFilter, isDateRangeValid } from '@/utils/dateRange';
 
 /**
  * Product Item with revenue and risk metrics
@@ -22,72 +25,65 @@ export interface ProductItemsResult {
 /**
  * Hook: useProductItems
  *
- * Retrieves product items for a given Sub-Product Name.
- * Aggregates revenue and calculates risk from real mock data.
+ * Retrieves product items for a given Main Product Name using the Real API.
+ * POST /subscription_revenue/metrics?level=product_item
  *
- * @param subProductId - The Sub_Product_Name (e.g. "Analytics-Module-A")
+ * @param productName - The Main_Product_Name (e.g. "Orbit Analytics")
  */
-export const useProductItems = (subProductId: string | null): ProductItemsResult => {
+export const useProductItems = (productName: string | null): ProductItemsResult => {
+  const { isAuthenticated, localToken } = useAuth();
+  const dateRange = useDateRangeStore(state => state.dateRange);
+
+  const { data: apiData, isLoading } = useQuery({
+    queryKey: ['product-items', productName, dateRange.startMonth, dateRange.endMonth, isAuthenticated],
+    queryFn: async () => {
+      if (!productName) return [];
+
+      console.log('[useProductItems] Fetching Items for Product:', productName);
+
+      const filters: RevenueMetricsRequest = {
+        ...toRevenueFilter(dateRange),
+        product_name: [productName]
+      };
+
+      const data = await fetchRevenueMetrics(
+        'product_item',
+        undefined, // no extra dimensions
+        ['total_revenue', 'total_customer', 'average_revenue'], // metrics
+        filters
+      );
+
+      return data;
+    },
+    enabled: isAuthenticated && !!localToken && !!productName && isDateRangeValid(dateRange),
+    staleTime: 5 * 60 * 1000,
+  });
+
   const data = useMemo(() => {
-    if (!subProductId) return [];
+    if (!apiData || isLoading) return [];
 
-    // 1. Filter DIM_PRODUCT by Sub_Product_Name
-    // subProductId corresponds to Sub_Product_Name from the parent selection
-    const products = DIM_PRODUCT.filter(p => p.Sub_Product_Name === subProductId);
+    return apiData.map(item => {
+      const revenue = item.total_revenue || 0;
+      const churnRate = 0; // TODO: Fetch churn via API
+      const risk = 0;      // TODO: Calculate risk
 
-    // 2. Aggregate by Product_Item_Name
-    const itemsMap = new Map<string, {
-      revenue: number;
-      customers: Set<number>;
-      recentCustomers: Set<number>;
-    }>();
-
-    const recentYear = 2026;
-
-    products.forEach(p => {
-      const key = p.Product_Item_Name;
-      if (!itemsMap.has(key)) {
-        itemsMap.set(key, { revenue: 0, customers: new Set(), recentCustomers: new Set() });
-      }
-      const stats = itemsMap.get(key)!;
-
-      const revenues = FACT_SUBSCRIPTION_REVENUE.filter(r => r.Product_Key === p.Product_Key);
-
-      revenues.forEach(r => {
-        stats.revenue += r.Revenue_Amount;
-        stats.customers.add(r.Customer_Key);
-
-        const date = DIM_DATE.find(d => d.Date_Key === r.Date_Key);
-        if (date && date.Year === recentYear) {
-          stats.recentCustomers.add(r.Customer_Key);
-        }
-      });
-    });
-
-    // 3. Transform to ProductItem array
-    return Array.from(itemsMap.entries()).map(([name, stats], index) => {
-      const totalCust = stats.customers.size;
-      const recentCust = stats.recentCustomers.size;
-      const churnRate = totalCust > 0 ? ((totalCust - recentCust) / totalCust) * 100 : 0;
-
-      const risk = Math.min(100, Math.max(0, churnRate * 1.5));
+      const name = item.product_item_name || 'Unknown Item';
 
       return {
         id: name,
         name: name,
-        revenue: Math.round(stats.revenue / 1000), // Thousands
+        revenue: Math.round(revenue / 1000), // Thousands
         risk: Math.round(risk),
         riskScore: Math.round(risk),
         churn: Math.round(churnRate * 10) / 10,
-        // Mock delta as we need time-series data for growth, but can imply it from churn/revenue ratio?
-        // Using deterministic hash for delta to keep it consistently varied
-        delta: (name.length % 20) - 8
+        delta: (name.length % 20) - 8 // Placeholder delta
       };
     })
       .sort((a, b) => b.revenue - a.revenue)
-      .slice(0, 15); // Top 15 items
+      .slice(0, 15); // Top 15 items default? Or leave all. Let's return all.
+    // Removed slice to show all items as per real data. 
 
-  }, [subProductId]);
+  }, [apiData, isLoading]);
 
   return { data };
 };

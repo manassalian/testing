@@ -1,9 +1,10 @@
-import React, { lazy, Suspense } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 import { BentoGrid, BentoGridItem } from '@/components/common/layout/BentoGrid';
 import { KPIGrid } from '@/components/common/widgets/KPICard';
 import { useProductKPIs } from '@/hooks/useProductKPIs';
 import { RESPONSIVE_CONFIG } from '@/config/responsive.config';
 import DateRangeFilter from '@/components/common/widgets/DateRangeFilter/DateRangeFilter';
+import { TabNavigation } from '@/components/common/layout/TabNavigation';
 
 // Lazy load chart components (aligned with PRD 5.3)
 const ProductItemsList = lazy(() => import('@/components/common/charts/ProductItemsList/ProductItemsList'));
@@ -39,6 +40,7 @@ const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, upda
     // scope.productId contains the product name (from ProductsList.id = productName)
     const mainProductName = scope.productId || undefined;
 
+    const [activeTab, setActiveTab] = useState('revenue');
     const kpis = useProductKPIs(mainProductName);
 
     return (
@@ -51,74 +53,104 @@ const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, upda
                 {/* KPI Cards */}
                 <KPIGrid kpis={kpis} />
 
-                {/* Analytics Bento Grid - PRD 5.3 Specification */}
+                {/* Dynamic Tab Navigation Segment */}
+                <TabNavigation
+                    activeTab={activeTab}
+                    onTabChange={setActiveTab}
+                    tabs={[
+                        { id: 'revenue', label: 'Revenue Metrics' },
+                        { id: 'churn', label: 'Churn Risk Analysis' },
+                        { id: 'support', label: 'Support Cases' }
+                    ]}
+                />
+
                 <div className="mt-6">
-                    <BentoGrid>
-                        {/* Row 1: Product Items List (6x3) + Product Items By Revenue (6x3) */}
-                        <BentoGridItem size="6x3" title="Product Items By Revenue" description="Revenue-ranked product items with drill-down" showHeader noPadding>
-                            <Suspense fallback={<ChartLoader />}>
-                                <ProductItemsList productName={mainProductName} onProductItemClick={(id: string) => updateScope('itemId', id)} />
-                            </Suspense>
-                        </BentoGridItem>
+                    {/* --- TAB 1: REVENUE METRICS --- */}
+                    {activeTab === 'revenue' && (
+                        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+                            <BentoGrid>
+                                {/* Row 1: Product Items List (6x3) + Product Items By Revenue (6x3) */}
+                                <BentoGridItem size="6x3" title="Product Items By Revenue" description="Revenue-ranked product items with drill-down" showHeader noPadding>
+                                    <Suspense fallback={<ChartLoader />}>
+                                        <ProductItemsList productName={mainProductName} onProductItemClick={(id: string) => updateScope('itemId', id)} />
+                                    </Suspense>
+                                </BentoGridItem>
 
-                        <BentoGridItem size="6x3" title="Top Product Items by Revenue" description="Bar chart showing product item revenue ranking" showHeader noPadding>
-                            <div className="h-[580px] w-full p-4">
-                                <Suspense fallback={<ChartLoader />}>
-                                    <ProductItemsByRevenue productName={mainProductName} height="100%" onProductItemClick={(id: string) => updateScope('itemId', id)} />
-                                </Suspense>
-                            </div>
-                        </BentoGridItem>
+                                <BentoGridItem size="6x3" title="Top Product Items by Revenue" description="Bar chart showing product item revenue ranking" showHeader noPadding>
+                                    <div className="h-[580px] w-full p-4">
+                                        <Suspense fallback={<ChartLoader />}>
+                                            <ProductItemsByRevenue productName={mainProductName} height="100%" onProductItemClick={(id: string) => updateScope('itemId', id)} />
+                                        </Suspense>
+                                    </div>
+                                </BentoGridItem>
 
-                        {/* Row 2: Monthly Revenue (4x2) + Monthly Churn Timeline (4x2) + Overall Churn Distribution (4x2) */}
-                        <BentoGridItem size="4x2" title="Monthly Revenue" description="Revenue trends for this product" showHeader noPadding>
-                            <div className="h-full w-full p-4">
-                                <Suspense fallback={<ChartLoader />}>
-                                    <RevenueTrend productName={mainProductName} height="100%" />
-                                </Suspense>
-                            </div>
-                        </BentoGridItem>
+                                {/* Row 2: Monthly Revenue (12x2) */}
+                                <BentoGridItem size="12x2" title="Monthly Revenue" description="Revenue trends for this product" showHeader noPadding>
+                                    <div className="h-full w-full p-4">
+                                        <Suspense fallback={<ChartLoader />}>
+                                            <RevenueTrend productName={mainProductName} height="100%" />
+                                        </Suspense>
+                                    </div>
+                                </BentoGridItem>
 
-                        <BentoGridItem size="4x2" title="Monthly Churn Timeline" description="Churn trends over time" showHeader noPadding>
-                            <div className="h-full w-full p-4">
-                                <Suspense fallback={<ChartLoader />}>
-                                    <MonthlyChurnRate buId={null} productName={mainProductName} height="100%" />
-                                </Suspense>
-                            </div>
-                        </BentoGridItem>
+                                {/* Row 3: Geographic Revenue + Churn (12x3) */}
+                                <BentoGridItem size="12x3" title="Geographic Revenue + Churn" description="Regional performance with churn overlay" showHeader noPadding>
+                                    <div className="h-full w-full p-4">
+                                        <Suspense fallback={<ChartLoader />}>
+                                            <RegionDistribution buId={null} productName={mainProductName} />
+                                        </Suspense>
+                                    </div>
+                                </BentoGridItem>
+                            </BentoGrid>
+                        </div>
+                    )}
 
-                        <BentoGridItem size="4x2" title="Overall Churn Distribution" description="Cumulative churn status distribution" showHeader noPadding>
-                            <div className="h-full w-full p-4">
-                                <Suspense fallback={<ChartLoader />}>
-                                    <ChurnDistribution productName={mainProductName} />
-                                </Suspense>
-                            </div>
-                        </BentoGridItem>
+                    {/* --- TAB 2: CHURN RISK ANALYSIS --- */}
+                    {activeTab === 'churn' && (
+                        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+                            <BentoGrid>
+                                {/* Row 1: Monthly Churn Timeline (6x2) + Overall Churn Distribution (6x2) */}
+                                <BentoGridItem size="6x2" title="Monthly Churn Timeline" description="Churn trends over time" showHeader noPadding>
+                                    <div className="h-full w-full p-4">
+                                        <Suspense fallback={<ChartLoader />}>
+                                            <MonthlyChurnRate buId={null} productName={mainProductName} height="100%" />
+                                        </Suspense>
+                                    </div>
+                                </BentoGridItem>
 
-                        {/* Row 3: Open vs Closed Tickets (4x2) + Geographic (4x2) + Channel Usage (4x2) */}
-                        <BentoGridItem size="4x2" title="Open vs Closed Tickets" description="Ticket status breakdown" showHeader noPadding>
-                            <div className="h-full w-full p-4">
-                                <Suspense fallback={<ChartLoader />}>
-                                    <OpenVsClosedTickets productId={mainProductName} />
-                                </Suspense>
-                            </div>
-                        </BentoGridItem>
+                                <BentoGridItem size="6x2" title="Overall Churn Distribution" description="Cumulative churn status distribution" showHeader noPadding>
+                                    <div className="h-full w-full p-4">
+                                        <Suspense fallback={<ChartLoader />}>
+                                            <ChurnDistribution productName={mainProductName} />
+                                        </Suspense>
+                                    </div>
+                                </BentoGridItem>
+                            </BentoGrid>
+                        </div>
+                    )}
 
-                        <BentoGridItem size="4x2" title="Geographic Revenue + Churn" description="Regional performance with churn overlay" showHeader noPadding>
-                            <div className="h-full w-full p-4">
-                                <Suspense fallback={<ChartLoader />}>
-                                    <RegionDistribution buId={null} productName={mainProductName} />
-                                </Suspense>
-                            </div>
-                        </BentoGridItem>
+                    {/* --- TAB 3: SUPPORT CASES --- */}
+                    {activeTab === 'support' && (
+                        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+                            <BentoGrid>
+                                <BentoGridItem size="6x2" title="Open vs Closed Tickets" description="Ticket status breakdown" showHeader noPadding>
+                                    <div className="h-full w-full p-4">
+                                        <Suspense fallback={<ChartLoader />}>
+                                            <OpenVsClosedTickets productId={mainProductName} />
+                                        </Suspense>
+                                    </div>
+                                </BentoGridItem>
 
-                        <BentoGridItem size="4x2" title="Channel Usage" description="Channel distribution for this product" showHeader noPadding>
-                            <div className="h-full w-full p-4">
-                                <Suspense fallback={<ChartLoader />}>
-                                    <ChannelUsage buId={null} productName={mainProductName} height="100%" />
-                                </Suspense>
-                            </div>
-                        </BentoGridItem>
-                    </BentoGrid>
+                                <BentoGridItem size="6x2" title="Channel Usage" description="Channel distribution for this product" showHeader noPadding>
+                                    <div className="h-full w-full p-4">
+                                        <Suspense fallback={<ChartLoader />}>
+                                            <ChannelUsage buId={null} productName={mainProductName} height="100%" />
+                                        </Suspense>
+                                    </div>
+                                </BentoGridItem>
+                            </BentoGrid>
+                        </div>
+                    )}
                 </div>
             </div>
         </div>
