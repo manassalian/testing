@@ -189,23 +189,9 @@ const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ buId, productsInBU, upda
                     {activeTab === 'support' && (
                         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
                             <BentoGrid gap="md">
-                                {/* Row 1: Open vs Closed Tickets (6x2) + Monthly Tickets Raised (6x2) */}
-                                {/* <BentoGridItem
-                                    size="6x2"
-                                    title="Open vs Closed Tickets"
-                                    description="Ticket status comparison"
-                                    showHeader
-                                    noPadding
-                                >
-                                    <div className="h-full w-full p-4">
-                                        <Suspense fallback={<ChartLoader />}>
-                                            <OpenVsClosedTickets buId={buId} />
-                                        </Suspense>
-                                    </div>
-                                </BentoGridItem> */}
-
+                                {/* Row 1: Monthly Tickets (8x3) + Channel Usage (4x3) */}
                                 <BentoGridItem
-                                    size="6x3"
+                                    size="8x3"
                                     title="Monthly Tickets Raised"
                                     description="Ticket volume trends"
                                     showHeader
@@ -218,9 +204,8 @@ const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ buId, productsInBU, upda
                                     </div>
                                 </BentoGridItem>
 
-                                {/* Row 2: Channel Usage (3x3) + Opened vs Resolved (6x3) + Case Status (3x3) */}
                                 <BentoGridItem
-                                    size="3x3"
+                                    size="4x3"
                                     title="Channel Usage"
                                     description="Distribution of customer channels"
                                     showHeader
@@ -233,22 +218,9 @@ const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ buId, productsInBU, upda
                                     </div>
                                 </BentoGridItem>
 
+                                {/* Row 2+: Case Status (4x3) + Opened vs Resolved (8x3) */}
                                 <BentoGridItem
-                                    size="6x3"
-                                    title="Opened vs Resolved Cases by Month"
-                                    description="Timeline showing monthly trends of opened and resolved support cases"
-                                    showHeader
-                                    noPadding
-                                >
-                                    <div className="h-full w-full p-4">
-                                        <Suspense fallback={<ChartLoader />}>
-                                            <OpenedVsResolvedTimeline buName={buId} height="100%" />
-                                        </Suspense>
-                                    </div>
-                                </BentoGridItem>
-
-                                <BentoGridItem
-                                    size="3x3"
+                                    size="4x3"
                                     title="Case Status Distribution"
                                     description="Overall breakdown of all case statuses"
                                     showHeader
@@ -257,6 +229,20 @@ const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ buId, productsInBU, upda
                                     <div className="h-full w-full p-4 flex items-center justify-center">
                                         <Suspense fallback={<ChartLoader />}>
                                             <CaseStatusDonut buName={buId} />
+                                        </Suspense>
+                                    </div>
+                                </BentoGridItem>
+
+                                <BentoGridItem
+                                    size="8x3"
+                                    title="Opened vs Resolved Cases by Month"
+                                    description="Timeline showing monthly trends of opened and resolved support cases"
+                                    showHeader
+                                    noPadding
+                                >
+                                    <div className="h-full w-full p-4">
+                                        <Suspense fallback={<ChartLoader />}>
+                                            <OpenedVsResolvedTimeline buName={buId} height="100%" />
                                         </Suspense>
                                     </div>
                                 </BentoGridItem>

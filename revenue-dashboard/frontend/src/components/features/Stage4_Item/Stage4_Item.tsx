@@ -127,7 +127,8 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, onCustomerSe
                                         </Suspense>
                                     </div>
                                 </BentoGridItem>
-                                  <BentoGridItem size="3x3" title="Customer Risk Distribution" description="Current risk status" showHeader noPadding>
+
+                                <BentoGridItem size="6x3" title="Customer Risk Distribution" description="Current risk status" showHeader noPadding>
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
                                             <RiskBucketChart itemProductName={itemProductName} height="100%" />
@@ -160,7 +161,7 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, onCustomerSe
                                 </BentoGridItem>
 
                                 {/* Row 2: Case Status (3x3) + Opened vs Resolved (6x3) + Risk Distribution (3x3) */}
-                                <BentoGridItem size="3x3" title="Case Status Distribution" description="Overall breakdown of all case statuses" showHeader noPadding>
+                                <BentoGridItem size="4x3" title="Case Status Distribution" description="Overall breakdown of all case statuses" showHeader noPadding>
                                     <div className="h-full w-full p-4 flex items-center justify-center">
                                         <Suspense fallback={<ChartLoader />}>
                                             <CaseStatusDonut itemProductName={itemProductName} />
@@ -168,7 +169,7 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, onCustomerSe
                                     </div>
                                 </BentoGridItem>
 
-                                <BentoGridItem size="6x3" title="Opened vs Resolved Cases by Month" description="Timeline showing monthly trends of opened and resolved support cases" showHeader noPadding>
+                                <BentoGridItem size="8x3" title="Opened vs Resolved Cases by Month" description="Timeline showing monthly trends of opened and resolved support cases" showHeader noPadding>
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
                                             <OpenedVsResolvedTimeline itemProductName={itemProductName} height="100%" />
@@ -176,7 +177,7 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, onCustomerSe
                                     </div>
                                 </BentoGridItem>
 
-                              
+
                             </BentoGrid>
                         </div>
                     )}
