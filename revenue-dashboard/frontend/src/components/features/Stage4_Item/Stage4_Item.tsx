@@ -185,3 +185,6 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, onCustomerSe
         </div>
     );
 });
+
+Stage4Item.displayName = 'Stage4Item';
+export default Stage4Item;

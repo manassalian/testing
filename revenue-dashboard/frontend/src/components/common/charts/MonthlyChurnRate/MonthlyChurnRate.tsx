@@ -1,6 +1,7 @@
 import React from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useMonthlyChurnRate } from '@/hooks/useMonthlyChurnRate';
+import { useSelectedBuStore } from '@/store/selectedBuStore';
 import { ChartLoader } from '@/components/common';
 
 interface MonthlyChurnRateProps {
@@ -18,7 +19,11 @@ const MonthlyChurnRate: React.FC<MonthlyChurnRateProps> = ({
   itemProductName,
   height = 300
 }) => {
-  const { data, isLoading, error } = useMonthlyChurnRate(buId, productName, subProductName, itemProductName);
+  // Convert buId to buName using store (hook expects buName)
+  const selectedBuName = useSelectedBuStore(state => state.selectedBuName);
+  const buName = buId ? selectedBuName : null;
+
+  const { data, isLoading, error } = useMonthlyChurnRate(buName, productName, subProductName, itemProductName);
 
   if (isLoading) {
     return <ChartLoader />;

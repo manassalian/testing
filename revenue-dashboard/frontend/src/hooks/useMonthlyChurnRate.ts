@@ -91,25 +91,28 @@ export function useMonthlyChurnRate(buName?: string | null, productName?: string
         }
       }
 
-      // Add BU filter if effectiveBuName provided
-      if (effectiveBuName && level === 'business_unit') {
+      // Add BU filter if effectiveBuName provided (preserve across all drill-down levels)
+      if (effectiveBuName) {
         filters.Business_Unit = [effectiveBuName];
+        console.log('[useMonthlyChurnRate] ✅ Added Business_Unit filter:', effectiveBuName);
       }
 
       // Add Product filter if productName provided
-      if (productName && level === 'main_product') {
+      if (productName) {
         filters.Main_Product_Name = [productName];
+        console.log('[useMonthlyChurnRate] ✅ Added Main_Product filter:', productName);
       }
 
       // Add Sub-Product filter if subProductName provided
-      if (subProductName && level === 'sub_product') {
+      if (subProductName) {
         filters.Sub_Product_Name = [subProductName];
         console.log('[useMonthlyChurnRate] ✅ Added SubProduct filter:', subProductName);
-      } else if (itemProductName && level === 'product_item') {
+      }
+
+      // Add Product Item filter if itemProductName provided
+      if (itemProductName) {
         filters.Product_Item_Name = [itemProductName];
         console.log('[useMonthlyChurnRate] ✅ Added ProductItem filter:', itemProductName);
-      } else {
-        console.log('[useMonthlyChurnRate] ⚠️ No specific level filter added. subProductName:', subProductName, 'itemProductName:', itemProductName, 'level:', level);
       }
 
       if (import.meta.env.DEV) {
