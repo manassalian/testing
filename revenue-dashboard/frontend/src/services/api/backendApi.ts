@@ -90,14 +90,14 @@ export interface RevenueMetricsResponse {
  * Churn Analysis Types
  */
 export interface ChurnFilter {
-  Month?: string[];  // Array of subscription month strings (e.g., ["202507", "202508"]) for BETWEEN clause
+  Month?: number[];  // [startMonth, endMonth] for SQL BETWEEN
   Business_Unit?: string[];
   Customer_Country_Code?: string[];
   Main_Product_Name?: string[];
   Sub_Product_Name?: string[];
   Product_Item_Name?: string[];
   Churn_Status?: string[];
-  Churn_Month?: string[];  // Array of churn month strings (e.g., ["202507", "202508"]) for BETWEEN clause
+  Churn_Month?: number[];
 }
 
 export interface ChurnMetricResponse {

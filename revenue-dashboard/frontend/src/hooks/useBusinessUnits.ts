@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { HIERARCHY_DATA } from '@/config/hierarchy';
 import { fetchRevenueMetrics } from '@/services/api/backendApi';
 import { formatRevenue } from '@/utils/formatters';
 import { useAuth } from '@/contexts/AuthContext';
@@ -99,12 +98,12 @@ export const useBusinessUnits = (): BusinessUnit[] => {
             const risk = 'Low';  // TODO: Calculate from churn rate and support tickets
 
             // Get products array from hierarchy data
-            const hierarchyBU = HIERARCHY_DATA.find(h => h.name === bu.bu_name);
-            const products = hierarchyBU?.products || [];
+            const products: any[] = [];
+
 
             return {
-                id: bu.bu_id,
-                name: bu.bu_name,
+                id: bu.bu_id || '',
+                name: bu.bu_name || 'Unknown BU',
                 products: products,
                 stats: {
                     revenue,

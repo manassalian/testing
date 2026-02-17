@@ -1,9 +1,10 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
     ChevronRight,
     UserCircle,
     ArrowLeft
 } from 'lucide-react';
+import { Navigate, useLocation, useNavigate, matchPath } from 'react-router-dom';
 
 // --- Component Imports ---
 import { InvestigationView } from '@components/features/Investigation';
@@ -12,9 +13,10 @@ import Selector from '@/components/common/widgets/Selector/Selector';
 import Sidebar from '@/components/common/layout/Sidebar';
 import { enrichItemData } from '@/components/storage/widgets/ItemInsights';
 import { useProductsInBU, useSubProducts, useProductItems, useBusinessUnits } from '@/hooks';
-import { HIERARCHY_DATA } from './config/hierarchy';
 import { useAuth } from '@/contexts/AuthContext';
 import { LandingPage } from '@/components/features/Landing/LandingPage';
+import { useSelectedBuStore } from '@/store/selectedBuStore';
+import { slugify } from '@/utils/slugs';
 
 // DEBUG: Check data generation
 import '@/mocks/data/dataStats';
@@ -32,17 +34,65 @@ type ScopeState = {
 
 const App: React.FC = () => {
     const { user, logout, isAuthenticated, loading } = useAuth();
+    const location = useLocation();
+    const navigate = useNavigate();
 
-    // Navigation state
-    const [activeView, setActiveView] = useState<'portfolio' | 'drilldown'>('portfolio');
+    // --- URL State Derivation ---
+    const activeView = location.pathname.startsWith('/investigation') ? 'drilldown' : 'portfolio';
 
-    const [scope, setScopeState] = useState<ScopeState>({
-        buId: null,
-        productId: null,
-        subProductId: null,
-        itemId: null,
+    // Route uses Slugs: /investigation/:buSlug/:productSlug/:itemSlug
+    const insightsMatch = matchPath(
+        { path: "/investigation/:buSlug?/:productSlug?/:itemSlug?" },
+        location.pathname
+    );
+
+    const params = (insightsMatch?.params || {}) as { buSlug?: string; productSlug?: string; itemSlug?: string };
+    const buSlug = params.buSlug || null;
+    const productSlug = params.productSlug || null;
+    const itemSlug = params.itemSlug || null;
+
+    // --- Resolve Slugs to IDs ---
+    // 1. Resolve BU ID from params.buSlug
+    const businessUnits = useBusinessUnits();
+    const buOptions = useMemo(() => {
+        if (!businessUnits || businessUnits.length === 0) return [];
+        return businessUnits.map(bu => ({ id: bu.id, name: bu.name }));
+    }, [businessUnits]);
+
+    const resolvedBuId = useMemo(() => {
+        if (!buSlug) return null;
+        const match = buOptions.find(b => slugify(b.name) === buSlug);
+        return match ? match.id : null;
+    }, [buSlug, buOptions]);
+
+    // 2. Fetch Products for resolved BU
+    const { data: rawProducts } = useProductsInBU(resolvedBuId);
+
+    // 3. Resolve Product ID from params.productSlug
+    const resolvedProductId = useMemo(() => {
+        if (!productSlug || !rawProducts) return null;
+        const match = rawProducts.find(p => slugify(p.name) === productSlug);
+        return match ? match.id : null;
+    }, [productSlug, rawProducts]);
+
+    // 4. Fetch Items for resolved Product
+    const { data: productItems } = useProductItems(resolvedProductId);
+
+    // 5. Resolve Item ID from params.itemSlug
+    const resolvedItemId = useMemo(() => {
+        if (!itemSlug || !productItems) return null;
+        const match = productItems.find(i => slugify(i.name) === itemSlug);
+        return match ? match.id : null;
+    }, [itemSlug, productItems]);
+
+
+    const scope = useMemo<ScopeState>(() => ({
+        buId: resolvedBuId,
+        productId: resolvedProductId,
+        subProductId: null, // Skipped in hierarchy
+        itemId: resolvedItemId,
         customerId: null
-    });
+    }), [resolvedBuId, resolvedProductId, resolvedItemId]);
 
     const [timeWindow, setTimeWindow] = useState('1y');
     const [searchQuery, setSearchQuery] = useState('');
@@ -52,24 +102,20 @@ const App: React.FC = () => {
     // --- Fetch Real BU Data from Revenue Metrics ---
     // Using POST /subscription_revenue/metrics?level=bu
     // Returns: bu_id, bu_name, total_revenue, total_customer, total_product, average_revenue
-    const businessUnits = useBusinessUnits();
+    // --- Fetch Real BU Data from Revenue Metrics ---
+    // Using POST /subscription_revenue/metrics?level=bu
+    // Returns: bu_id, bu_name, total_revenue, total_customer, total_product, average_revenue
+    // Removed duplicate call, moved up for scope resolution logic
 
     // Transform BU data to match Selector format
-    const buOptions = useMemo(() => {
-        if (!businessUnits || businessUnits.length === 0) {
-            console.warn('[App.tsx] No BU data available, falling back to HIERARCHY_DATA');
-            return HIERARCHY_DATA;
-        }
-        return businessUnits.map(bu => ({
-            id: bu.id,        // bu_id from API
-            name: bu.name     // bu_name from API
-        }));
-    }, [businessUnits]);
+    // Transform BU data to match Selector format
+    // Moved up for scope resolution logic
 
     // --- Derived Data ---
     const currentBU = useMemo(() => buOptions.find(b => b.id === scope.buId), [scope.buId, buOptions]);
 
-    const { data: rawProducts } = useProductsInBU(scope.buId);
+    // Already fetched above for resolution
+    // const { data: rawProducts } = useProductsInBU(scope.buId);
 
     const productsInBU = useMemo(() => {
         if (!rawProducts) return [];
@@ -80,39 +126,78 @@ const App: React.FC = () => {
 
     const { data: subItems } = useSubProducts(scope.productId);
 
-    const { data: productItems } = useProductItems(scope.productId);
+    // Already fetched above for resolution
+    // const { data: productItems } = useProductItems(scope.productId);
 
     const enrichedItemMetrics = useMemo(() => {
         if (productItems.length === 0) return [];
         return enrichItemData(productItems);
     }, [productItems]);
 
+    // --- Store Sync ---
+    const setSelectedBu = useSelectedBuStore(state => state.setSelectedBu);
+    const clearSelectedBu = useSelectedBuStore(state => state.clearSelectedBu);
+
+    useEffect(() => {
+        if (scope.buId && currentBU) {
+            setSelectedBu(currentBU.id, currentBU.name);
+        } else if (!scope.buId && activeView === 'drilldown') {
+            clearSelectedBu();
+        }
+    }, [scope.buId, currentBU, activeView, setSelectedBu, clearSelectedBu]);
+
     // --- Actions ---
     const handleViewChange = (view: 'portfolio' | 'drilldown') => {
-        setActiveView(view);
         if (view === 'portfolio') {
-            // Reset scope when switching to portfolio view
-            setScopeState({
-                buId: null,
-                productId: null,
-                subProductId: null,
-                itemId: null,
-                customerId: null
-            });
+            navigate('/portfolio');
             setSearchQuery('');
+        } else {
+            navigate('/investigation');
         }
     };
 
     const updateScope = (key: keyof ScopeState, val: string | null) => {
-        const newState = { ...scope, [key]: val || null };
+        // Construct new path based on key and val (IDs)
+        // We need to convert IDs to SLUGS for the URL
+        let newBuSlug = buSlug;
+        let newProductSlug = productSlug;
+        let newItemSlug = itemSlug;
+
         if (key === 'buId') {
-            newState.productId = null; newState.subProductId = null; newState.itemId = null; newState.customerId = null;
+            if (val) {
+                const bu = buOptions.find(b => b.id === val);
+                newBuSlug = bu ? slugify(bu.name) : null;
+            } else {
+                newBuSlug = null;
+            }
+            newProductSlug = null;
+            newItemSlug = null;
             setSearchQuery('');
-        } else if (key === 'productId') {
-            newState.subProductId = null; newState.itemId = null; newState.customerId = null;
         }
-        // SubProduct skipped in new hierarchy
-        setScopeState(newState);
+        else if (key === 'productId') {
+            if (val && rawProducts) {
+                const prod = rawProducts.find(p => p.id === val);
+                newProductSlug = prod ? slugify(prod.name) : null;
+            } else {
+                newProductSlug = null;
+            }
+            newItemSlug = null;
+        }
+        else if (key === 'itemId') {
+            if (val && productItems) {
+                const item = productItems.find(i => i.id === val);
+                newItemSlug = item ? slugify(item.name) : null;
+            } else {
+                newItemSlug = null;
+            }
+        }
+
+        let path = '/investigation';
+        if (newBuSlug) path += `/${newBuSlug}`;
+        if (newProductSlug) path += `/${newProductSlug}`;
+        if (newItemSlug) path += `/${newItemSlug}`;
+
+        navigate(path);
     };
 
     const canGoBack = scope.itemId || scope.productId || scope.buId;
@@ -131,6 +216,11 @@ const App: React.FC = () => {
 
     if (!isAuthenticated) {
         return <LandingPage />;
+    }
+
+    // Redirect root to portfolio
+    if (location.pathname === '/') {
+        return <Navigate to="/portfolio" replace />;
     }
 
     return (
