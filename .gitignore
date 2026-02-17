@@ -29,6 +29,7 @@ __pycache__/
 .DS_Store
 Thumbs.db
 .claude/
+.agent/
 nul
 
 # Temporary documentation (working notes)
