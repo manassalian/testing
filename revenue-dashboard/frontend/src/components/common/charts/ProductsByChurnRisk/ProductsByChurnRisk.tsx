@@ -22,9 +22,36 @@ interface ProductsByChurnRiskProps {
     height?: number | string;
 }
 
+const CustomXAxisTick = (props: any) => {
+    const { x, y, payload } = props;
+    const value = payload.value;
+
+    const midPoint = Math.floor(value.length / 2);
+    const spaceIndex = value.lastIndexOf(' ', midPoint + 5);
+    const splitIndex = spaceIndex !== -1 ? spaceIndex : midPoint;
+
+    const line1 = value.length > 12 ? value.substring(0, splitIndex) : value;
+    const line2 = value.length > 12 ? value.substring(splitIndex).trim() : '';
+
+    return (
+        <g transform={`translate(${x},${y})`}>
+            <text x={0} y={15} dy={0} textAnchor="middle" fill="#64748b" fontSize={10} fontWeight={600}>
+                {line1.length > 15 ? `${line1.slice(0, 12)}...` : line1}
+            </text>
+            {line2 && (
+                <text x={0} y={28} dy={0} textAnchor="middle" fill="#64748b" fontSize={10} fontWeight={600}>
+                    {line2.length > 15 ? `${line2.slice(0, 12)}...` : line2}
+                </text>
+            )}
+        </g>
+    );
+};
+
 const ProductsByChurnRisk: React.FC<ProductsByChurnRiskProps> = ({ buId, height = '100%' }) => {
     const { products, isLoading, error } = useProductChurnRisk(buId);
-    const data: ProductChurnData[] = products;
+
+    // Transform data - Take top 6 for layout
+    const data: ProductChurnData[] = (products || []).slice(0, 6);
 
     const getRiskColor = (risk: string) => {
         switch (risk) {
@@ -86,13 +113,13 @@ const ProductsByChurnRisk: React.FC<ProductsByChurnRiskProps> = ({ buId, height 
     }
 
     // Empty state
-    if (!data || data.length === 0) {
+    if (!products || products.length === 0) {
         return (
             <div className="h-full flex items-center justify-center">
                 <div className="text-center px-4">
                     <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-4">
                         <svg className="w-6 h-6 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
                         </svg>
                     </div>
                     <p className="text-sm font-bold text-slate-800 mb-1">No product data</p>
@@ -109,8 +136,7 @@ const ProductsByChurnRisk: React.FC<ProductsByChurnRiskProps> = ({ buId, height 
                 <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                         data={data}
-                        layout="horizontal"
-                        margin={{ top: 10, right: 30, left: 20, bottom: 60 }}
+                        margin={{ top: 10, right: 30, left: 20, bottom: -20 }}
                     >
                         <CartesianGrid
                             strokeDasharray="3 3"
@@ -120,10 +146,9 @@ const ProductsByChurnRisk: React.FC<ProductsByChurnRiskProps> = ({ buId, height 
                         />
                         <XAxis
                             dataKey="name"
-                            angle={-45}
-                            textAnchor="end"
-                            height={100}
-                            tick={{ fill: '#64748b', fontSize: 12, fontWeight: 600 }}
+                            height={70}
+                            interval={0}
+                            tick={<CustomXAxisTick />}
                             axisLine={{ stroke: '#cbd5e1', strokeWidth: 2 }}
                             tickLine={false}
                         />
@@ -132,13 +157,14 @@ const ProductsByChurnRisk: React.FC<ProductsByChurnRiskProps> = ({ buId, height 
                             tick={{ fill: '#64748b', fontSize: 14, fontWeight: 600 }}
                             axisLine={{ stroke: '#cbd5e1', strokeWidth: 2 }}
                             tickLine={false}
-                            width={70}
+                            tickFormatter={(value) => `${value}%`}
+                            width={60}
                         />
                         <Tooltip
                             content={<CustomTooltip />}
                             cursor={{ fill: 'rgba(225, 29, 72, 0.1)' }}
                         />
-                        <Bar dataKey="churnRate" radius={[8, 8, 0, 0]}>
+                        <Bar dataKey="churnRate" radius={[6, 6, 0, 0]}>
                             {data.map((entry, index) => (
                                 <Cell key={`cell-${index}`} fill={getRiskColor(entry.riskLevel)} />
                             ))}

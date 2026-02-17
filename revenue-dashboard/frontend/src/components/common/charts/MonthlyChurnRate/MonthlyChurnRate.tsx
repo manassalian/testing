@@ -57,6 +57,7 @@ const MonthlyChurnRate: React.FC<MonthlyChurnRateProps> = ({
           tick={{ fontSize: 14, fill: '#64748b', fontWeight: 600 }}
           tickLine={false}
           axisLine={{ stroke: '#e2e8f0', strokeWidth: 2 }}
+          dy={10}
         />
         <YAxis
           tick={{ fontSize: 14, fill: '#64748b', fontWeight: 600 }}
@@ -64,6 +65,7 @@ const MonthlyChurnRate: React.FC<MonthlyChurnRateProps> = ({
           axisLine={{ stroke: '#e2e8f0', strokeWidth: 2 }}
           tickFormatter={(value) => `${value}%`}
           width={60}
+          dx={-10}
         />
         <Tooltip
           contentStyle={{

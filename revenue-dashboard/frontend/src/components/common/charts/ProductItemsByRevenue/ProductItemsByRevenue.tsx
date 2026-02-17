@@ -30,6 +30,32 @@ interface ProductItemsByRevenueProps {
 const ProductItemsByRevenue: React.FC<ProductItemsByRevenueProps> = ({ subProductName, productName, height = '100%', onProductItemClick }) => {
     console.log('[ProductItemsByRevenue] Rendered with filters:', { subProductName, productName });
 
+    // Custom X-Axis Tick component for wrapping long product item names
+    const CustomXAxisTick = (props: any) => {
+        const { x, y, payload } = props;
+        const value = payload.value;
+
+        const midPoint = Math.floor(value.length / 2);
+        const spaceIndex = value.lastIndexOf(' ', midPoint + 5);
+        const splitIndex = spaceIndex !== -1 ? spaceIndex : midPoint;
+
+        const line1 = value.length > 12 ? value.substring(0, splitIndex) : value;
+        const line2 = value.length > 12 ? value.substring(splitIndex).trim() : '';
+
+        return (
+            <g transform={`translate(${x},${y})`}>
+                <text x={0} y={15} dy={0} textAnchor="middle" fill="#475569" fontSize={10} fontWeight={600}>
+                    {line1.length > 15 ? `${line1.slice(0, 12)}...` : line1}
+                </text>
+                {line2 && (
+                    <text x={0} y={28} dy={0} textAnchor="middle" fill="#475569" fontSize={10} fontWeight={600}>
+                        {line2.length > 15 ? `${line2.slice(0, 12)}...` : line2}
+                    </text>
+                )}
+            </g>
+        );
+    };
+
     // Fetch product items from API
     const { productItems, isLoading } = useProductItemRevenue(subProductName, productName);
 
@@ -40,18 +66,18 @@ const ProductItemsByRevenue: React.FC<ProductItemsByRevenueProps> = ({ subProduc
         firstRevenue: productItems?.[0]?.revenue
     });
 
-    // Transform API data to chart format
+    // Transform API data to chart format - Take Top 6 for spacing
     const data: ProductItemRevenueData[] = useMemo(() => {
         if (!productItems || productItems.length === 0) {
             console.log('[ProductItemsByRevenue] No product items to display');
             return [];
         }
 
-        // Take top 10 product items by revenue
-        const chartData = productItems.slice(0, 10).map(productItem => ({
-            name: productItem.productItemName,
-            revenue: productItem.revenue / 1000, // Convert to thousands for chart Y-axis
-            displayRevenue: formatRevenue(productItem.revenue), // Format with K/M suffix
+        // Take top 6 product items by revenue
+        const chartData = productItems.slice(0, 6).map(item => ({
+            name: item.productItemName,
+            revenue: item.revenue / 1000, // Convert to thousands for chart Y-axis
+            displayRevenue: formatRevenue(item.revenue), // Format with K/M suffix
         }));
 
         console.log('[ProductItemsByRevenue] Chart data:', {
@@ -84,11 +110,7 @@ const ProductItemsByRevenue: React.FC<ProductItemsByRevenueProps> = ({ subProduc
             '#2563eb', // Blue-600
             '#3b82f6', // Blue-500
             '#60a5fa', // Blue-400
-            '#7dd3fc', // Sky-300
-            '#93c5fd', // Blue-300
-            '#bfdbfe', // Blue-200
-            '#dbeafe', // Blue-100
-            '#eff6ff', // Blue-50 - Lowest
+            '#7dd3fc', // Sky-300 - Lowest
         ];
         return colors[index] || '#dbeafe';
     };
@@ -116,7 +138,6 @@ const ProductItemsByRevenue: React.FC<ProductItemsByRevenueProps> = ({ subProduc
                 <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                         data={data}
-                        layout="horizontal"
                         margin={{ top: 20, right: 30, left: 20, bottom: 80 }}
                     >
                         <CartesianGrid
@@ -127,11 +148,9 @@ const ProductItemsByRevenue: React.FC<ProductItemsByRevenueProps> = ({ subProduc
                         />
                         <XAxis
                             dataKey="name"
-                            angle={-45}
-                            textAnchor="end"
                             height={70}
                             interval={0}
-                            tick={{ fill: '#475569', fontSize: 11, fontWeight: 600 }}
+                            tick={<CustomXAxisTick />}
                             axisLine={{ stroke: '#cbd5e1', strokeWidth: 2 }}
                             tickLine={false}
                         />
@@ -140,13 +159,14 @@ const ProductItemsByRevenue: React.FC<ProductItemsByRevenueProps> = ({ subProduc
                             tick={{ fill: '#475569', fontSize: 12, fontWeight: 600 }}
                             axisLine={{ stroke: '#cbd5e1', strokeWidth: 2 }}
                             tickLine={false}
-                            width={70}
+                            tickFormatter={(value) => `${value}k`}
+                            width={60}
                         />
                         <Tooltip
                             content={<CustomTooltip />}
                             cursor={{ fill: 'rgba(59, 130, 246, 0.1)' }}
                         />
-                        <Bar dataKey="revenue" radius={[8, 8, 0, 0]}>
+                        <Bar dataKey="revenue" radius={[6, 6, 0, 0]}>
                             {data.map((entry, index) => (
                                 <Cell
                                     key={`cell-${index}`}

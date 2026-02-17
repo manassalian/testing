@@ -26,6 +26,32 @@ interface ProductsByRevenueProps {
     onProductClick?: (id: string) => void;
 }
 
+const CustomXAxisTick = (props: any) => {
+    const { x, y, payload } = props;
+    const value = payload.value;
+
+    // Split value into lines if it's too long
+    const midPoint = Math.floor(value.length / 2);
+    const spaceIndex = value.lastIndexOf(' ', midPoint + 5);
+    const splitIndex = spaceIndex !== -1 ? spaceIndex : midPoint;
+
+    const line1 = value.length > 12 ? value.substring(0, splitIndex) : value;
+    const line2 = value.length > 12 ? value.substring(splitIndex).trim() : '';
+
+    return (
+        <g transform={`translate(${x},${y})`}>
+            <text x={0} y={15} dy={0} textAnchor="middle" fill="#475569" fontSize={10} fontWeight={600}>
+                {line1.length > 15 ? `${line1.slice(0, 12)}...` : line1}
+            </text>
+            {line2 && (
+                <text x={0} y={28} dy={0} textAnchor="middle" fill="#475569" fontSize={10} fontWeight={600}>
+                    {line2.length > 15 ? `${line2.slice(0, 12)}...` : line2}
+                </text>
+            )}
+        </g>
+    );
+};
+
 const ProductsByRevenue: React.FC<ProductsByRevenueProps> = ({ buId, height = '100%', onProductClick }) => {
     console.log('[ProductsByRevenue] Rendered with buId:', buId);
 
@@ -47,7 +73,7 @@ const ProductsByRevenue: React.FC<ProductsByRevenueProps> = ({ buId, height = '1
         }
 
         // Take top 10 products by revenue
-        const chartData = products.slice(0, 10).map(product => ({
+        const chartData = products.slice(0, 8).map(product => ({
             name: product.productName,
             revenue: product.revenue / 1000, // Convert to thousands for chart Y-axis
             displayRevenue: formatRevenue(product.revenue), // Format with K/M suffix
@@ -115,8 +141,7 @@ const ProductsByRevenue: React.FC<ProductsByRevenueProps> = ({ buId, height = '1
                 <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                         data={data}
-                        layout="horizontal"
-                        margin={{ top: 20, right: 30, left: 20, bottom: 80 }}
+                        margin={{ top: 20, right: 30, left: 20, bottom: 90 }}
                     >
                         <CartesianGrid
                             strokeDasharray="3 3"
@@ -126,11 +151,9 @@ const ProductsByRevenue: React.FC<ProductsByRevenueProps> = ({ buId, height = '1
                         />
                         <XAxis
                             dataKey="name"
-                            angle={-45}
-                            textAnchor="end"
-                            height={70}
+                            height={60}
                             interval={0}
-                            tick={{ fill: '#475569', fontSize: 11, fontWeight: 600 }}
+                            tick={<CustomXAxisTick />}
                             axisLine={{ stroke: '#cbd5e1', strokeWidth: 2 }}
                             tickLine={false}
                         />
@@ -139,13 +162,14 @@ const ProductsByRevenue: React.FC<ProductsByRevenueProps> = ({ buId, height = '1
                             tick={{ fill: '#475569', fontSize: 12, fontWeight: 600 }}
                             axisLine={{ stroke: '#cbd5e1', strokeWidth: 2 }}
                             tickLine={false}
-                            width={70}
+                            tickFormatter={(value) => `${value}k`}
+                            width={60}
                         />
                         <Tooltip
                             content={<CustomTooltip />}
                             cursor={{ fill: 'rgba(59, 130, 246, 0.1)' }}
                         />
-                        <Bar dataKey="revenue" radius={[8, 8, 0, 0]}>
+                        <Bar dataKey="revenue" radius={[6, 6, 0, 0]}>
                             {data.map((entry, index) => (
                                 <Cell
                                     key={`cell-${index}`}
