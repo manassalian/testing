@@ -15,13 +15,18 @@ interface KPIGridProps {
 
 const KPIGrid: React.FC<KPIGridProps> = ({ kpis, className }) => {
     return (
-        <div className={cn(
-            'grid w-full',
-            RESPONSIVE_CONFIG.kpi.grid.gap,
-            RESPONSIVE_CONFIG.kpi.grid.margin,
-            RESPONSIVE_CONFIG.kpi.grid.cols,
-            className
-        )}>
+        <div
+            className={cn(
+                'grid w-full',
+                RESPONSIVE_CONFIG.kpi.grid.gap,
+                RESPONSIVE_CONFIG.kpi.grid.margin,
+                // Removed static cols config to support dynamic sizing
+                className
+            )}
+            style={{
+                gridTemplateColumns: `repeat(${kpis.length}, minmax(0, 1fr))`
+            }}
+        >
             {kpis.map((kpi) => (
                 <KPICard
                     key={kpi.id}

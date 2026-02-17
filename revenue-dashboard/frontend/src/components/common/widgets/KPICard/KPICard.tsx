@@ -138,7 +138,7 @@ const KPICard: React.FC<KPICardProps> = ({
             <div className="relative z-10 flex flex-col h-full justify-between">
                 <div className="flex justify-between items-start mb-2 sm:mb-3 lg:mb-4">
                     <span className={cn(
-                        RESPONSIVE_CONFIG.kpi.label.size,
+                        'text-[10px] sm:text-xs lg:text-sm', // Increased font size (+50% approx)
                         RESPONSIVE_CONFIG.kpi.label.weight,
                         'uppercase tracking-wider leading-tight',
                         theme.label
@@ -146,41 +146,20 @@ const KPICard: React.FC<KPICardProps> = ({
                         {label}
                     </span>
                     <div className={cn(RESPONSIVE_CONFIG.kpi.icon.container, 'rounded-lg flex-shrink-0', theme.icon)}>
-                        <Icon className={RESPONSIVE_CONFIG.kpi.icon.size} />
+                        <Icon className={cn(RESPONSIVE_CONFIG.kpi.icon.size, 'scale-125')} />
                     </div>
                 </div>
 
                 <div className="flex flex-col gap-0.5 sm:gap-1 lg:gap-1.5">
                     <h3 className={cn(
-                        RESPONSIVE_CONFIG.kpi.value.size,
+                        'text-2xl sm:text-3xl lg:text-4xl', // Increased font size (+50% approx)
                         RESPONSIVE_CONFIG.kpi.value.weight,
                         'tracking-tight leading-tight',
                         theme.text
                     )}>
                         {value}
                     </h3>
-                    {trend && (
-                        <div className={cn(
-                            'flex items-center gap-1',
-                            RESPONSIVE_CONFIG.kpi.trend.size,
-                            'font-bold',
-                            theme.label
-                        )}>
-                            <span className={trendUp ? 'text-emerald-600' : 'text-rose-600'}>
-                                {trendUp ? '↑' : '↓'}
-                            </span>
-                            <span className="truncate">{trend}</span>
-                        </div>
-                    )}
                 </div>
-            </div>
-
-            {/* Decorative background icon */}
-            <div className={cn(
-                'absolute -bottom-2 sm:-bottom-3 lg:-bottom-5 -right-2 sm:-right-3 lg:-right-5 opacity-5 pointer-events-none',
-                theme.text
-            )}>
-                <Icon className={RESPONSIVE_CONFIG.kpi.decorative.size} />
             </div>
         </div>
     );
