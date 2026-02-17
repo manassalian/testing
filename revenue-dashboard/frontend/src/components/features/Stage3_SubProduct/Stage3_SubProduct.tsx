@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState } from 'react';
+import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { BentoGrid, BentoGridItem } from '@/components/common/layout/BentoGrid';
 import { KPIGrid } from '@/components/common/widgets/KPICard';
 import { useSubProductKPIs } from '@/hooks/useSubProductKPIs';
@@ -39,7 +39,23 @@ const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productI
     const mainProductName = scope.productId || undefined;
 
     const [activeTab, setActiveTab] = useState('revenue');
+    const [loadedTabs, setLoadedTabs] = useState<Set<string>>(new Set(['revenue'])); // Load active tab immediately
     const kpis = useSubProductKPIs(mainSubProductName);
+
+    // Smart prefetch: Load active tab first, then background load others after delay
+    useEffect(() => {
+        if (mainSubProductName) {
+            // Mark active tab as loaded immediately
+            setLoadedTabs(prev => new Set(prev).add(activeTab));
+
+            // Background load other tabs after 300ms delay
+            const timer = setTimeout(() => {
+                setLoadedTabs(new Set(['revenue', 'churn', 'support']));
+            }, 300);
+
+            return () => clearTimeout(timer);
+        }
+    }, [mainSubProductName, activeTab]);
 
     return (
         <div className={`min-h-screen bg-slate-50 ${RESPONSIVE_CONFIG.container.padding.mobile} ${RESPONSIVE_CONFIG.container.padding.desktop} animate-in fade-in duration-700`}>
@@ -63,8 +79,9 @@ const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productI
 
                 <div className="mt-6">
                     {/* --- TAB 1: REVENUE METRICS --- */}
-                    {activeTab === 'revenue' && (
-                        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    {/* ✅ OPTIMIZED PREFETCH: Load active tab first, background load others after 300ms */}
+                    {loadedTabs.has('revenue') && (
+                    <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'revenue' ? 'hidden' : ''}`}>
                             <BentoGrid>
                                 {/* Row 1: Product Items List (6x3) + Product Items by Revenue (6x3) */}
                                 <BentoGridItem size="6x3" title="Product Items" description="Interactive list with drill-down capability" showHeader noPadding>
@@ -99,12 +116,12 @@ const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productI
                                     </div>
                                 </BentoGridItem>
                             </BentoGrid>
-                        </div>
+                    </div>
                     )}
 
                     {/* --- TAB 2: CHURN RISK ANALYSIS --- */}
-                    {activeTab === 'churn' && (
-                        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    {loadedTabs.has('churn') && (
+                    <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'churn' ? 'hidden' : ''}`}>
                             <BentoGrid>
                                 {/* Row 1: Monthly Churn Timeline (6x2) + Overall Churn Distribution (6x2) */}
                                 <BentoGridItem size="6x2" title="Monthly Churn Timeline" description="Product-level churn trends" showHeader noPadding>
@@ -123,12 +140,12 @@ const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productI
                                     </div>
                                 </BentoGridItem>
                             </BentoGrid>
-                        </div>
+                    </div>
                     )}
 
                     {/* --- TAB 3: SUPPORT CASES --- */}
-                    {activeTab === 'support' && (
-                        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    {loadedTabs.has('support') && (
+                    <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'support' ? 'hidden' : ''}`}>
                             <BentoGrid>
                                 <BentoGridItem size="6x2" title="Open vs Closed Tickets" description="Product-level ticket status" showHeader noPadding>
                                     <div className="h-full w-full p-4">
@@ -146,7 +163,7 @@ const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productI
                                     </div>
                                 </BentoGridItem>
                             </BentoGrid>
-                        </div>
+                    </div>
                     )}
                 </div>
             </div>

@@ -3,9 +3,15 @@
  *
  * Allows users to select a month range to filter all dashboard data
  * Uses the dates dimension endpoint to populate available months
+ *
+ * Features:
+ * - Temporary date selection (doesn't trigger APIs immediately)
+ * - Apply button to commit changes and trigger API refetch
+ * - Cancel button to revert to current applied dates
  */
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { Check, X } from 'lucide-react';
 import { useAuthenticatedQuery } from '@/hooks/useAuthenticatedQuery';
 import { fetchDateDimensions } from '@/services/api/backendApi';
 import { useDateRangeStore } from '@/store/dateRangeStore';
@@ -31,11 +37,39 @@ const DateRangeFilter: React.FC = () => {
   // ✅ Get authentication state
   const { isAuthenticated, localToken, loading: authLoading } = useAuth();
 
-  // ✅ FIX: Use proper Zustand selectors for reactivity
-  const dateRange = useDateRangeStore(state => state.dateRange);
-  const setStartMonth = useDateRangeStore(state => state.setStartMonth);
-  const setEndMonth = useDateRangeStore(state => state.setEndMonth);
+  // ✅ Get applied date range from store (currently active)
+  const appliedDateRange = useDateRangeStore(state => state.dateRange);
   const setDateRange = useDateRangeStore(state => state.setDateRange);
+
+  // 🆕 Local state for temporary date selection (not applied yet)
+  const [tempStartMonth, setTempStartMonth] = useState<number | null>(null);
+  const [tempEndMonth, setTempEndMonth] = useState<number | null>(null);
+
+  // Sync temp state with applied state when applied dates change
+  useEffect(() => {
+    setTempStartMonth(appliedDateRange.startMonth);
+    setTempEndMonth(appliedDateRange.endMonth);
+  }, [appliedDateRange.startMonth, appliedDateRange.endMonth]);
+
+  // Check if dates have changed (pending apply)
+  const hasPendingChanges =
+    tempStartMonth !== appliedDateRange.startMonth ||
+    tempEndMonth !== appliedDateRange.endMonth;
+
+  // Apply button handler - commits temp dates to store
+  const handleApply = () => {
+    if (tempStartMonth && tempEndMonth) {
+      setDateRange({ startMonth: tempStartMonth, endMonth: tempEndMonth });
+      console.log('[DateRangeFilter] ✅ Applied new date range:', { tempStartMonth, tempEndMonth });
+    }
+  };
+
+  // Cancel button handler - reverts to applied dates
+  const handleCancel = () => {
+    setTempStartMonth(appliedDateRange.startMonth);
+    setTempEndMonth(appliedDateRange.endMonth);
+    console.log('[DateRangeFilter] ❌ Cancelled changes, reverted to applied dates');
+  };
 
   // ✅ FIX: Use useAuthenticatedQuery to ensure token is available
   const { data: dates, isLoading } = useAuthenticatedQuery({
@@ -53,17 +87,16 @@ const DateRangeFilter: React.FC = () => {
     .sort((a, b) => parseInt(b.id) - parseInt(a.id)) || [];  // Most recent first
 
   // Set default date range to last 6 months on first load
-  // FIX: Always reinitialize if date range is invalid or empty, not just on first load
   useEffect(() => {
     console.log('[DateRangeFilter] useEffect triggered:', {
       hasDates: !!dates,
       datesLength: dates?.length,
-      startMonth: dateRange.startMonth,
-      endMonth: dateRange.endMonth
+      startMonth: appliedDateRange.startMonth,
+      endMonth: appliedDateRange.endMonth
     });
 
-    // FIX: Reinitialize if dates are available AND date range is invalid/empty
-    if (dates && dates.length > 0 && (!dateRange.startMonth || !dateRange.endMonth)) {
+    // Initialize if dates are available AND date range is invalid/empty
+    if (dates && dates.length > 0 && (!appliedDateRange.startMonth || !appliedDateRange.endMonth)) {
       const sortedDates = [...dates].sort((a, b) => b.date_key - a.date_key);
 
       // Default: Last 6 months
@@ -77,7 +110,7 @@ const DateRangeFilter: React.FC = () => {
         console.log('[DateRangeFilter] ✅ Date range set! APIs should trigger now.');
       }
     }
-  }, [dates, dateRange.startMonth, dateRange.endMonth, setDateRange]);
+  }, [dates, appliedDateRange.startMonth, appliedDateRange.endMonth, setDateRange]);
 
   // Show loading while auth is initializing or dates are loading
   if (authLoading || isLoading) {
@@ -101,45 +134,75 @@ const DateRangeFilter: React.FC = () => {
 
   return (
     <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 p-4 bg-white border border-slate-200 rounded-xl mb-6">
+      {/* Date Selectors */}
       <div className="flex-1 min-w-[200px]">
         <Selector
           label="From Month"
-          value={dateRange.startMonth?.toString() || null}
+          value={tempStartMonth?.toString() || null}
           options={monthOptions}
-          onChange={(val) => setStartMonth(parseInt(val))}
+          onChange={(val) => setTempStartMonth(parseInt(val))}
         />
       </div>
 
       <div className="flex-1 min-w-[200px]">
         <Selector
           label="To Month"
-          value={dateRange.endMonth?.toString() || null}
+          value={tempEndMonth?.toString() || null}
           options={monthOptions}
-          onChange={(val) => setEndMonth(parseInt(val))}
+          onChange={(val) => setTempEndMonth(parseInt(val))}
         />
       </div>
 
+      {/* Action Buttons */}
       <div className="flex flex-col gap-2">
-        <button
-          onClick={() => {
-            // Reset to last 6 months
-            if (dates && dates.length > 0) {
-              const sortedDates = [...dates].sort((a, b) => b.date_key - a.date_key);
-              const endMonth = sortedDates[0]?.date_key;
-              const startMonth = sortedDates[Math.min(5, sortedDates.length - 1)]?.date_key;
-              if (startMonth && endMonth) {
-                setDateRange({ startMonth, endMonth });
+        {/* Apply & Cancel Buttons (show when changes pending) */}
+        {hasPendingChanges ? (
+          <div className="flex gap-2">
+            <button
+              onClick={handleApply}
+              disabled={!tempStartMonth || !tempEndMonth}
+              className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap shadow-sm"
+              title="Apply date range and refresh data"
+            >
+              <Check size={16} />
+              Apply
+            </button>
+            <button
+              onClick={handleCancel}
+              className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-slate-600 hover:text-slate-800 hover:bg-slate-100 border border-slate-300 rounded-lg transition-colors whitespace-nowrap"
+              title="Cancel changes"
+            >
+              <X size={16} />
+              Cancel
+            </button>
+          </div>
+        ) : (
+          /* Reset Button (show when no changes pending) */
+          <button
+            onClick={() => {
+              // Reset to last 6 months
+              if (dates && dates.length > 0) {
+                const sortedDates = [...dates].sort((a, b) => b.date_key - a.date_key);
+                const endMonth = sortedDates[0]?.date_key;
+                const startMonth = sortedDates[Math.min(5, sortedDates.length - 1)]?.date_key;
+                if (startMonth && endMonth) {
+                  setDateRange({ startMonth, endMonth });
+                }
               }
-            }
-          }}
-          className="px-4 py-2 text-sm font-semibold text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 border border-indigo-200 rounded-lg transition-colors whitespace-nowrap"
-        >
-          Reset to Last 6 Months
-        </button>
+            }}
+            className="px-4 py-2 text-sm font-semibold text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 border border-indigo-200 rounded-lg transition-colors whitespace-nowrap"
+          >
+            Reset to Last 6 Months
+          </button>
+        )}
 
+        {/* Current Applied Range Display */}
         <div className="text-xs text-slate-600 text-center">
-          {dateRange.startMonth && dateRange.endMonth
-            ? `${formatMonth(dateRange.startMonth)} - ${formatMonth(dateRange.endMonth)}`
+          {hasPendingChanges && (
+            <span className="text-amber-600 font-semibold">Pending: </span>
+          )}
+          {tempStartMonth && tempEndMonth
+            ? `${formatMonth(tempStartMonth)} - ${formatMonth(tempEndMonth)}`
             : 'Loading...'}
         </div>
       </div>

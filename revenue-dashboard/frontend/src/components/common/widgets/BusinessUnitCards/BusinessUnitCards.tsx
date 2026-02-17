@@ -9,6 +9,8 @@ interface BusinessUnitCardsProps {
 }
 
 const BusinessUnitCards: React.FC<BusinessUnitCardsProps> = ({ onBUSelect }) => {
+    // ✅ OPTIMIZED: Only call hook when component is actually rendered
+    // This prevents BU-level API calls when user is at deeper stages (product item level)
     const businessUnits = useBusinessUnits();
     const setSelectedBu = useSelectedBuStore(state => state.setSelectedBu);
 
