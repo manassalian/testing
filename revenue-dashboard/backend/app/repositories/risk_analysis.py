@@ -186,6 +186,8 @@ class RiskAnalysisRepository:
                 RFChurnPrediction.Product_Item_Name,
                 RFChurnPrediction.Risk_Score_Category,
                 RFChurnPrediction.Customer_Country_Code,
+                RFChurnPrediction.Customer,
+                RFChurnPrediction.Customer_Name,
                 RFChurnPrediction.Churn_Probability
             ).distinct()
 
@@ -212,6 +214,11 @@ class RiskAnalysisRepository:
 
             if conditions:
                 base_query = base_query.where(and_(*conditions))
+            
+            # -----------------------------------------
+            # Order by Churn Probability (descending)
+            # -----------------------------------------
+            base_query = base_query.order_by(RFChurnPrediction.Churn_Probability.desc())
 
             # -----------------------------------------
             # Total Count (same pattern as your example)

@@ -21,10 +21,9 @@ interface ProductItem {
     revenue: number;
     revenueDisplay: string;
     customers: number;
-    churnRisk: string | null; // Placeholder for future churn data
 }
 
-type SortField = 'name' | 'revenue' | 'customers' | 'churnRisk';
+type SortField = 'name' | 'revenue' | 'customers';
 type SortDirection = 'asc' | 'desc';
 
 interface ProductItemsListProps {
@@ -48,12 +47,11 @@ const ProductItemsList: React.FC<ProductItemsListProps> = ({ subProductName, pro
         if (!apiProductItems || apiProductItems.length === 0) return [];
 
         return apiProductItems.map((productItem) => ({
-            id: productItem.productItemName, // Use product item name as ID for drill-down
+            id: productItem.productItemName,
             name: productItem.productItemName,
             revenue: productItem.revenue,
             revenueDisplay: formatRevenue(productItem.revenue),
             customers: productItem.customers,
-            churnRisk: null, // Placeholder - will be populated when churn API is ready
         }));
     }, [apiProductItems]);
 
@@ -64,13 +62,6 @@ const ProductItemsList: React.FC<ProductItemsListProps> = ({ subProductName, pro
         sorted.sort((a, b) => {
             let aValue: any = a[sortField];
             let bValue: any = b[sortField];
-
-            // Handle null values for churnRisk
-            if (sortField === 'churnRisk') {
-                if (aValue === null && bValue === null) return 0;
-                if (aValue === null) return 1;
-                if (bValue === null) return -1;
-            }
 
             // Handle string comparison (name)
             if (typeof aValue === 'string' && typeof bValue === 'string') {
@@ -136,7 +127,7 @@ const ProductItemsList: React.FC<ProductItemsListProps> = ({ subProductName, pro
                     {/* Product Item Name - Sortable */}
                     <button
                         onClick={() => handleSort('name')}
-                        className="col-span-4 flex items-center gap-1.5 hover:text-blue-600 transition-colors"
+                        className="col-span-6 flex items-center gap-1.5 hover:text-blue-600 transition-colors"
                     >
                         <span>Product Item</span>
                         {renderSortIcon('name')}
@@ -145,7 +136,7 @@ const ProductItemsList: React.FC<ProductItemsListProps> = ({ subProductName, pro
                     {/* Revenue - Sortable */}
                     <button
                         onClick={() => handleSort('revenue')}
-                        className="col-span-2 flex items-center justify-end gap-1.5 hover:text-blue-600 transition-colors"
+                        className="col-span-3 flex items-center justify-end gap-1.5 hover:text-blue-600 transition-colors"
                     >
                         <span>Revenue</span>
                         {renderSortIcon('revenue')}
@@ -154,19 +145,10 @@ const ProductItemsList: React.FC<ProductItemsListProps> = ({ subProductName, pro
                     {/* Customers - Sortable */}
                     <button
                         onClick={() => handleSort('customers')}
-                        className="col-span-2 flex items-center justify-center gap-1.5 hover:text-blue-600 transition-colors"
+                        className="col-span-3 flex items-center justify-end gap-1.5 hover:text-blue-600 transition-colors"
                     >
                         <span>Customers</span>
                         {renderSortIcon('customers')}
-                    </button>
-
-                    {/* Churn Risk - Sortable (but no data yet) */}
-                    <button
-                        onClick={() => handleSort('churnRisk')}
-                        className="col-span-4 flex items-center justify-center gap-1.5 hover:text-blue-600 transition-colors"
-                    >
-                        <span>Churn Risk</span>
-                        {renderSortIcon('churnRisk')}
                     </button>
                 </div>
             </div>
@@ -181,7 +163,7 @@ const ProductItemsList: React.FC<ProductItemsListProps> = ({ subProductName, pro
                     >
                         <div className="grid grid-cols-12 gap-2 items-center">
                             {/* Name */}
-                            <div className="col-span-4 flex items-center gap-2">
+                            <div className="col-span-6 flex items-center gap-2">
                                 <span className="text-sm font-bold text-slate-800 text-left truncate group-hover:text-blue-700 transition-colors">
                                     {productItem.name}
                                 </span>
@@ -192,21 +174,14 @@ const ProductItemsList: React.FC<ProductItemsListProps> = ({ subProductName, pro
                             </div>
 
                             {/* Revenue */}
-                            <div className="col-span-2 text-right">
+                            <div className="col-span-3 text-right">
                                 <span className="text-sm font-bold text-slate-800">{productItem.revenueDisplay}</span>
                             </div>
 
                             {/* Customers */}
-                            <div className="col-span-2 text-center">
+                            <div className="col-span-3 text-right">
                                 <span className="text-sm font-semibold text-slate-600">
                                     {productItem.customers.toLocaleString()}
-                                </span>
-                            </div>
-
-                            {/* Churn Risk - Placeholder */}
-                            <div className="col-span-4 text-center">
-                                <span className="text-xs font-medium text-slate-400 italic">
-                                    Pending Integration
                                 </span>
                             </div>
                         </div>

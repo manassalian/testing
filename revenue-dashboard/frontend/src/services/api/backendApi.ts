@@ -6,9 +6,10 @@
  * - Subscription Revenue metrics
  * - Churn Analysis
  * - Dimension tables (BU, Geography, Product)
+ * - Data Export
  */
 
-import { apiConfig, apiFetch } from './client';
+import { apiConfig, apiFetch, ApiError } from './client';
 
 /**
  * Support Case Types
@@ -170,6 +171,13 @@ export interface DateDimension {
   year: number;
   month: number;
   quarter: number;
+}
+
+export interface ProductDimension {
+  product_key: string;
+  product_name: string;         // Main product
+  sub_product_name: string;     // Sub product
+  product_item_name: string;    // Product item
 }
 
 /**
@@ -451,4 +459,134 @@ export async function fetchDateDimensions(): Promise<DateDimension[]> {
   console.log('[fetchDateDimensions] Response:', response);
 
   return response || [];
+}
+
+/**
+ * Fetch distinct products with full hierarchy
+ * GET /dim/products
+ * Returns: Array of products with main_product, sub_product, and product_item
+ */
+export async function fetchDistinctProducts(): Promise<ProductDimension[]> {
+  console.log('[fetchDistinctProducts] Fetching distinct products...');
+
+  const response = await apiFetch<ProductDimension[]>('/dim/products');
+  console.log('[fetchDistinctProducts] ✅ Received:', response.length, 'product records');
+
+  return response || [];
+}
+
+/**
+ * Risk Predictions Types (snake_case - matches backend)
+ */
+export interface RiskPredictionFilter {
+  business_unit?: string[];
+  main_product_name?: string[];
+  sub_product_name?: string[];
+  product_item_name?: string[];
+  country?: string[];
+  offset?: number;
+  limit?: number;
+}
+
+export interface RiskPredictionItem {
+  Business_Unit: string;
+  Main_Product_Name: string;
+  Sub_Product_Name: string;
+  Product_Item_Name: string;
+  Risk_Score_Category: string;
+  Customer_Country_Code: string;
+  Customer: string;
+  Customer_Name: string;
+  Churn_Probability: number;
+}
+
+export interface RiskPredictionResponse {
+  total: number;
+  items: RiskPredictionItem[];
+}
+
+/**
+ * Fetch paginated risk predictions with filters
+ * POST /risk-analysis/risk-predictions/paginated
+ *
+ * Features:
+ * - Returns distinct churn prediction records
+ * - Supports multiple filter values per field
+ * - Offset-based pagination
+ */
+export async function fetchRiskPredictions(filters: RiskPredictionFilter): Promise<RiskPredictionResponse> {
+  console.log('[fetchRiskPredictions] Fetching risk predictions with filters:', filters);
+
+  const response = await apiFetch<RiskPredictionResponse>(
+    '/risk-analysis/risk-predictions/paginated',
+    {
+      method: 'POST',
+      body: JSON.stringify(filters)
+    }
+  );
+
+  console.log('[fetchRiskPredictions] ✅ Received:', response.total, 'total records,', response.items.length, 'items');
+  return response;
+}
+
+/**
+ * ========== EXPORT ENDPOINTS ==========
+ */
+
+/**
+ * Export table data as CSV
+ * POST /export/export_table
+ *
+ * @param data - Array of objects to export (each object represents a row)
+ * @param fileName - Name of the CSV file (e.g., "report.csv")
+ * @param randomStr - Optional tracking identifier
+ * @returns Blob - CSV file as a downloadable blob
+ */
+export async function exportTableData(
+  data: Record<string, any>[] | Record<string, any>,
+  fileName: string,
+  randomStr?: string
+): Promise<Blob> {
+  console.log('[exportTableData] Exporting data:', { fileName, recordCount: Array.isArray(data) ? data.length : 1 });
+
+  try {
+    // Get JWT token from localStorage
+    const token = localStorage.getItem('auth_token');
+
+    const url = `${apiConfig.baseUrl}/export/export_table`;
+    console.log('[exportTableData] Making request to:', url);
+
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({
+        data,
+        file_name: fileName,
+        random_str: randomStr,
+      }),
+    });
+
+    console.log('[exportTableData] Response status:', response.status);
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('[exportTableData] Error response:', errorText);
+      throw new ApiError(
+        `Export failed: ${response.statusText}`,
+        response.status,
+        '/export/export_table'
+      );
+    }
+
+    const blob = await response.blob();
+    console.log('[exportTableData] ✅ CSV file generated:', fileName);
+    return blob;
+  } catch (error) {
+    console.error('[exportTableData] Error:', error);
+    if (error instanceof ApiError) throw error;
+    throw new ApiError(`Export error: ${error}`, undefined, '/export/export_table');
+  }
 }

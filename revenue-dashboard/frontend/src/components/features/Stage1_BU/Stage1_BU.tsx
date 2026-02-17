@@ -141,7 +141,7 @@ const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ buId, productsInBU, upda
                                 {/* Row 1: Products by Churn Risk (12x3) */}
                                 <BentoGridItem
                                     size="12x3"
-                                    title="Top Products by Churn Risk"
+                                    title="Top Products by Churn Rate"
                                     description="Risk-ranked product list"
                                     showHeader
                                     noPadding

@@ -75,7 +75,7 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, onCustomerSe
                                 {/* Row 1: Top Risk Customers (6x3) + Top Customers by Revenue (6x3) */}
                                 <BentoGridItem size="6x3" title="Top Risk Customers" description="Customers at highest churn risk" showHeader noPadding>
                                     <Suspense fallback={<ChartLoader />}>
-                                        <TopCustomersTable itemId={itemId} onCustomerClick={onCustomerSelect} />
+                                        <TopCustomersTable itemProductName={itemProductName} />
                                     </Suspense>
                                 </BentoGridItem>
 
@@ -127,6 +127,13 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, onCustomerSe
                                         </Suspense>
                                     </div>
                                 </BentoGridItem>
+                                  <BentoGridItem size="3x3" title="Customer Risk Distribution" description="Current risk status" showHeader noPadding>
+                                    <div className="h-full w-full p-4">
+                                        <Suspense fallback={<ChartLoader />}>
+                                            <RiskBucketChart itemProductName={itemProductName} height="100%" />
+                                        </Suspense>
+                                    </div>
+                                </BentoGridItem>
                             </BentoGrid>
                         </div>
                     )}
@@ -169,13 +176,7 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, onCustomerSe
                                     </div>
                                 </BentoGridItem>
 
-                                <BentoGridItem size="3x3" title="Customer Risk Distribution" description="Current risk status" showHeader noPadding>
-                                    <div className="h-full w-full p-4">
-                                        <Suspense fallback={<ChartLoader />}>
-                                            <RiskBucketChart itemProductName={itemProductName} height="100%" />
-                                        </Suspense>
-                                    </div>
-                                </BentoGridItem>
+                              
                             </BentoGrid>
                         </div>
                     )}

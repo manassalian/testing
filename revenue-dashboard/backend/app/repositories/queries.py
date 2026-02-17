@@ -85,6 +85,7 @@ SUBSCRIPTION_LEVEL_CONFIG = {
         "default_metrics": [
             "total_revenue",
             "total_subproduct",
+            "total_product_item",
             "total_customer",
             "average_revenue"
         ],

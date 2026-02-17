@@ -77,7 +77,7 @@ export function useProductItemRevenue(
 
       // Transform API response
       const productItems: ProductItemRevenue[] = apiData
-        .filter(item => (item.total_revenue || 0) > 0)
+        // .filter(item => (item.total_revenue || 0) > 0)
         .map(item => ({
           productItemName: item.product_item_name || item.product_item || 'Unknown Item',
           revenue: item.total_revenue || 0,

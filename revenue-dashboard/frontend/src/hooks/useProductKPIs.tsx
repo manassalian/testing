@@ -17,7 +17,7 @@ import { formatRevenue } from '@/utils/formatters';
  */
 export const useProductKPIs = (productName?: string): KPICardProps[] => {
     // Fetch Product-specific revenue metrics (filtered by product_name)
-    const { totalRevenue, totalCustomers, totalSubProducts, averageRevenue, isLoading: revenueLoading } = useProductRevenueMetrics(productName);
+    const { totalRevenue, totalCustomers, totalSubProducts, totalProductItems, averageRevenue, isLoading: revenueLoading } = useProductRevenueMetrics(productName);
 
     // Fetch Product-specific support metrics
     const supportMetrics = useProductSupportMetrics(productName);
@@ -55,9 +55,9 @@ export const useProductKPIs = (productName?: string): KPICardProps[] => {
                 color: 'blue' as const,
             },
             {
-                id: 'product-total-subproducts',
-                label: 'Total Sub-Products',
-                value: revenueLoading ? <KPILoader /> : totalSubProducts.toString(),
+                id: 'product-total-product-items',
+                label: 'Total Product-Items',
+                value: revenueLoading ? <KPILoader /> : totalProductItems.toString(),
                 trend: 'sub-product offerings',
                 trendUp: true,
                 icon: Package,

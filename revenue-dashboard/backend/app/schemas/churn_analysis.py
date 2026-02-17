@@ -20,6 +20,8 @@ class ChurnRiskResponse(BaseModel):
     Main_Product_Name: Optional[str] = None
     Sub_Product_Name: Optional[str] = None
     Product_Item_Name: Optional[str] = None
+    Customer: Optional[str] = None
+    Customer_Name: Optional[str] = None
     Customer_Country_Code:Optional[str] = None
     Risk_Score_Category: Optional[str] = None
     customer_count: int

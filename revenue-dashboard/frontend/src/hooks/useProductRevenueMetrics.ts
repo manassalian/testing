@@ -21,6 +21,7 @@ interface ProductRevenueMetrics {
   totalRevenue: number;
   totalCustomers: number;
   totalSubProducts: number;
+  totalProductItems: number;
   averageRevenue: number;
   isLoading: boolean;
   error: Error | null;
@@ -55,7 +56,7 @@ export function useProductRevenueMetrics(productName: string | null | undefined)
       const apiData = await fetchRevenueMetrics(
         'product',
         undefined,
-        ['total_revenue', 'total_customer', 'total_subproduct', 'average_revenue'],
+        ['total_revenue', 'total_customer', 'total_subproduct','total_product_item', 'average_revenue'],
         filters
       );
 
@@ -67,6 +68,7 @@ export function useProductRevenueMetrics(productName: string | null | undefined)
           totalRevenue: 0,
           totalCustomers: 0,
           totalSubProducts: 0,
+          totalProductItems: 0,
           averageRevenue: 0,
         };
       }
@@ -78,6 +80,7 @@ export function useProductRevenueMetrics(productName: string | null | undefined)
         totalRevenue: productData.total_revenue || 0,
         totalCustomers: productData.total_customer || 0,
         totalSubProducts: productData.total_subproduct || 0,
+        totalProductItems: productData.total_product_item || 0,
         averageRevenue: productData.average_revenue || 0,
       };
 
@@ -93,6 +96,7 @@ export function useProductRevenueMetrics(productName: string | null | undefined)
     totalRevenue: data?.totalRevenue || 0,
     totalCustomers: data?.totalCustomers || 0,
     totalSubProducts: data?.totalSubProducts || 0,
+    totalProductItems: data?.totalProductItems || 0,
     averageRevenue: data?.averageRevenue || 0,
     isLoading,
     error: error instanceof Error ? error : null,

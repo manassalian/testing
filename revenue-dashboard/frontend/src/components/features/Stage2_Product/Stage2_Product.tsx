@@ -10,6 +10,7 @@ import { TabNavigation } from '@/components/common/layout/TabNavigation';
 const ProductItemsList = lazy(() => import('@/components/common/charts/ProductItemsList/ProductItemsList'));
 const ProductItemsByRevenue = lazy(() => import('@/components/common/charts/ProductItemsByRevenue/ProductItemsByRevenue'));
 const RevenueTrend = lazy(() => import('@/components/common/charts/RevenueTrend/RevenueTrend'));
+const ProductItemsByChurnRisk = lazy(() => import('@/components/common/charts/ProductItemsByChurnRisk/ProductItemsByChurnRisk'));
 const OpenVsClosedTickets = lazy(() => import('@/components/common/charts/OpenVsClosedTickets/OpenVsClosedTickets'));
 const RegionDistribution = lazy(() => import('@/components/common/charts/RegionDistribution/RegionDistribution'));
 const MonthlyChurnRate = lazy(() => import('@/components/common/charts/MonthlyChurnRate/MonthlyChurnRate'));
@@ -30,6 +31,7 @@ import { ChartLoader } from '@/components/common';
 
 import { Product } from '@/hooks/useProductsInBU';
 import { SubProduct } from '@/hooks/useSubProducts';
+import MonthlyTicketsRaised from '@/components/common/charts/MonthlyTicketsRaised/MonthlyTicketsRaised';
 
 interface Stage2ProductProps {
     productsInBU: Product[];
@@ -111,6 +113,19 @@ const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, upda
                     {activeTab === 'churn' && (
                         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
                             <BentoGrid>
+                                 <BentoGridItem
+                                    size="12x3"
+                                    title="Top Product-Items by Churn Rate"
+                                    description="Risk-ranked product list"
+                                    showHeader
+                                    noPadding
+                                >
+                                    <div className="h-full w-full p-4">
+                                        <Suspense fallback={<ChartLoader />}>
+                                            <ProductItemsByChurnRisk productName={mainProductName} height="100%" />
+                                        </Suspense>
+                                    </div>
+                                </BentoGridItem>
                                 {/* Row 1: Monthly Churn Timeline (8x3) + Overall Churn Distribution (4x3) */}
                                 <BentoGridItem size="8x3" title="Monthly Churn Timeline" description="Churn trends over time" showHeader noPadding>
                                     <div className="h-full w-full p-4">

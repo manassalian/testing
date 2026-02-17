@@ -68,18 +68,11 @@ export function useProductRevenueInBU(buId: string | null | undefined) {
       }
 
       // Transform API response to ProductRevenue format
-      // Only filter out negative revenue products
-      const products: ProductRevenue[] = apiData
-        .filter(item => {
-          const revenue = item.total_revenue || 0;
-          // Only exclude negative revenue (keep Unknown, Other, etc.)
-          return revenue > 0;
-        })
-        .map(item => ({
-          productName: item.product_name || item.product || 'Unknown Product',
-          revenue: item.total_revenue || 0,
-          customers: item.total_customer || 0,
-        }));
+      const products: ProductRevenue[] = apiData.map(item => ({
+        productName: item.product_name || item.product || 'Unknown Product',
+        revenue: item.total_revenue || 0,
+        customers: item.total_customer || 0,
+      }));
 
       // Sort by revenue descending (highest first)
       const sorted = products.sort((a, b) => b.revenue - a.revenue);
