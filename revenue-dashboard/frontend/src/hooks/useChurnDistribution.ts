@@ -2,19 +2,20 @@
  * useChurnDistribution Hook
  *
  * Fetches churn distribution by status (Churned vs Active)
- * POST /analytics/churn?level=overall with extra_dimensions=["churn_status"]
+ * POST /analytics/churn?level=overall
  *
  * Features:
- * - Date range filtering via store
+ * - Supports hierarchy filtering (BU, Product, Sub-Product, Product Item)
  * - Returns data suitable for pie chart display
  * - Only runs after authentication completes
  * - Uses ChurnMapper to convert snake_case → camelCase
+ * - Date range filtering via dateRangeStore
  */
 
 import { useAuthenticatedQuery } from './useAuthenticatedQuery';
 import { fetchChurnMetrics } from '@/services/api/backendApi';
-import { useDateRangeStore } from '@/store/dateRangeStore';
 import { useSelectedBuStore } from '@/store/selectedBuStore';
+import { useDateRangeStore } from '@/store/dateRangeStore';
 import { isDateRangeValid } from '@/utils/dateRange';
 import { ChurnDistributionData } from '@/types/churn';
 import ChurnMapper from '@/services/mapper/churn';
@@ -30,9 +31,7 @@ interface ChurnDistributionResult {
 /**
  * Fetch churn distribution by status
  * Supports overall, BU-level, and product-level filtering
- * 
- * NOTE: As per user request, this hook does NOT use the date range filter.
- * It shows the "Overall Churn Distribution" for the specified level/entity.
+ * Now includes date range filtering
  */
 export function useChurnDistribution(
   buId?: string | null,
@@ -43,7 +42,10 @@ export function useChurnDistribution(
   // Get BU name from store (if buId provided)
   const buName = useSelectedBuStore(state => state.selectedBuName);
 
-  // FIX: Get auth state to include in query key
+  // Get date range from store
+  const dateRange = useDateRangeStore(state => state.dateRange);
+
+  // Get auth state to include in query key
   const { isAuthenticated } = useAuth();
 
   // Determine level accurately
@@ -58,17 +60,15 @@ export function useChurnDistribution(
   }
 
   const { data, isLoading, error } = useAuthenticatedQuery({
-    // REMOVED: dateRange.startMonth, dateRange.endMonth from queryKey
-    queryKey: ['churn-distribution', level, buId, productName, subProductName, productItemName, isAuthenticated],
+    // Include date range in query key
+    queryKey: ['churn-distribution', level, buId, productName, subProductName, productItemName, isAuthenticated, dateRange.startMonth, dateRange.endMonth],
     queryFn: async () => {
       if (import.meta.env.DEV) {
         console.log('[useChurnDistribution] Fetching churn distribution for level:', level);
       }
 
-      // Build filters with level-specific entities
-      const filters: any = {};
-
-      // REMOVED: Date range filter application
+      // Build filters for drill-down (BU, Product, etc.) + date range
+      const filters: Record<string, any> = {};
 
       if (buId && buName) {
         filters.Business_Unit = [buName];
@@ -86,12 +86,25 @@ export function useChurnDistribution(
         filters.Product_Item_Name = [productItemName];
       }
 
-      if (import.meta.env.DEV) {
-        console.log('[useChurnDistribution] Filters:', filters);
+      // Add date range filter: Send [start, end] for BETWEEN clause
+      if (dateRange.startMonth && dateRange.endMonth) {
+        // Only use Churn_Month filter (remove Month)
+        const startMonthStr: string = String(dateRange.startMonth);
+        const endMonthStr: string = String(dateRange.endMonth);
+        filters.Churn_Month = [startMonthStr, endMonthStr];  // BETWEEN for churn months (strings)
       }
 
-      // Fetch data grouped by churn_status
-      const apiData = await fetchChurnMetrics(level, ['churn_status'], filters);
+      // Only pass filters if we have any
+      const hasFilters = Object.keys(filters).length > 0;
+
+      if (import.meta.env.DEV) {
+        console.log('[useChurnDistribution] Level:', level, 'Filters:', hasFilters ? filters : 'none');
+      }
+
+      // Pass level + filters (if any) - NO extra_dimensions
+      const apiData = hasFilters
+        ? await fetchChurnMetrics(level, [], filters)
+        : await fetchChurnMetrics(level);
 
       if (import.meta.env.DEV) {
         console.log('[useChurnDistribution] Received data:', apiData);
@@ -104,15 +117,33 @@ export function useChurnDistribution(
         return [];
       }
 
-      // Use mapper to convert snake_case → camelCase
-      const distributionData: ChurnDistributionData[] = apiData
-        .filter(item => item.churn_status)  // Skip null/undefined status
-        .map(item => {
-          const status = item.churn_status || 'Unknown';
-          const color = ChurnMapper.getStatusColor(status);
-          return ChurnMapper.toChurnDistributionData(item, color);
-        })
-        .sort((a, b) => b.customers - a.customers);  // Sort by customer count descending
+      // Transform API response into distribution data for pie chart
+      // API returns: { churned_customers, active_customers, total_customers, ... }
+      const distributionData: ChurnDistributionData[] = [];
+
+      apiData.forEach(item => {
+        const totalCustomers = item.total_customers || 0;
+
+        // Add "Churned" slice
+        if (item.churned_customers > 0) {
+          distributionData.push({
+            status: 'Churned',
+            customers: item.churned_customers,
+            percentage: totalCustomers > 0 ? (item.churned_customers / totalCustomers) * 100 : 0,
+            color: ChurnMapper.getStatusColor('Churned')
+          });
+        }
+
+        // Add "Active" slice
+        if (item.active_customers > 0) {
+          distributionData.push({
+            status: 'Active',
+            customers: item.active_customers,
+            percentage: totalCustomers > 0 ? (item.active_customers / totalCustomers) * 100 : 0,
+            color: ChurnMapper.getStatusColor('Active')
+          });
+        }
+      });
 
       if (import.meta.env.DEV) {
         console.log('[useChurnDistribution] ✅ Processed', distributionData.length, 'status categories');
@@ -120,8 +151,8 @@ export function useChurnDistribution(
 
       return distributionData;
     },
-    // ENABLED: remove isDateRangeValid dependency
-    enabled: isAuthenticated,
+    // Only fetch when authenticated and date range is valid
+    enabled: isAuthenticated && isDateRangeValid(dateRange),
   });
 
   const totalCustomers = data?.reduce((sum, item) => sum + item.customers, 0) || 0;
@@ -129,7 +160,7 @@ export function useChurnDistribution(
   return {
     data: data || [],
     totalCustomers,
-    isLoading: isLoading,
+    isLoading: isLoading || !isDateRangeValid(dateRange),
     error: error instanceof Error ? error : null,
   };
 }

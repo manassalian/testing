@@ -2,28 +2,26 @@
  * useMonthlyChurnRate Hook
  *
  * Fetches monthly churn rate trends over time
- * POST /analytics/churn?level=overall|business_unit|main_product with extra_dimensions=["churn_month"]
+ * POST /analytics/churn/rate/timeline?level={level}
  *
  * Features:
- * - Date range filtering via store
+ * - Date range filtering via store (Month filter with IN clause)
  * - Optional BU filtering via buId parameter
  * - Optional Product filtering via productName parameter
  * - Returns data suitable for line chart display
- * - Filters out active customers (null churn_month)
  * - Sorted by month chronologically
  * - Only runs after authentication completes
  * - Uses ChurnMapper to convert snake_case → camelCase
  */
 
 import { useAuthenticatedQuery } from './useAuthenticatedQuery';
-import { fetchChurnMetrics } from '@/services/api/backendApi';
+import { fetchChurnTimeline } from '@/services/api/backendApi';
 import { useDateRangeStore } from '@/store/dateRangeStore';
 import { useSelectedBuStore } from '@/store/selectedBuStore';
 import { useActiveStageStore } from '@/store/activeStageStore';
 import { isDateRangeValid } from '@/utils/dateRange';
 import { MonthlyChurnData } from '@/types/churn';
 import ChurnMapper from '@/services/mapper/churn';
-import { useAuth } from '@/contexts/AuthContext';
 
 interface MonthlyChurnRateResult {
   data: MonthlyChurnData[];
@@ -33,34 +31,32 @@ interface MonthlyChurnRateResult {
 
 /**
  * Fetch monthly churn rate trends
- * @param buId - Optional Business Unit ID for BU-level filtering
+ * @param buName - Optional Business Unit NAME for BU-level filtering (not ID!)
  * @param productName - Optional Product name for product-level filtering
  * @param subProductName - Optional Sub-Product name for sub-product-level filtering
  * @param itemProductName - Optional Product Item name for product-item-level filtering
  */
-export function useMonthlyChurnRate(buId?: string | null, productName?: string | null, subProductName?: string | null, itemProductName?: string | null): MonthlyChurnRateResult {
+export function useMonthlyChurnRate(buName?: string | null, productName?: string | null, subProductName?: string | null, itemProductName?: string | null): MonthlyChurnRateResult {
   if (import.meta.env.DEV) {
-    console.log('[useMonthlyChurnRate] Hook called with buId:', buId, 'productName:', productName, 'subProductName:', subProductName, 'itemProductName:', itemProductName);
+    console.log('[useMonthlyChurnRate] Hook called with buName:', buName, 'productName:', productName, 'subProductName:', subProductName, 'itemProductName:', itemProductName);
   }
 
   // Get selected BU from store if not provided
   const selectedBuName = useSelectedBuStore(state => state.selectedBuName);
-  const effectiveBuName = buId ? undefined : selectedBuName; // If buId provided, we need to resolve to name
+  const effectiveBuName = buName || selectedBuName; // Use provided name or fallback to selected BU
 
-  // Get date range from store
+  // Get date range from store for timeline filtering
   const dateRange = useDateRangeStore(state => state.dateRange);
-
-  // FIX: Get auth state to include in query key
-  const { isAuthenticated } = useAuth();
+  const getMonthArray = useDateRangeStore(state => state.getMonthArray);
 
   // Get active stage to prevent fetching when not on correct stage
   const activeStage = useActiveStageStore(state => state.activeStage);
 
   // Determine level based on parameters
-  const level = itemProductName ? 'product_item' : (subProductName ? 'sub_product' : (productName ? 'main_product' : (buId ? 'business_unit' : 'overall')));
+  const level = itemProductName ? 'product_item' : (subProductName ? 'sub_product' : (productName ? 'main_product' : (buName ? 'business_unit' : 'overall')));
 
   // Map level to activeStage value
-  const requiredStage = itemProductName ? 'product_item' : (subProductName ? 'sub_product' : (productName ? 'product' : (buId ? 'bu' : 'overall')));
+  const requiredStage = itemProductName ? 'product_item' : (subProductName ? 'sub_product' : (productName ? 'product' : (buName ? 'bu' : 'overall')));
 
   // Debug: Log enabled condition values
   if (import.meta.env.DEV) {
@@ -75,25 +71,28 @@ export function useMonthlyChurnRate(buId?: string | null, productName?: string |
   }
 
   const { data, isLoading, error } = useAuthenticatedQuery({
-    // FIX: Include all level parameters in cache key for proper caching
-    queryKey: ['monthly-churn-rate', level, buId, productName, subProductName, itemProductName, effectiveBuName, dateRange.startMonth, dateRange.endMonth, isAuthenticated],
+    // Include all level parameters in cache key for proper caching
+    queryKey: ['monthly-churn-rate-timeline', level, buName, productName, subProductName, itemProductName, effectiveBuName, dateRange.startMonth, dateRange.endMonth],
     queryFn: async () => {
-      console.log('[useMonthlyChurnRate] 🚀 Fetching churn data for level:', level);
+      console.log('[useMonthlyChurnRate] 🚀 Fetching churn timeline data for level:', level);
       if (import.meta.env.DEV) {
-        console.log('[useMonthlyChurnRate] Full context - buId:', buId, 'productName:', productName, 'subProductName:', subProductName, 'itemProductName:', itemProductName);
+        console.log('[useMonthlyChurnRate] Full context - buName:', buName, 'productName:', productName, 'subProductName:', subProductName, 'itemProductName:', itemProductName);
       }
 
-      // Build filters with date range and optional BU/Product
+      // Build filters with date range and hierarchy
       const filters: any = {};
 
-      // Add date range filter
-      if (dateRange.startMonth && dateRange.endMonth) {
-        filters.Churn_Month = [dateRange.startMonth, dateRange.endMonth];
+      // Add date range filter for timeline
+      // Backend expects Churn_Month as array of strings (e.g., ["202507", "202508"])
+      const monthArray = getMonthArray();
+      if (monthArray.length > 0) {
+        filters.Churn_Month = monthArray.map(month => month.toString());
+        if (import.meta.env.DEV) {
+          console.log('[useMonthlyChurnRate] 📅 Churn_Month filter (IN clause):', filters.Churn_Month);
+        }
       }
 
-      // Add BU filter if buId provided (need to convert to BU name)
-      // For now, skip BU filter as we need to resolve buId to buName
-      // The component should pass buName instead, or we need a mapping
+      // Add BU filter if effectiveBuName provided
       if (effectiveBuName && level === 'business_unit') {
         filters.Business_Unit = [effectiveBuName];
       }
@@ -118,11 +117,11 @@ export function useMonthlyChurnRate(buId?: string | null, productName?: string |
         console.log('[useMonthlyChurnRate] 🔍 Final filters being sent to API:', JSON.stringify(filters, null, 2));
       }
 
-      // Fetch data grouped by churn_month
-      const apiData = await fetchChurnMetrics(level, ['churn_month'], Object.keys(filters).length > 0 ? filters : undefined);
+      // Fetch timeline data using new endpoint
+      const apiData = await fetchChurnTimeline(level, Object.keys(filters).length > 0 ? filters : undefined);
 
       if (import.meta.env.DEV) {
-        console.log('[useMonthlyChurnRate] Received data:', apiData);
+        console.log('[useMonthlyChurnRate] Received timeline data:', apiData);
       }
 
       if (!apiData || apiData.length === 0) {
@@ -134,8 +133,7 @@ export function useMonthlyChurnRate(buId?: string | null, productName?: string |
 
       // Use mapper to convert snake_case → camelCase
       const monthlyData: MonthlyChurnData[] = apiData
-        .filter(item => item.churn_month != null)  // Filter out active customers (null churn_month)
-        .map(item => ChurnMapper.toMonthlyChurnData(item))
+        .map(item => ChurnMapper.toMonthlyChurnDataFromTimeline(item))
         .sort((a, b) => a.month - b.month);  // Sort chronologically
 
       if (import.meta.env.DEV) {

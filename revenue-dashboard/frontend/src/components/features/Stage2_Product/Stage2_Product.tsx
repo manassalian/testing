@@ -15,6 +15,8 @@ const RegionDistribution = lazy(() => import('@/components/common/charts/RegionD
 const MonthlyChurnRate = lazy(() => import('@/components/common/charts/MonthlyChurnRate/MonthlyChurnRate'));
 const ChannelUsage = lazy(() => import('@/components/common/charts/ChannelUsage/ChannelUsage'));
 const ChurnDistribution = lazy(() => import('@/components/common/charts/ChurnDistribution/ChurnDistribution'));
+const CaseStatusDonut = lazy(() => import('@/components/common/charts/CaseStatusDonut/CaseStatusDonut'));
+const OpenedVsResolvedTimeline = lazy(() => import('@/components/common/charts/OpenedVsResolvedTimeline/OpenedVsResolvedTimeline'));
 
 import { ChartLoader } from '@/components/common';
 

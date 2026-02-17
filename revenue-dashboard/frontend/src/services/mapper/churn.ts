@@ -6,6 +6,7 @@
 
 import { ChurnMetricApiResponse } from '../types/churn';
 import { ChurnRateMetrics, ChurnDistributionData, MonthlyChurnData } from '@/types/churn';
+import { ChurnTimelineResponse } from '@/services/api/backendApi';
 
 export default class ChurnMapper {
   /**
@@ -57,6 +58,26 @@ export default class ChurnMapper {
       month,
       churnedCustomers: data.churned_customers || 0,
       totalCustomers: data.total_customers || 0,
+      churnRatePercent: Number(data.churn_rate_percent) || 0,
+      monthLabel: ChurnMapper.formatMonthLabel(month),
+    };
+  }
+
+  /**
+   * Convert timeline API response to frontend MonthlyChurnData
+   * Used by useMonthlyChurnRate hook with new timeline endpoint
+   * POST /analytics/churn/rate/timeline
+   */
+  static toMonthlyChurnDataFromTimeline(data: ChurnTimelineResponse): MonthlyChurnData {
+    const month = data.churn_month || 0;
+    const churnedCount = data.churned_count || 0;
+    const activeCount = data.active_count || 0;
+    const totalCustomers = churnedCount + activeCount;
+
+    return {
+      month,
+      churnedCustomers: churnedCount,
+      totalCustomers,
       churnRatePercent: Number(data.churn_rate_percent) || 0,
       monthLabel: ChurnMapper.formatMonthLabel(month),
     };

@@ -5,17 +5,17 @@
  * POST /analytics/churn?level=product_item
  *
  * Features:
- * - Date range filtering via store
  * - Product item name filtering
  * - React Query caching and automatic refetch
  * - Only runs after authentication completes
  * - Uses ChurnMapper to convert snake_case → camelCase
+ * - Date range filtering via dateRangeStore
  */
 
 import { useAuthenticatedQuery } from './useAuthenticatedQuery';
 import { fetchChurnMetrics } from '@/services/api/backendApi';
-import { useDateRangeStore } from '@/store/dateRangeStore';
 import { useActiveStageStore } from '@/store/activeStageStore';
+import { useDateRangeStore } from '@/store/dateRangeStore';
 import { isDateRangeValid } from '@/utils/dateRange';
 import { ChurnRateMetrics } from '@/types/churn';
 import ChurnMapper from '@/services/mapper/churn';
@@ -33,11 +33,11 @@ interface ChurnRateResult extends ChurnRateMetrics {
 export function useProductItemChurnRate(itemProductName: string | null | undefined): ChurnRateResult {
   console.log('[useProductItemChurnRate] Hook called with itemProductName:', itemProductName);
 
-  // Get date range from store
-  const dateRange = useDateRangeStore(state => state.dateRange);
-
   // Get active stage to prevent fetching when not on Product Item level
   const activeStage = useActiveStageStore(state => state.activeStage);
+
+  // Get date range from store
+  const dateRange = useDateRangeStore(state => state.dateRange);
 
   // Debug: Log enabled condition values
   if (import.meta.env.DEV) {
@@ -47,7 +47,6 @@ export function useProductItemChurnRate(itemProductName: string | null | undefin
       matches: activeStage === 'product_item',
       hasItemName: !!itemProductName,
       dateRangeValid: isDateRangeValid(dateRange),
-      dateRange,
       finalEnabled: activeStage === 'product_item' && !!itemProductName && isDateRangeValid(dateRange)
     });
   }
@@ -61,18 +60,22 @@ export function useProductItemChurnRate(itemProductName: string | null | undefin
       console.log('[useProductItemChurnRate] 🚀 Fetching churn metrics for Product Item:', itemProductName);
 
       // Build filters with Product_Item_Name and date range
-      const filters: any = {
+      const filters: Record<string, any> = {
         Product_Item_Name: [itemProductName]
       };
 
-      if (isDateRangeValid(dateRange)) {
-        filters.Month = [dateRange.startMonth, dateRange.endMonth];
-        console.log('[useProductItemChurnRate] ✅ Adding date filter:', filters.Month);
+      // Add date range filter: Send [start, end] for BETWEEN clause
+      if (dateRange.startMonth && dateRange.endMonth) {
+        // Only use Churn_Month filter (remove Month)
+        const startMonthStr: string = String(dateRange.startMonth);
+        const endMonthStr: string = String(dateRange.endMonth);
+        filters.Churn_Month = [startMonthStr, endMonthStr];  // BETWEEN for churn months (strings)
       }
 
-      console.log('[useProductItemChurnRate] 🔍 Final filters being sent to API:', JSON.stringify(filters, null, 2));
+      console.log('[useProductItemChurnRate] 🔍 Filters being sent to API:', JSON.stringify(filters, null, 2));
+      console.log('[useProductItemChurnRate] 📅 Churn_Month type:', typeof filters.Churn_Month?.[0]);
 
-      const apiData = await fetchChurnMetrics('product_item', undefined, filters);
+      const apiData = await fetchChurnMetrics('product_item', [], filters);
 
       console.log('[useProductItemChurnRate] Received data:', apiData);
 
@@ -96,7 +99,7 @@ export function useProductItemChurnRate(itemProductName: string | null | undefin
 
       return metrics;
     },
-    // Only fetch when active stage is 'product_item', itemName provided, AND date range valid
+    // Only fetch when active stage is 'product_item', itemName provided, and date range is valid
     enabled: activeStage === 'product_item' && !!itemProductName && isDateRangeValid(dateRange),
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,

@@ -32,17 +32,18 @@ interface CaseStatusBreakdownResult {
  * Filters by date range from store
  */
 export function useCaseStatusBreakdown(params: {
-  buId?: string | null;
+  buName?: string | null;
   productName?: string | null;
   subProductName?: string | null;
   itemProductName?: string | null;
 } = {}): CaseStatusBreakdownResult {
-  const { buId, productName, subProductName, itemProductName } = params;
+  const { buName, productName, subProductName, itemProductName } = params;
 
-  // Get BU name from store (if buId provided)
-  const buName = useSelectedBuStore(state => state.selectedBuName);
+  // Get BU name from store if not provided
+  const selectedBuName = useSelectedBuStore(state => state.selectedBuName);
+  const effectiveBuName = buName || selectedBuName;
 
-  console.log('[useCaseStatusBreakdown] Hook called with:', params, 'buName:', buName);
+  console.log('[useCaseStatusBreakdown] Hook called with:', params, 'effectiveBuName:', effectiveBuName);
 
   // Get date range from store
   const dateRange = useDateRangeStore(state => state.dateRange);
@@ -51,22 +52,34 @@ export function useCaseStatusBreakdown(params: {
   const level = itemProductName ? 'product_item'
     : subProductName ? 'sub_product'
     : productName ? 'main_product'
-    : buId ? 'bu'
+    : effectiveBuName ? 'bu'
     : 'overall';
 
   const { data, isLoading, error } = useAuthenticatedQuery({
-    queryKey: ['case-status-breakdown', level, dateRange.startMonth, dateRange.endMonth, buId, productName, subProductName, itemProductName],
+    queryKey: ['case-status-breakdown', level, dateRange.startMonth, dateRange.endMonth, effectiveBuName, productName, subProductName, itemProductName],
     enabled: isDateRangeValid(dateRange),
     staleTime: 5 * 60 * 1000,  // 5 minutes
     queryFn: async () => {
       console.log('[useCaseStatusBreakdown] 🚀 Fetching status breakdown for level:', level);
 
       // Build filters
-      const filters = {
+      const filters: any = {
         ...toSupportFilter(dateRange),  // Date range filter
-        ...(buId && buName && level === 'bu' && { ServiceBusinessUnit: [buName] }),  // Use buName, not buId!
-        ...(itemProductName && level === 'product_item' && { SalesItemName: [itemProductName] }),
       };
+
+      // Add level-specific filters
+      if (effectiveBuName && level === 'bu') {
+        filters.ServiceBusinessUnit = [effectiveBuName];
+      }
+      if (productName && level === 'main_product') {
+        filters.MainProductName = [productName];
+      }
+      if (subProductName && level === 'sub_product') {
+        filters.SubProductName = [subProductName];
+      }
+      if (itemProductName && level === 'product_item') {
+        filters.ProductItemName = [itemProductName];
+      }
 
       console.log('[useCaseStatusBreakdown] Filters:', filters);
 

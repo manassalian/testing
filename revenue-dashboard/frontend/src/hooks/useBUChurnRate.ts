@@ -6,16 +6,16 @@
  *
  * Features:
  * - BU filtering via selectedBuStore
- * - Date range filtering via dateRangeStore (defaults to 6 months)
  * - React Query caching and automatic refetch
  * - Only runs after authentication completes
  * - Uses ChurnMapper to convert snake_case → camelCase
+ * - Date range filtering via dateRangeStore
  */
 
 import { useAuthenticatedQuery } from './useAuthenticatedQuery';
 import { fetchChurnMetrics } from '@/services/api/backendApi';
-import { useDateRangeStore } from '@/store/dateRangeStore';
 import { useSelectedBuStore } from '@/store/selectedBuStore';
+import { useDateRangeStore } from '@/store/dateRangeStore';
 import { isDateRangeValid } from '@/utils/dateRange';
 import { ChurnRateMetrics } from '@/types/churn';
 import ChurnMapper from '@/services/mapper/churn';
@@ -56,19 +56,24 @@ export function useBUChurnRate(buName?: string): ChurnRateResult {
       }
 
       // Build filters with BU and date range
-      const filters: any = {
+      const filters: Record<string, any> = {
         Business_Unit: [effectiveBuName]
       };
 
+      // Add date range filter: Send [start, end] for BETWEEN clause
       if (dateRange.startMonth && dateRange.endMonth) {
-        filters.Month = [dateRange.startMonth, dateRange.endMonth];
+        // Only use Churn_Month filter (remove Month)
+        const startMonthStr: string = String(dateRange.startMonth);
+        const endMonthStr: string = String(dateRange.endMonth);
+        filters.Churn_Month = [startMonthStr, endMonthStr];  // BETWEEN for churn months (strings)
       }
 
       if (import.meta.env.DEV) {
         console.log('[useBUChurnRate] Filters:', filters);
+        console.log('[useBUChurnRate] 📅 Churn_Month type:', typeof filters.Churn_Month?.[0]);
       }
 
-      const apiData = await fetchChurnMetrics('business_unit', undefined, filters);
+      const apiData = await fetchChurnMetrics('business_unit', [], filters);
 
       if (import.meta.env.DEV) {
         console.log('[useBUChurnRate] Received data:', apiData);

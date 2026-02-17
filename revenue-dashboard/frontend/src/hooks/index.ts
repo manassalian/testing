@@ -85,3 +85,7 @@ export * from './useSubProductMonthlyRevenue';
 export * from './useTicketsByStatus';
 export * from './useMonthlyTicketVolume';
 export * from './useDiagnosticKPIs';
+export * from './useCaseStatusBreakdown';
+export * from './useOpenVsResolvedCases';
+export * from './useOpenedVsResolvedTimeline';
+export * from './useRiskBucketDistribution';

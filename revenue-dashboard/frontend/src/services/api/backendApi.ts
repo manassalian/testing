@@ -90,14 +90,14 @@ export interface RevenueMetricsResponse {
  * Churn Analysis Types
  */
 export interface ChurnFilter {
-  Month?: number[];  // [startMonth, endMonth] for SQL BETWEEN
+  Month?: string[];  // Array of subscription month strings (e.g., ["202507", "202508"]) for BETWEEN clause
   Business_Unit?: string[];
   Customer_Country_Code?: string[];
   Main_Product_Name?: string[];
   Sub_Product_Name?: string[];
   Product_Item_Name?: string[];
   Churn_Status?: string[];
-  Churn_Month?: (string | number)[];
+  Churn_Month?: string[];  // Array of churn month strings (e.g., ["202507", "202508"]) for BETWEEN clause
 }
 
 export interface ChurnMetricResponse {
@@ -115,6 +115,32 @@ export interface ChurnMetricResponse {
   // Extra dimensions (optional)
   churn_month?: number;  // YYYYMM format
   churn_status?: string;  // "Churned" | "Active"
+}
+
+export interface ChurnTimelineResponse {
+  churn_month: number;          // YYYYMM format
+  churned_count: number;
+  active_count: number;
+  churn_rate_percent: number;
+}
+
+/**
+ * Risk Analysis Types
+ */
+export interface RiskBucketFilter {
+  Month?: number[];                   // 2-element array for BETWEEN query: [startMonth, endMonth] (e.g., [202507, 202512])
+  Business_Unit?: string[];
+  Customer_Country_Code?: string[];
+  Customer?: string[];
+  Main_Product_Name?: string[];
+  Sub_Product_Name?: string[];
+  Product_Item_Name?: string[];
+  Risk_Score_Category?: string[];     // e.g., ["High", "Medium", "Low"]
+}
+
+export interface RiskBucketResponse {
+  risk_score_category: string;        // "High" | "Medium" | "Low"
+  customer_count: number;             // Number of customers in this risk bucket
 }
 
 /**
@@ -290,6 +316,81 @@ export async function fetchChurnMetrics(
 
   if (import.meta.env.DEV) {
     console.log('[fetchChurnMetrics] ✅ Received:', result.length, 'records');
+  }
+
+  return result;
+}
+
+/**
+ * Fetch monthly churn rate timeline
+ * POST /analytics/churn/rate/timeline?level={level}
+ *
+ * @param level - overall | business_unit | main_product | sub_product | product_item
+ * @param filters - Optional filters (Month, Business_Unit, etc.)
+ */
+export async function fetchChurnTimeline(
+  level: string,
+  filters?: ChurnFilter
+): Promise<ChurnTimelineResponse[]> {
+  if (import.meta.env.DEV) {
+    console.log('[fetchChurnTimeline] Called with:', { level, filters });
+  }
+
+  const queryParams = new URLSearchParams();
+  queryParams.append('level', level);
+
+  const url = `/analytics/churn/rate/timeline?${queryParams.toString()}`;
+
+  const body = filters ? JSON.stringify(filters) : '{}';
+
+  if (import.meta.env.DEV) {
+    console.log('[fetchChurnTimeline] 📡 API Call:', apiConfig.baseUrl + url);
+    console.log('[fetchChurnTimeline] Body:', body);
+  }
+
+  const result = await apiFetch<ChurnTimelineResponse[]>(url, {
+    method: 'POST',
+    body: body,
+  });
+
+  if (import.meta.env.DEV) {
+    console.log('[fetchChurnTimeline] ✅ Received:', result.length, 'months');
+  }
+
+  return result;
+}
+
+/**
+ * ========== RISK ANALYSIS ENDPOINTS ==========
+ */
+
+/**
+ * Fetch risk bucket aggregation (High, Medium, Low customer counts)
+ * POST /risk-analysis/risk-bucket
+ *
+ * @param filters - Optional filters (Product_Item_Name, Month, etc.)
+ */
+export async function fetchRiskBucket(
+  filters?: RiskBucketFilter
+): Promise<RiskBucketResponse[]> {
+  if (import.meta.env.DEV) {
+    console.log('[fetchRiskBucket] Called with filters:', filters);
+  }
+
+  const url = '/risk-analysis/risk-bucket';
+
+  if (import.meta.env.DEV) {
+    console.log('[fetchRiskBucket] 📡 API Call:', apiConfig.baseUrl + url);
+    console.log('[fetchRiskBucket] Request body:', filters);
+  }
+
+  const result = await apiFetch<RiskBucketResponse[]>(url, {
+    method: 'POST',
+    body: filters ? JSON.stringify(filters) : '{}',
+  });
+
+  if (import.meta.env.DEV) {
+    console.log('[fetchRiskBucket] ✅ Received:', result.length, 'risk buckets');
   }
 
   return result;

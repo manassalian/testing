@@ -51,19 +51,24 @@ export const useProductChurnRisk = (buId?: string | null) => {
     queryFn: async () => {
       console.log('[useProductChurnRisk] Fetching product churn data for BU:', buName);
 
-      const filters: any = {};
+      const filters: Record<string, any> = {};
 
       // Filter by Business Unit
       if (buName) {
         filters.Business_Unit = [buName];
       }
 
-      // Filter by Date Range
-      if (isDateRangeValid(dateRange)) {
-        filters.Churn_Month = [String(dateRange.startMonth), String(dateRange.endMonth)];
+      // Filter by Date Range - Only Churn_Month (as strings)
+      if (isDateRangeValid(dateRange) && dateRange.startMonth && dateRange.endMonth) {
+        const startMonthStr: string = String(dateRange.startMonth);
+        const endMonthStr: string = String(dateRange.endMonth);
+        filters.Churn_Month = [startMonthStr, endMonthStr];
       }
 
       console.log('[useProductChurnRisk] Filters:', filters);
+      if (import.meta.env.DEV && filters.Churn_Month) {
+        console.log('[useProductChurnRisk] 📅 Churn_Month type:', typeof filters.Churn_Month[0]);
+      }
 
       const result = await fetchChurnMetrics('main_product', undefined, filters);
 

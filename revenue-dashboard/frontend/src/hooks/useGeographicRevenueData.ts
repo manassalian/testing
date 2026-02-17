@@ -162,23 +162,37 @@ export function useGeographicRevenueData(buId?: string | null, productName?: str
     console.log('[useGeographicRevenueData] Processing', apiData.length, 'country records');
 
     // Transform API response to CountryData format
-    const countryDataList: CountryData[] = apiData
+    // STEP 1: Group and aggregate by country_code (handle duplicates from multiple products)
+    const countryMap = new Map<string, { code: string; name: string; customers: number; revenue: number }>();
+
+    apiData
       .filter(item => item.country_code) // Only include records with country_code
-      .map(item => {
-        // Backend returns country_code (e.g., "NO") and country name
+      .forEach(item => {
         const code = item.country_code?.toUpperCase() || 'UNKNOWN';
         const name = countryNames[code] || item.country || code;
+        const customers = item.total_customer || 0;
+        const revenue = (item.total_revenue || 0) / 1000000; // Convert to Millions
 
-        return {
-          code,
-          name,
-          customers: item.total_customer || 0,
-          revenue: (item.total_revenue || 0) / 1000000, // Convert to Millions
-          rank: 0, // Will be assigned below
-          color: '' // Will be assigned below
-        };
-      })
+        // Aggregate if country already exists
+        if (countryMap.has(code)) {
+          const existing = countryMap.get(code)!;
+          existing.customers += customers;
+          existing.revenue += revenue;
+        } else {
+          countryMap.set(code, { code, name, customers, revenue });
+        }
+      });
+
+    // STEP 2: Convert to array and sort by revenue descending
+    const countryDataList: CountryData[] = Array.from(countryMap.values())
+      .map(item => ({
+        ...item,
+        rank: 0, // Will be assigned below
+        color: '' // Will be assigned below
+      }))
       .sort((a, b) => b.revenue - a.revenue); // Sort by revenue descending
+
+    console.log('[useGeographicRevenueData] Aggregated', countryDataList.length, 'unique countries');
 
     // Assign ranks and colors to top 5
     const topCountries = countryDataList.slice(0, 5).map((c, idx) => ({

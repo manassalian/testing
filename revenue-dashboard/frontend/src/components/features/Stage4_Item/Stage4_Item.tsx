@@ -23,6 +23,9 @@ const OpenVsClosedTickets = lazy(() => import('@/components/common/charts/OpenVs
 const RegionDistribution = lazy(() => import('@/components/common/charts/RegionDistribution/RegionDistribution'));
 const ChannelUsage = lazy(() => import('@/components/common/charts/ChannelUsage/ChannelUsage'));
 const ChurnDistribution = lazy(() => import('@/components/common/charts/ChurnDistribution/ChurnDistribution'));
+const CaseStatusDonut = lazy(() => import('@/components/common/charts/CaseStatusDonut/CaseStatusDonut'));
+const OpenedVsResolvedTimeline = lazy(() => import('@/components/common/charts/OpenedVsResolvedTimeline/OpenedVsResolvedTimeline'));
+const RiskBucketChart = lazy(() => import('@/components/common/charts/RiskBucketChart/RiskBucketChart'));
 
 import { ChartLoader } from '@/components/common';
 
@@ -141,21 +144,44 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, onCustomerSe
                                     </div>
                                 </BentoGridItem>
 
-                                <BentoGridItem size="6x2" title="Channel Usage" description="Support channels for this item" showHeader noPadding>
-                                    <div className="h-full w-full p-4">
-                                        <Suspense fallback={<ChartLoader />}>
-                                            <ChannelUsage itemProductName={itemProductName} height="100%" />
-                                        </Suspense>
-                                    </div>
-                                </BentoGridItem>
-                            </BentoGrid>
-                        </div>
+                        <BentoGridItem size="4x2" title="Channel Usage" description="Support channels for this item" showHeader noPadding>
+                            <div className="h-full w-full p-4">
+                                <Suspense fallback={<ChartLoader />}>
+                                    <ChannelUsage itemProductName={itemProductName} height="100%" />
+                                </Suspense>
+                            </div>
+                        </BentoGridItem>
+
+                        {/* Row 4: Opened vs Resolved Timeline (12x2 = full width) */}
+                        <BentoGridItem size="12x2" title="Opened vs Resolved Cases by Month" description="Timeline showing monthly trends of opened and resolved support cases" showHeader noPadding>
+                            <div className="h-full w-full p-4">
+                                <Suspense fallback={<ChartLoader />}>
+                                    <OpenedVsResolvedTimeline itemProductName={itemProductName} height="100%" />
+                                </Suspense>
+                            </div>
+                        </BentoGridItem>
+
+                        {/* Row 5: Case Status Donut (4x2) + Risk Bucket Chart (6x2) */}
+                        <BentoGridItem size="4x2" title="Case Status Distribution" description="Overall breakdown of all case statuses" showHeader noPadding>
+                            <div className="h-full w-full p-4 flex items-center justify-center">
+                                <Suspense fallback={<ChartLoader />}>
+                                    <CaseStatusDonut itemProductName={itemProductName} />
+                                </Suspense>
+                            </div>
+                        </BentoGridItem>
+
+                        <BentoGridItem size="6x2" title="Customer Risk Distribution" description="Current risk status: High, Medium, and Low risk customers" showHeader noPadding>
+                            <div className="h-full w-full p-4">
+                                <Suspense fallback={<ChartLoader />}>
+                                    <RiskBucketChart itemProductName={itemProductName} height="100%" />
+                                </Suspense>
+                            </div>
+                        </BentoGridItem>
+                    </BentoGrid>
+                 </div>
                     )}
                 </div>
             </div>
         </div>
     );
 });
-
-Stage4Item.displayName = 'Stage4Item';
-export default Stage4Item;

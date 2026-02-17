@@ -17,6 +17,8 @@ const RegionDistribution = lazy(() => import('@/components/common/charts/RegionD
 const MonthlyChurnRate = lazy(() => import('@/components/common/charts/MonthlyChurnRate/MonthlyChurnRate'));
 const MonthlyTicketsRaised = lazy(() => import('@/components/common/charts/MonthlyTicketsRaised/MonthlyTicketsRaised'));
 const ChannelUsage = lazy(() => import('@/components/common/charts/ChannelUsage/ChannelUsage'));
+const CaseStatusDonut = lazy(() => import('@/components/common/charts/CaseStatusDonut/CaseStatusDonut'));
+const OpenedVsResolvedTimeline = lazy(() => import('@/components/common/charts/OpenedVsResolvedTimeline/OpenedVsResolvedTimeline'));
 
 import { ChartLoader } from '@/components/common';
 
@@ -230,6 +232,33 @@ const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ buId, productsInBU, upda
                                         </Suspense>
                                     </div>
                                 </BentoGridItem>
+                                <BentoGridItem
+                        size="12x2"
+                        title="Opened vs Resolved Cases by Month"
+                        description="Timeline showing monthly trends of opened and resolved support cases"
+                        showHeader
+                        noPadding
+                    >
+                        <div className="h-full w-full p-4">
+                            <Suspense fallback={<ChartLoader />}>
+                                <OpenedVsResolvedTimeline buName={buId} height="100%" />
+                            </Suspense>
+                        </div>
+                    </BentoGridItem>
+
+                     <BentoGridItem
+                        size="4x2"
+                        title="Case Status Distribution"
+                        description="Overall breakdown of all case statuses"
+                        showHeader
+                        noPadding
+                    >
+                        <div className="h-full w-full p-4 flex items-center justify-center">
+                            <Suspense fallback={<ChartLoader />}>
+                                <CaseStatusDonut buName={buId} />
+                            </Suspense>
+                        </div>
+                    </BentoGridItem>
                             </BentoGrid>
                         </div>
                     )}
