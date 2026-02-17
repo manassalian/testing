@@ -15,9 +15,9 @@ from .db.db_init import (
     create_user_bu_mapping_table,
     create_user_account_table,
     create_fact_customer_product_bu_table,
-    create_mv_subscription_revenue,
-    create_subscription_revenue_labeled_table,
-    create_mv_case_data
+    create_rf_churn_predictions_table,
+    create_subscription_revenue_labeled_table
+    
 )
 import logging
 from .config import get_settings
@@ -54,9 +54,10 @@ async def initialize_database(engine):
         await create_user_bu_mapping_table(engine)
         await create_user_account_table(engine)
         await create_fact_customer_product_bu_table(engine)
-        await create_mv_subscription_revenue(engine)
+        # await create_mv_subscription_revenue(engine)
         await create_subscription_revenue_labeled_table(engine)
-        await create_mv_case_data(engine)
+        await create_rf_churn_predictions_table(engine)
+        # await create_mv_case_data(engine)
 
         logging.info("Database initialization completed successfully")
 

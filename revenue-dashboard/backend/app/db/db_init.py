@@ -421,5 +421,72 @@ async def create_subscription_revenue_labeled_table(engine: AsyncEngine):
         logger.error("Error Creating subscription_revenue_labeled Table: %s", str(e))
         raise
 
-
+async def create_rf_churn_predictions_table(engine: AsyncEngine):
+    try:
+        logger.info("rf_churn_predictions Table Creation In Progress")
+        async with engine.begin() as conn:
+            # Create table
+            await conn.execute(text("""
+                CREATE TABLE IF NOT EXISTS ml_analytics.rf_churn_predictions (
+                    "Business_Unit" VARCHAR(255) NULL,
+                    "Customer_Country_Code" VARCHAR(10) NULL,
+                    "Customer" VARCHAR(255) NULL,
+                    "Customer_Name" VARCHAR(500) NULL,
+                    "GCOAERP" VARCHAR(255) NULL,
+                    "Main_Product_Name" VARCHAR(500) NULL,
+                    "Sub_Product_Name" VARCHAR(500) NULL,
+                    "Product_Item_Name" VARCHAR(500) NULL,
+                    "Month" INT4 NULL,
+                    "Revenue" NUMERIC(15, 2) NULL,
+                    "Churn_Label" INT4 NULL,
+                    "Churn_Status" VARCHAR(50) NULL,
+                    "Latest_Revenue" NUMERIC(15, 2) NULL,
+                    "Latest_Month" VARCHAR(10) NULL,
+                    "Total_Revenue" NUMERIC(15, 2) NULL,
+                    "Avg_Revenue" NUMERIC(15, 2) NULL,
+                    "Total_Months" INT4 NULL,
+                    "Churn_Probability" NUMERIC(10, 6) NULL,
+                    "Churn_Prediction" INT4 NULL,
+                    "Model_Trained_On" VARCHAR(255) NULL,
+                    "Risk_Score_Category" VARCHAR(50) NULL,
+                    "Prediction_Timestamp" TIMESTAMP DEFAULT CURRENT_TIMESTAMP NULL,
+                    id SERIAL4 NOT NULL,
+                    CONSTRAINT rf_churn_predictions_pkey PRIMARY KEY (id)
+                );
+            """))
+            # Create indexes
+            await conn.execute(text("""
+                CREATE INDEX IF NOT EXISTS idx_rf_churn_customer 
+                ON ml_analytics.rf_churn_predictions ("Customer");
+            """))
+            await conn.execute(text("""
+                CREATE INDEX IF NOT EXISTS idx_rf_churn_customer_month 
+                ON ml_analytics.rf_churn_predictions ("Customer","Month");
+            """))
+            await conn.execute(text("""
+                CREATE INDEX IF NOT EXISTS idx_rf_churn_month 
+                ON ml_analytics.rf_churn_predictions ("Month");
+            """))
+            await conn.execute(text("""
+                CREATE INDEX IF NOT EXISTS idx_rf_churn_pred_risk 
+                ON ml_analytics.rf_churn_predictions ("Churn_Prediction","Risk_Score_Category");
+            """))
+            await conn.execute(text("""
+                CREATE INDEX IF NOT EXISTS idx_rf_churn_prediction 
+                ON ml_analytics.rf_churn_predictions ("Churn_Prediction");
+            """))
+            await conn.execute(text("""
+                CREATE INDEX IF NOT EXISTS idx_rf_churn_prediction_ts 
+                ON ml_analytics.rf_churn_predictions ("Prediction_Timestamp");
+            """))
+            await conn.execute(text("""
+                CREATE INDEX IF NOT EXISTS idx_rf_churn_risk_category 
+                ON ml_analytics.rf_churn_predictions ("Risk_Score_Category");
+            """))
+        logger.info("rf_churn_predictions Table Created Or Already Exists")
+    except Exception as e:
+        logger.error("Error Creating rf_churn_predictions Table: %s", str(e))
+        raise
+ 
+ 
 
