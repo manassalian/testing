@@ -62,15 +62,12 @@ export function useBUChurnRate(buName?: string): ChurnRateResult {
 
       // Add date range filter: Send [start, end] for BETWEEN clause
       if (dateRange.startMonth && dateRange.endMonth) {
-        // Only use Churn_Month filter (remove Month)
-        const startMonthStr: string = String(dateRange.startMonth);
-        const endMonthStr: string = String(dateRange.endMonth);
-        filters.Churn_Month = [startMonthStr, endMonthStr];  // BETWEEN for churn months (strings)
+        // Use Month filter with integers for BETWEEN query
+        filters.Month = [dateRange.startMonth, dateRange.endMonth];  // BETWEEN [202501, 202512]
       }
 
       if (import.meta.env.DEV) {
         console.log('[useBUChurnRate] Filters:', filters);
-        console.log('[useBUChurnRate] 📅 Churn_Month type:', typeof filters.Churn_Month?.[0]);
       }
 
       const apiData = await fetchChurnMetrics('business_unit', [], filters);

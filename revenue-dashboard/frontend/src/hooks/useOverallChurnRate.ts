@@ -47,13 +47,10 @@ export function useOverallChurnRate(): ChurnRateResult {
       const filters: Record<string, any> = {};
       // For /analytics/churn endpoint: Send [start, end] for BETWEEN clause
       if (dateRange.startMonth && dateRange.endMonth) {
-        // Only use Churn_Month filter (remove Month)
-        const startMonthStr: string = String(dateRange.startMonth);
-        const endMonthStr: string = String(dateRange.endMonth);
-        filters.Churn_Month = [startMonthStr, endMonthStr];  // BETWEEN for churn months (strings)
+        // Use Month filter with integers for BETWEEN query
+        filters.Month = [dateRange.startMonth, dateRange.endMonth];  // BETWEEN [202501, 202512]
         if (import.meta.env.DEV) {
-          console.log('[useOverallChurnRate] 📅 Churn_Month filter (BETWEEN):', filters.Churn_Month);
-          console.log('[useOverallChurnRate] 📅 Churn_Month type:', typeof filters.Churn_Month[0]);
+          console.log('[useOverallChurnRate] 📅 Month filter (BETWEEN):', filters.Month);
         }
       }
 

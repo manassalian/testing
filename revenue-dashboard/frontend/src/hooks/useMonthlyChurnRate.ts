@@ -82,13 +82,12 @@ export function useMonthlyChurnRate(buName?: string | null, productName?: string
       // Build filters with date range and hierarchy
       const filters: any = {};
 
-      // Add date range filter for timeline
-      // Backend expects Churn_Month as array of strings (e.g., ["202507", "202508"])
-      const monthArray = getMonthArray();
-      if (monthArray.length > 0) {
-        filters.Churn_Month = monthArray.map(month => month.toString());
+      // Add date range filter: Send [start, end] for BETWEEN clause
+      if (dateRange.startMonth && dateRange.endMonth) {
+        // Use Month filter with integers for BETWEEN query
+        filters.Month = [dateRange.startMonth, dateRange.endMonth];  // BETWEEN [202501, 202512]
         if (import.meta.env.DEV) {
-          console.log('[useMonthlyChurnRate] 📅 Churn_Month filter (IN clause):', filters.Churn_Month);
+          console.log('[useMonthlyChurnRate] 📅 Month filter (BETWEEN):', filters.Month);
         }
       }
 
