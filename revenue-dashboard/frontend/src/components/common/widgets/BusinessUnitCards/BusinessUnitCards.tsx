@@ -17,12 +17,12 @@ const BusinessUnitCards: React.FC<BusinessUnitCardsProps> = ({ onBUSelect }) => 
         return (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 h-full">
                 {[1, 2, 3, 4].map((i) => (
-                    <div key={i} className="bg-white/50 border border-blue-100/50 rounded-3xl p-6 min-h-[220px] animate-pulse flex flex-col justify-between">
-                        <div className="h-6 bg-blue-100/50 rounded-xl w-3/4 mb-4"></div>
-                        <div className="h-10 bg-blue-200/50 rounded-2xl w-1/2 mb-4"></div>
+                    <div key={i} className="bg-white/50 border border-brand-100/50 rounded-3xl p-6 min-h-[220px] animate-pulse flex flex-col justify-between">
+                        <div className="h-6 bg-brand-100/50 rounded-xl w-3/4 mb-4"></div>
+                        <div className="h-10 bg-brand-200/50 rounded-2xl w-1/2 mb-4"></div>
                         <div className="flex gap-4 mt-auto">
-                            <div className="h-4 bg-blue-100/50 rounded-lg w-1/3"></div>
-                            <div className="h-4 bg-blue-100/50 rounded-lg w-1/3"></div>
+                            <div className="h-4 bg-brand-100/50 rounded-lg w-1/3"></div>
+                            <div className="h-4 bg-brand-100/50 rounded-lg w-1/3"></div>
                         </div>
                     </div>
                 ))}
@@ -57,16 +57,16 @@ const BusinessUnitCards: React.FC<BusinessUnitCardsProps> = ({ onBUSelect }) => 
                         "group relative rounded-[1.5rem] p-5 flex flex-col justify-between cursor-pointer",
                         "bg-white border-2 border-slate-100",
                         "transition-all duration-500 ease-[cubic-bezier(0.23,1,0.32,1)]",
-                        "hover:shadow-2xl hover:-translate-y-2 hover:border-blue-200"
+                        "hover:shadow-2xl hover:-translate-y-2 hover:border-brand-200"
                     )}
                 >
                     {/* Header: BU Name */}
                     <div className="flex flex-col gap-1 mb-5">
                         <div className="flex items-center gap-3 mb-2 opacity-50">
-                            <Building2 size={18} className="text-slate-400 group-hover:text-blue-500 transition-colors duration-300" />
+                            <Building2 size={18} className="text-slate-400 group-hover:text-brand-500 transition-colors duration-300" />
                             <span className="h-px flex-1 bg-slate-100"></span>
                         </div>
-                        <h3 className="text-lg font-black text-slate-800 uppercase tracking-tight leading-none group-hover:text-blue-700 transition-colors">
+                        <h3 className="text-lg font-black text-slate-800 uppercase tracking-tight leading-none group-hover:text-brand-700 transition-colors">
                             {bu.name}
                         </h3>
                     </div>
@@ -74,7 +74,7 @@ const BusinessUnitCards: React.FC<BusinessUnitCardsProps> = ({ onBUSelect }) => 
                     {/* Main Value: Revenue */}
                     <div className="mb-5">
                         <div className="flex items-baseline gap-1.5">
-                            <span className="text-3xl font-black text-slate-900 tracking-tighter drop-shadow-sm group-hover:text-blue-900 transition-colors">
+                            <span className="text-3xl font-black text-slate-900 tracking-tighter drop-shadow-sm group-hover:text-brand-900 transition-colors">
                                 ${bu.stats.revenue}
                             </span>
                             <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">
@@ -105,7 +105,7 @@ const BusinessUnitCards: React.FC<BusinessUnitCardsProps> = ({ onBUSelect }) => 
 
                     {/* Decorative Arrow */}
                     <div className="absolute top-5 right-5 opacity-0 group-hover:opacity-100 transition-all duration-300 transform group-hover:translate-x-1">
-                        <ArrowRight className="text-blue-500" size={18} />
+                        <ArrowRight className="text-brand-500" size={18} />
                     </div>
                 </div>
             ))}

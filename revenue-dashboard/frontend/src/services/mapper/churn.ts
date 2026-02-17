@@ -105,8 +105,8 @@ export default class ChurnMapper {
    */
   static getStatusColor(status: string): string {
     const colorMap: Record<string, string> = {
-      'Churned': '#ef4444',    // Red
-      'Active': '#10b981',     // Green
+      'Churned': '#03045e',    // brand-900
+      'Active': '#ade8f4',     // brand-200
       'Unknown': '#94a3b8',    // Gray
     };
     return colorMap[status] || colorMap['Unknown'];

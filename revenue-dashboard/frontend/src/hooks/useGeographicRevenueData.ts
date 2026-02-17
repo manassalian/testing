@@ -50,13 +50,13 @@ const countryNames: Record<string, string> = {
 };
 
 const colors = {
-  rank1: '#1e40af',
-  rank2: '#2563eb',
-  rank3: '#3b82f6',
-  rank4: '#60a5fa',
-  rank5: '#93c5fd',
-  others: '#bfdbfe',
-  selected: '#1e3a8a'
+  rank1: '#03045e', // brand-900
+  rank2: '#023e8a', // brand-800
+  rank3: '#0077b6', // brand-700
+  rank4: '#0096c7', // brand-600
+  rank5: '#00b4d8', // brand-500
+  others: '#ade8f4', // brand-200
+  selected: '#03045e' // brand-900
 };
 
 /**

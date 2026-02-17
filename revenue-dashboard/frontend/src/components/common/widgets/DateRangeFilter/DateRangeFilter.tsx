@@ -21,7 +21,7 @@ function formatMonth(monthKey: number): string {
   const month = monthStr.substring(4, 6);
 
   const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-                      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const monthIndex = parseInt(month) - 1;
 
   return `${monthNames[monthIndex]} ${year}`;

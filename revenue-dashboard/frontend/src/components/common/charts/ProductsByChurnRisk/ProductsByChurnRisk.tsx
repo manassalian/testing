@@ -52,15 +52,38 @@ const ProductsByChurnRisk: React.FC<ProductsByChurnRiskProps> = ({ buId, height 
     // Transform data - Take top 6 for layout
     const data: ProductChurnData[] = (products || []).slice(0, 6);
 
+    const getRiskColor = (risk: string) => {
+        switch (risk) {
+            case 'high':
+                return '#03045e'; // brand-900
+            case 'medium':
+                return '#0077b6'; // brand-700
+            case 'low':
+                return '#ade8f4'; // brand-200
+            default:
+                return '#64748b'; // Slate
+        }
+    };
+
     const CustomTooltip = ({ active, payload }: any) => {
         if (active && payload && payload.length) {
             const data = payload[0].payload;
+            const riskColor = getRiskColor(data.riskLevel);
             return (
                 <div className="bg-white px-4 py-3 rounded-xl border-2 border-slate-200 shadow-lg">
                     <p className="text-sm font-bold text-slate-800 mb-1">{data.name}</p>
                     <p className="text-xs text-slate-600">
                         Churn Rate: <span className="font-bold">{data.churnRate}%</span>
                     </p>
+                    <div className="flex items-center gap-1.5 mt-1">
+                        <div
+                            className="w-2 h-2 rounded-full"
+                            style={{ backgroundColor: riskColor }}
+                        />
+                        <span className="text-xs font-semibold capitalize" style={{ color: riskColor }}>
+                            {data.riskLevel} Risk
+                        </span>
+                    </div>
                 </div>
             );
         }

@@ -40,8 +40,8 @@ const MonthlyTicketsRaised: React.FC<MonthlyTicketsRaisedProps> = ({
       >
         <defs>
           <linearGradient id="ticketsGradient" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.8} />
-            <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.3} />
+            <stop offset="5%" stopColor="#0077b6" stopOpacity={0.8} />
+            <stop offset="95%" stopColor="#0077b6" stopOpacity={0.3} />
           </linearGradient>
         </defs>
         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
@@ -66,7 +66,7 @@ const MonthlyTicketsRaised: React.FC<MonthlyTicketsRaisedProps> = ({
             padding: '12px 16px'
           }}
           formatter={(value: number | undefined) => [value || 0, 'Tickets Raised']}
-          cursor={{ fill: 'rgba(245, 158, 11, 0.1)' }}
+          cursor={{ fill: 'rgba(0, 119, 182, 0.1)' }}
         />
         <Bar
           dataKey="tickets"

@@ -68,15 +68,15 @@ const OpenedVsResolvedTimeline: React.FC<OpenedVsResolvedTimelineProps> = ({
             margin={{ top: 10, right: 10, left: 0, bottom: 10 }}
           >
             <defs>
-              {/* Gradient for Opened (Teal/Cyan) */}
+              {/* Gradient for Opened (Dark Blue) */}
               <linearGradient id="openedGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#14b8a6" stopOpacity={0.3} />
-                <stop offset="95%" stopColor="#14b8a6" stopOpacity={0} />
+                <stop offset="0%" stopColor="#03045e" stopOpacity={0.3} />
+                <stop offset="95%" stopColor="#03045e" stopOpacity={0} />
               </linearGradient>
-              {/* Gradient for Resolved (Purple/Violet) */}
+              {/* Gradient for Resolved (Light Blue) */}
               <linearGradient id="resolvedGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#8b5cf6" stopOpacity={0.3} />
-                <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0} />
+                <stop offset="0%" stopColor="#00b4d8" stopOpacity={0.3} />
+                <stop offset="95%" stopColor="#00b4d8" stopOpacity={0} />
               </linearGradient>
             </defs>
 
@@ -119,22 +119,22 @@ const OpenedVsResolvedTimeline: React.FC<OpenedVsResolvedTimelineProps> = ({
               iconSize={10}
             />
 
-            {/* Resolved Area (bottom layer - purple) */}
+            {/* Resolved Area (bottom layer - light blue) */}
             <Area
               type="monotone"
               dataKey="resolved"
               name="Resolved"
-              stroke="#8b5cf6"
+              stroke="#00b4d8"
               strokeWidth={2.5}
               fill="url(#resolvedGradient)"
               dot={{
-                fill: '#8b5cf6',
+                fill: '#00b4d8',
                 stroke: '#fff',
                 strokeWidth: 2,
                 r: 4
               }}
               activeDot={{
-                fill: '#7c3aed',
+                fill: '#0096c7',
                 stroke: '#fff',
                 strokeWidth: 2.5,
                 r: 6,
@@ -142,22 +142,22 @@ const OpenedVsResolvedTimeline: React.FC<OpenedVsResolvedTimelineProps> = ({
               }}
             />
 
-            {/* Opened Area (top layer - teal) */}
+            {/* Opened Area (top layer - dark blue) */}
             <Area
               type="monotone"
               dataKey="opened"
               name="Opened"
-              stroke="#14b8a6"
+              stroke="#03045e"
               strokeWidth={2.5}
               fill="url(#openedGradient)"
               dot={{
-                fill: '#14b8a6',
+                fill: '#03045e',
                 stroke: '#fff',
                 strokeWidth: 2,
                 r: 4
               }}
               activeDot={{
-                fill: '#0d9488',
+                fill: '#023e8a',
                 stroke: '#fff',
                 strokeWidth: 2.5,
                 r: 6,

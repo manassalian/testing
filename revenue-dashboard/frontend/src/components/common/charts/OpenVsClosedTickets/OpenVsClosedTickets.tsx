@@ -13,15 +13,16 @@ interface OpenVsClosedTicketsProps {
 }
 
 // Color mapping for different statuses
+// Color mapping for different statuses matching brand theme
 const STATUS_COLORS: Record<string, string> = {
-  closed: '#10b981',     // Green
-  resolved: '#059669',   // Dark green
-  open: '#f59e0b',       // Orange
-  queued: '#eab308',     // Yellow
-  awaiting: '#f97316',   // Orange-red
-  cancelled: '#ef4444',  // Red
-  'in progress': '#3b82f6',  // Blue
-  pending: '#8b5cf6',    // Purple
+  closed: '#caf0f8',      // brand-50 (lightest)
+  resolved: '#ade8f4',    // brand-200
+  open: '#0077b6',        // brand-700
+  queued: '#0096c7',      // brand-600
+  awaiting: '#00b4d8',    // brand-500
+  cancelled: '#94a3b8',   // Slate for cancelled
+  'in progress': '#023e8a', // brand-800
+  pending: '#48cae4',     // brand-400
 };
 
 // Custom tooltip that only shows non-zero statuses

@@ -72,11 +72,11 @@ const RegionDistribution: React.FC<RegionDistributionProps> = ({ buId, productNa
         if (!country) return '#f1f5f9'; // Gray for no data
 
         if (selectedCountry === geoCode) {
-            return country.rank ? country.color : '#1e3a8a';
+            return country.rank ? country.color : '#03045e';
         }
 
         if (hoveredCountry === geoCode) {
-            return '#1e40af';
+            return '#023e8a';
         }
 
         return country.color;
@@ -133,7 +133,7 @@ const RegionDistribution: React.FC<RegionDistributionProps> = ({ buId, productNa
 
                 {/* Map Container with Zoom - Scroll to zoom */}
                 <div
-                    className="flex-1 relative overflow-hidden bg-gradient-to-br from-blue-50/20 to-slate-50/30 cursor-grab active:cursor-grabbing"
+                    className="flex-1 relative overflow-hidden bg-gradient-to-br from-brand-50/20 to-slate-50/30 cursor-grab active:cursor-grabbing"
                     onWheel={handleWheel}
                 >
                     <ComposableMap
@@ -172,13 +172,13 @@ const RegionDistribution: React.FC<RegionDistributionProps> = ({ buId, productNa
                                                         opacity: country ? 1 : 0.3
                                                     },
                                                     hover: {
-                                                        fill: country ? '#1e40af' : '#f1f5f9',
+                                                        fill: country ? '#023e8a' : '#f1f5f9',
                                                         cursor: country ? 'pointer' : 'default',
                                                         outline: 'none',
                                                         opacity: country ? 1 : 0.3
                                                     },
                                                     pressed: {
-                                                        fill: country ? '#1e3a8a' : '#f1f5f9',
+                                                        fill: country ? '#03045e' : '#f1f5f9',
                                                         outline: 'none'
                                                     }
                                                 }}
@@ -260,7 +260,7 @@ const RegionDistribution: React.FC<RegionDistributionProps> = ({ buId, productNa
                             className={cn(
                                 'w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition-all duration-300 border group cursor-default',
                                 hoveredCountry === country.code
-                                    ? 'border-indigo-400 bg-white scale-102 shadow-md'
+                                    ? 'border-brand-400 bg-white scale-102 shadow-md'
                                     : 'border-slate-200/50 bg-white/60'
                             )}
                             style={{
@@ -295,11 +295,11 @@ const RegionDistribution: React.FC<RegionDistributionProps> = ({ buId, productNa
                             )}
                         >
                             <div className="flex items-center gap-2.5">
-                                <div className="w-5 h-5 rounded-full bg-blue-200 flex items-center justify-center flex-shrink-0">
+                                <div className="w-5 h-5 rounded-full bg-brand-100 flex items-center justify-center flex-shrink-0">
                                     <ChevronDown
                                         size={12}
                                         className={cn(
-                                            'text-blue-700 transition-transform duration-300',
+                                            'text-brand-700 transition-transform duration-300',
                                             dropdownOpen && 'rotate-180'
                                         )}
                                     />
@@ -325,8 +325,8 @@ const RegionDistribution: React.FC<RegionDistributionProps> = ({ buId, productNa
                                             key={country.code}
                                             onClick={() => handleCountrySelect(country.code)}
                                             className={cn(
-                                                'w-full px-2 py-1.5 flex items-center gap-2 hover:bg-blue-50 rounded-lg transition-all text-left',
-                                                selectedCountry === country.code && 'bg-blue-100 shadow-sm'
+                                                'w-full px-2 py-1.5 flex items-center gap-2 hover:bg-brand-50 rounded-lg transition-all text-left',
+                                                selectedCountry === country.code && 'bg-brand-100 shadow-sm'
                                             )}
                                         >
                                             <div
@@ -337,7 +337,7 @@ const RegionDistribution: React.FC<RegionDistributionProps> = ({ buId, productNa
                                                 {country.code}
                                             </span>
                                             {selectedCountry === country.code && (
-                                                <Check size={11} className="text-blue-600" />
+                                                <Check size={11} className="text-brand-600" />
                                             )}
                                         </button>
                                     ))}
