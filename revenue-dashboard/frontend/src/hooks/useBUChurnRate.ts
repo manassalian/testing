@@ -36,9 +36,10 @@ export function useBUChurnRate(buName?: string): ChurnRateResult {
     console.log('[useBUChurnRate] Hook called with buName:', buName);
   }
 
-  // Get selected BU from store if not provided
+  // Always get BU name from store (don't trust the parameter as it might be an ID)
   const selectedBuName = useSelectedBuStore(state => state.selectedBuName);
-  const effectiveBuName = buName || selectedBuName;
+  // Use BU name from store if buName parameter is truthy (indicating BU level is active)
+  const effectiveBuName = buName ? selectedBuName : null;
 
   // Get date range from store
   const dateRange = useDateRangeStore(state => state.dateRange);
@@ -62,8 +63,8 @@ export function useBUChurnRate(buName?: string): ChurnRateResult {
 
       // Add date range filter: Send [start, end] for BETWEEN clause
       if (dateRange.startMonth && dateRange.endMonth) {
-        // Use Month filter with integers for BETWEEN query
-        filters.Month = [dateRange.startMonth, dateRange.endMonth];  // BETWEEN [202501, 202512]
+        // Use Churn_Month filter with integers for BETWEEN query
+        filters.Churn_Month = [dateRange.startMonth, dateRange.endMonth];  // BETWEEN [202501, 202512]
       }
 
       if (import.meta.env.DEV) {

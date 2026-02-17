@@ -41,9 +41,10 @@ export function useMonthlyChurnRate(buName?: string | null, productName?: string
     console.log('[useMonthlyChurnRate] Hook called with buName:', buName, 'productName:', productName, 'subProductName:', subProductName, 'itemProductName:', itemProductName);
   }
 
-  // Get selected BU from store if not provided
+  // Always get BU name from store (don't trust the parameter as it might be an ID)
   const selectedBuName = useSelectedBuStore(state => state.selectedBuName);
-  const effectiveBuName = buName || selectedBuName; // Use provided name or fallback to selected BU
+  // Use BU name from store if buName parameter is truthy (indicating BU level is active)
+  const effectiveBuName = buName ? selectedBuName : null;
 
   // Get date range from store for timeline filtering
   const dateRange = useDateRangeStore(state => state.dateRange);
@@ -84,10 +85,10 @@ export function useMonthlyChurnRate(buName?: string | null, productName?: string
 
       // Add date range filter: Send [start, end] for BETWEEN clause
       if (dateRange.startMonth && dateRange.endMonth) {
-        // Use Month filter with integers for BETWEEN query
-        filters.Month = [dateRange.startMonth, dateRange.endMonth];  // BETWEEN [202501, 202512]
+        // Use Churn_Month filter with integers for BETWEEN query
+        filters.Churn_Month = [dateRange.startMonth, dateRange.endMonth];  // BETWEEN [202501, 202512]
         if (import.meta.env.DEV) {
-          console.log('[useMonthlyChurnRate] 📅 Month filter (BETWEEN):', filters.Month);
+          console.log('[useMonthlyChurnRate] 📅 Churn_Month filter (BETWEEN):', filters.Churn_Month);
         }
       }
 

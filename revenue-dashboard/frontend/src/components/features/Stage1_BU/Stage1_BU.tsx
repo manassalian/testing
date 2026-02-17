@@ -189,9 +189,9 @@ const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ buId, productsInBU, upda
                     {activeTab === 'support' && (
                         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
                             <BentoGrid gap="md">
-                                {/* Row 1: Open vs Closed Tickets (6x3) + Monthly Tickets Raised (6x3) */}
-                                <BentoGridItem
-                                    size="6x3"
+                                {/* Row 1: Open vs Closed Tickets (6x2) + Monthly Tickets Raised (6x2) */}
+                                {/* <BentoGridItem
+                                    size="6x2"
                                     title="Open vs Closed Tickets"
                                     description="Ticket status comparison"
                                     showHeader
@@ -202,7 +202,7 @@ const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ buId, productsInBU, upda
                                             <OpenVsClosedTickets buId={buId} />
                                         </Suspense>
                                     </div>
-                                </BentoGridItem>
+                                </BentoGridItem> */}
 
                                 <BentoGridItem
                                     size="6x3"

@@ -20,6 +20,7 @@ class RiskAnalysisRepository:
         "Product_Item_Name",
         "Risk_Score_Category",
         "Customer",
+        "Month",
 
     }
 

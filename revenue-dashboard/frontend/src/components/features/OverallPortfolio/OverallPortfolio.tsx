@@ -147,8 +147,8 @@ const OverallPortfolio: React.FC = React.memo(() => {
                                     </div>
                                 </BentoGridItem>
 
-                                <BentoGridItem
-                                    size="6x3" // Updated to 6x3
+                                {/* <BentoGridItem
+                                    size="6x2"
                                     title="Open vs Closed Tickets"
                                     description="Bar chart comparing ticket status"
                                     showHeader
@@ -159,7 +159,7 @@ const OverallPortfolio: React.FC = React.memo(() => {
                                             <OpenVsClosedTickets />
                                         </Suspense>
                                     </div>
-                                </BentoGridItem>
+                                </BentoGridItem> */}
 
                                 {/* Row 2: Opened vs Resolved (8x3) + Case Status (4x3) */}
                                 <BentoGridItem

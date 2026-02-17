@@ -25,7 +25,7 @@ async def get_risk_bucket(
 
             "Business_Unit": ["Retail", "SME"],
             "Risk_Score_Category": ["High", "Medium"],
-            "Month": [6, 24]
+            "Month": [202501, 202512]
 
     }
     """
@@ -41,6 +41,7 @@ async def get_risk_bucket(
 
 @router.post("/risk-predictions/paginated")
 async def get_risk_predictions(
+    current_user: CurrentUser,
     request: RiskPredictionFilterRequest,
     db: AsyncSession = Depends(get_db),
 ):

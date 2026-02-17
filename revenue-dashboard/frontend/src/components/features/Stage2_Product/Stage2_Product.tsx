@@ -135,14 +135,26 @@ const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, upda
                     {activeTab === 'support' && (
                         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
                             <BentoGrid>
-                                {/* Row 1: Open vs Closed Tickets (8x3) + Channel Usage (4x3) */}
-                                <BentoGridItem size="8x3" title="Open vs Closed Tickets" description="Ticket status breakdown" showHeader noPadding>
+                                {/* <BentoGridItem size="6x2" title="Open vs Closed Tickets" description="Ticket status breakdown" showHeader noPadding>
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
                                             <OpenVsClosedTickets productId={mainProductName} />
                                         </Suspense>
                                     </div>
-                                </BentoGridItem>
+                                </BentoGridItem> */}
+                                 <BentoGridItem
+                                                        size="12x2"
+                                                        title="Opened vs Resolved Cases by Month"
+                                                        description="Timeline showing monthly trends of opened and resolved support cases"
+                                                        showHeader
+                                                        noPadding
+                                                    >
+                                                        <div className="h-full w-full p-4">
+                                                            <Suspense fallback={<ChartLoader />}>
+                                                                <OpenedVsResolvedTimeline productName={mainProductName} height="100%" />
+                                                            </Suspense>
+                                                        </div>
+                                                    </BentoGridItem>
 
                                 <BentoGridItem size="4x3" title="Channel Usage" description="Channel distribution for this product" showHeader noPadding>
                                     <div className="h-full w-full p-4">
@@ -151,6 +163,19 @@ const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, upda
                                         </Suspense>
                                     </div>
                                 </BentoGridItem>
+                                <BentoGridItem
+                                                        size="4x2"
+                                                        title="Case Status Distribution"
+                                                        description="Overall breakdown of all case statuses"
+                                                        showHeader
+                                                        noPadding
+                                                    >
+                                                        <div className="h-full w-full p-4 flex items-center justify-center">
+                                                            <Suspense fallback={<ChartLoader />}>
+                                                                <CaseStatusDonut productName={mainProductName} />
+                                                            </Suspense>
+                                                        </div>
+                                                    </BentoGridItem>
                             </BentoGrid>
                         </div>
                     )}

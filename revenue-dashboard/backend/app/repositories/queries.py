@@ -22,7 +22,8 @@ SUBSCRIPTION_DIMENSION_REGISTRY = {
     "country": ["country_code", "country"],
     "quarter":["quarter"],
     "churn_month":["churn_month"],
-    "churn_status":["churn_status"]
+    "churn_status":["churn_status"],
+    "customer":["customer","customer_name"]
 }
 
 # -----------------------------

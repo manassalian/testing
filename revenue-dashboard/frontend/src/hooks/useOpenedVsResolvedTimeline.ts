@@ -55,9 +55,10 @@ export function useOpenedVsResolvedTimeline(params: {
 } = {}): OpenedVsResolvedTimelineResult {
   const { buName, productName, subProductName, itemProductName } = params;
 
-  // Get selected BU from store if not provided
+  // Always get BU name from store (don't trust the parameter as it might be an ID)
   const selectedBuName = useSelectedBuStore(state => state.selectedBuName);
-  const effectiveBuName = buName || selectedBuName;
+  // Use BU name from store if buName parameter is truthy (indicating BU level is active)
+  const effectiveBuName = buName ? selectedBuName : null;
 
   // Get date range from store
   const dateRange = useDateRangeStore(state => state.dateRange);
@@ -119,6 +120,7 @@ export function useOpenedVsResolvedTimeline(params: {
       // CALL 1: Fetch Opened Cases by Month
       const openedFilters = {
         ...baseFilters,
+        Status: ["Open"],  // Filter for opened cases
         Opened_YYYYMM: [startMonth, endMonth]  // BETWEEN [start, end]
       };
 
@@ -136,6 +138,7 @@ export function useOpenedVsResolvedTimeline(params: {
       // CALL 2: Fetch Resolved Cases by Month
       const resolvedFilters = {
         ...baseFilters,
+        Status: ["Resolved"],  // Filter for resolved cases
         Resolved_YYYYMM: [startMonth, endMonth]  // BETWEEN [start, end]
       };
 

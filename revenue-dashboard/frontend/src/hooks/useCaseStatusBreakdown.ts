@@ -39,9 +39,10 @@ export function useCaseStatusBreakdown(params: {
 } = {}): CaseStatusBreakdownResult {
   const { buName, productName, subProductName, itemProductName } = params;
 
-  // Get BU name from store if not provided
+  // Always get BU name from store (don't trust the parameter as it might be an ID)
   const selectedBuName = useSelectedBuStore(state => state.selectedBuName);
-  const effectiveBuName = buName || selectedBuName;
+  // Use BU name from store if buName parameter is truthy (indicating BU level is active)
+  const effectiveBuName = buName ? selectedBuName : null;
 
   console.log('[useCaseStatusBreakdown] Hook called with:', params, 'effectiveBuName:', effectiveBuName);
 

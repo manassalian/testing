@@ -10,6 +10,8 @@ class RevenueMetricResponse(BaseModel):
     product_item_name:Optional[str]=None
     country_code: Optional[str] = None
     country:Optional[str]=None
+    customer_name: Optional[str] = None
+    customer: Optional[str] = None
     date_key:Optional[int]=None
     quarter:Optional[int]=None
     total_revenue: Optional[float] = None
@@ -38,4 +40,5 @@ class SubscriptionRevenueFilter(BaseModel):
     bu_name: Optional[List[str]] = None  # single or multiple BUs
     product_name: Optional[List[str]] = None
     sub_product_name: Optional[List[str]] = None
+    product_item_name: Optional[List[str]] = None
     country_code: Optional[List[str]] = None
