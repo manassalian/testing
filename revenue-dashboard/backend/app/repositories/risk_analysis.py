@@ -158,3 +158,80 @@ class RiskAnalysisRepository:
                 conditions.append(column_attr == value)
 
         return conditions
+
+    @classmethod
+    async def get_risk_predictions_paginated(
+            cls,
+            db: AsyncSession,
+            business_unit: list | None = None,
+            main_product_name: list | None = None,
+            sub_product_name: list | None = None,
+            country:list|None=None,
+            offset: int = 0,
+            limit: int = 50,
+    ):
+        """
+        Fetch distinct churn predictions with pagination and filters
+        """
+
+        try:
+            # -----------------------------------------
+            # Base Query (DISTINCT selection)
+            # -----------------------------------------
+            base_query =  select(
+                RFChurnPrediction.Business_Unit,
+                RFChurnPrediction.Main_Product_Name,
+                RFChurnPrediction.Sub_Product_Name,
+                RFChurnPrediction.Product_Item_Name,
+                RFChurnPrediction.Risk_Score_Category,
+                RFChurnPrediction.Customer_Country_Code,
+                RFChurnPrediction.Churn_Probability
+            ).distinct()
+
+            conditions = []
+
+            if business_unit:
+                conditions.append(
+                    RFChurnPrediction.Business_Unit.in_(business_unit)
+                )
+
+            if main_product_name:
+                conditions.append(
+                    RFChurnPrediction.Main_Product_Name.in_(main_product_name)
+                )
+
+            if sub_product_name:
+                conditions.append(
+                    RFChurnPrediction.Sub_Product_Name.in_(sub_product_name)
+                )
+            if country:
+                conditions.append(
+                    RFChurnPrediction.Customer_Country_Code.in_(country)
+                )
+
+            if conditions:
+                base_query = base_query.where(and_(*conditions))
+
+            # -----------------------------------------
+            # Total Count (same pattern as your example)
+            # -----------------------------------------
+            count_query = select(func.count()).select_from(
+                base_query.subquery()
+            )
+
+            total_result = await db.execute(count_query)
+            total = total_result.scalar()
+
+            # -----------------------------------------
+            # Apply Pagination
+            # -----------------------------------------
+            paginated_query = base_query.offset(offset).limit(limit)
+
+            result = await db.execute(paginated_query)
+            items = result.mappings().all()
+
+            return {"total": total, "items": items}
+
+        except SQLAlchemyError as e:
+            logger.error(f"Failed to fetch paginated risk predictions: {e}")
+            raise e

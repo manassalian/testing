@@ -177,27 +177,48 @@ class ChurnMetricRepository:
             level_column = CHURN_LEVEL_MAP[level]
 
             # ---------------------------------------------------
-            # BASE QUERY FOR FILTERING
+            # BASE QUERY FOR FILTERING - SPLIT BY SUBQUERY TARGET
             # ---------------------------------------------------
-            base_conditions = []
+            base_conditions = []  # shared filters (Business_Unit, Product, etc.)
+            churned_conditions = []  # only for churned_subq (Churn_Month)
+            active_conditions = []  # only for active_subq (Month)
+
+            CHURNED_ONLY_FILTERS = {"Churn_Month"}
+            ACTIVE_ONLY_FILTERS = {"Month"}
+
+            ALLOWED_FILTER_COLUMNS = {
+                "Business_Unit",
+                "Main_Product_Name",
+                "Sub_Product_Name",
+                "Product_Item_Name",
+                "Customer",
+                "Month",
+                "Churn_Month",
+            }
 
             for col_name, value in filters.items():
+                # Reject anything not in the whitelist
+                if col_name not in ALLOWED_FILTER_COLUMNS:
+                    raise ValueError(f"Invalid filter column: {col_name}")
                 column_attr = getattr(SubscriptionRevenueLabeled, col_name, None)
                 if not column_attr:
                     continue
 
-                if (
-                        isinstance(value, list)
-                        and len(value) == 2
-                        and col_name == "Churn_Month"
-                ):
-                    base_conditions.append(column_attr.between(value[0], value[1]))
-
+                # Build the condition
+                if isinstance(value, list) and len(value) == 2 and col_name in ("Churn_Month", "Month"):
+                    condition = cast(column_attr, Integer).between(value[0], value[1])
                 elif isinstance(value, list):
-                    base_conditions.append(column_attr.in_(value))
-
+                    condition = column_attr.in_(value)
                 else:
-                    base_conditions.append(column_attr == value)
+                    condition = column_attr == value
+
+                # Route to the correct condition list
+                if col_name in CHURNED_ONLY_FILTERS:
+                    churned_conditions.append(condition)
+                elif col_name in ACTIVE_ONLY_FILTERS:
+                    active_conditions.append(condition)
+                else:
+                    base_conditions.append(condition)
 
             # ---------------------------------------------------
             # CTE 1: CHURNED CUSTOMERS (by Churn_Month)
@@ -213,8 +234,9 @@ class ChurnMetricRepository:
                 SubscriptionRevenueLabeled.Churn_Status == "Churned"
             )
 
-            if base_conditions:
-                churned_query = churned_query.where(and_(*base_conditions))
+            all_churned_conditions = base_conditions + churned_conditions
+            if all_churned_conditions:
+                churned_query = churned_query.where(and_(*all_churned_conditions))
 
             churned_subq = churned_query.subquery("churned_customers")
 
@@ -232,8 +254,9 @@ class ChurnMetricRepository:
                 SubscriptionRevenueLabeled.Churn_Status.in_(["Active", "Churned"])
             )
 
-            if base_conditions:
-                active_query = active_query.where(and_(*base_conditions))
+            all_active_conditions = base_conditions + active_conditions
+            if all_active_conditions:
+                active_query = active_query.where(and_(*all_active_conditions))
 
             active_subq = active_query.subquery("active_customers")
 
@@ -243,17 +266,11 @@ class ChurnMetricRepository:
             churned_count = func.count(distinct(churned_subq.c.Customer)).label("churned_count")
             active_count = func.count(distinct(active_subq.c.Customer)).label("active_count")
 
-            churn_rate = func.round(
-                (cast(churned_count, Numeric) * 100.0) /
-                func.nullif(cast(active_count, Numeric), 0),
-                2
-            ).label("churn_rate_percent")
-
             # ---------------------------------------------------
             # BUILD FINAL QUERY WITH JOIN
             # ---------------------------------------------------
             if level_column is None:
-                # Overall level - no business unit grouping
+                # Overall level - no grouping
                 churned_agg = (
                     select(
                         churned_subq.c.churn_month,

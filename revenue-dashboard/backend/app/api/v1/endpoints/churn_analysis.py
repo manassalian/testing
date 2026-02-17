@@ -23,10 +23,32 @@ async def get_churn_metrics(
     db: AsyncSession = Depends(get_db)
 ):
     """
-    Compute churn metrics dynamically with:
-    - level: query param
-    - extra_dimensions: additional group-by columns in body
-    - filters: dynamic filters in body
+    Retrieve churn metrics aggregated by the specified level.
+
+    This endpoint computes churn statistics for customers, allowing
+    dynamic aggregation and filtering.
+
+    Parameters:
+    - **level** (str, query param): Defines the aggregation level.
+      Options: 'overall', 'business_unit', 'main_product', 'sub_product', 'product_item'.
+    - **body** (ChurnRequest, optional):
+        - `extra_dimensions` (List[str], optional): Additional columns to group by.
+        - `filters` (ChurnFilter, optional): Dynamic filters to apply on the data.
+
+
+    Returns:
+    - List[ChurnMetricResponse]: A list of churn metrics including:
+        - `churned_customers`: Number of churned customers
+        - `active_customers`: Number of active customers
+        - `total_customers`: Total number of customers
+        - `churn_rate_percent`: Churn rate as a percentage
+        - `active_customer_percent`: Active customer percentage
+        - Optional fields depending on aggregation: `business_unit`, `main_product`,
+          `sub_product`, `product_item`, `country_code`
+
+    Raises:
+    - HTTP 400: If invalid input or filters are provided.
+    - HTTP 500: For unexpected internal server errors.
     """
 
     try:
@@ -66,6 +88,28 @@ async def get_churn_rate(
     db: AsyncSession = Depends(get_db),
 
 ):
+    """
+        Retrieve the churn rate timeline for the specified aggregation level.
+
+        This endpoint returns a chronological view of churn rates, optionally filtered
+        by various customer, product, and business attributes.
+
+        Parameters:
+        - **level** (str): Aggregation level for the churn rate timeline.
+          Options: 'overall', 'business_unit', 'main_product', 'sub_product', 'product_item'.
+        - **filters** (ChurnFilter, optional): Dynamic filters to narrow down results, including:
+            - `Month`, `Business_Unit`, `Customer_Country_Code`, `Main_Product_Name`,
+              `Sub_Product_Name`, `Product_Item_Name`, `Churn_Status`, `Churn_Month`
+        -
+
+        Returns:
+        - JSON object: Chronological churn rate data based on the aggregation level
+          and applied filters.
+
+        Raises:
+        - HTTP 400: If input filters are invalid.
+        - HTTP 500: For unexpected internal server errors.
+        """
     try:
         return await ChurnMetricService.get_churn_rate(
             db=db,

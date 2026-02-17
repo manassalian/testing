@@ -10,6 +10,21 @@ logger = logging.getLogger(__name__)
 class RiskAnalysisService:
 
     @staticmethod
+    async def get_risk_predictions_paginated(
+            db: AsyncSession,
+            request,
+    ):
+        return await RiskAnalysisRepository.get_risk_predictions_paginated(
+            db=db,
+            business_unit=request.business_unit,
+            main_product_name=request.main_product_name,
+            sub_product_name=request.sub_product_name,
+            country= request.country,
+            offset=request.offset,
+            limit=request.limit,
+        )
+
+    @staticmethod
     async def get_risk_bucket(
             db: AsyncSession,
             filters: Optional[Dict[str, Any]] = None,

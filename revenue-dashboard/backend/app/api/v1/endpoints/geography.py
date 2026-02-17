@@ -12,11 +12,39 @@ from ....schemas.dim_bu import ResponseModel
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/dim", tags=["geographies"])
+router = APIRouter(prefix="/dim", tags=["Geographies"])
 
 
 @router.get("/geography", response_model=ResponseModel, response_model_exclude_none=True)
 async def get_all_geographies( current_user: CurrentUser,db: AsyncSession = Depends(get_db)):
+    """
+    Retrieve all geographies.
+
+    This endpoint returns a complete list of geography records
+    available in the system.
+
+    Returns
+    -------
+    ResponseModel
+        status : int
+            200 if the request is successful.
+        message : str
+            Operation result message.
+        data : list
+            List of geography records.
+
+    Error Responses
+    ---------------
+    500 Internal Server Error
+        Returned when an unexpected error occurs while fetching geographies.
+
+    Notes
+    -----
+    - Requires authenticated user.
+    - Returns all geography records without pagination.
+    - Fields with null values are excluded from the response.
+    """
+
     try:
         data = await DimGeographyService.get_all_geographies(db)
         data = [DimGeographyBase.model_validate(d) for d in data]
@@ -36,6 +64,41 @@ async def get_geography_by_code(
     country_code: str = Path(..., description="The country code of the geography"),
     db: AsyncSession = Depends(get_db),
 ):
+    """
+    Retrieve a geography by its country code.
+
+    This endpoint fetches detailed information for a specific geography
+    based on the provided country code.
+
+    Parameters
+    ----------
+    country_code : str (required)
+        The unique country code of the geography (e.g., ISO country code).
+
+    Returns
+    -------
+    ResponseModel
+        status : int
+            200 if found, 404 if not found.
+        message : str
+            Operation result message.
+        data : object
+            Geography details when found.
+
+    Error Responses
+    ---------------
+    404 Not Found
+        Returned when the geography does not exist.
+
+    500 Internal Server Error
+        Returned when an unexpected error occurs.
+
+    Notes
+    -----
+    - Requires authenticated user.
+    - Returns structured geography data using the base response model.
+    """
+
     try:
         geo = await DimGeographyService.get_geography_by_code(db, country_code)
         if not geo:
@@ -64,6 +127,43 @@ async def create_geography(
     geography: DimGeographyCreate = Body(...),
     db: AsyncSession = Depends(get_db),
 ):
+    """
+    Create a new geography.
+
+    This endpoint inserts a new geography record into the system
+    using the provided geography details.
+
+    Request Body
+    ------------
+    geography : DimGeographyCreate (required)
+        Geography creation payload containing required attributes
+        such as country code and related metadata.
+
+    Returns
+    -------
+    ResponseModel
+        status : int
+            201 if successfully created.
+        message : str
+            Operation result message.
+        data : object
+            The newly created geography record.
+
+    Error Responses
+    ---------------
+    400 Bad Request
+        Returned if geography creation fails due to validation
+        or business rule constraints.
+
+    500 Internal Server Error
+        Returned when an unexpected error occurs during creation.
+
+    Notes
+    -----
+    - Requires authenticated user.
+    - Only validated fields defined in the creation schema are accepted.
+    - Returns the created geography details upon success.
+    """
     try:
         new_geo = await DimGeographyService.create_geography(db, geography)
         if not new_geo:
@@ -94,6 +194,42 @@ async def delete_geography(
     country_code: str = Path(..., description="The country code of the geography to delete"),
     db: AsyncSession = Depends(get_db),
 ):
+    """
+    Delete a geography by its country code.
+
+    This endpoint removes a geography record from the system.
+    Deletion may fail if the geography is referenced by other records.
+
+    Parameters
+    ----------
+    country_code : str (required)
+        The unique country code of the geography to delete.
+
+    Returns
+    -------
+    ResponseModel
+        status : int
+            200 if successfully deleted.
+            400 if deletion is not allowed.
+        message : str
+            Operation result message.
+
+    Error Responses
+    ---------------
+    400 Bad Request
+        Returned when the geography cannot be deleted
+        (e.g., referenced by other records).
+
+    500 Internal Server Error
+        Returned when an unexpected error occurs.
+
+    Notes
+    -----
+    - Requires authenticated user.
+    - Deletion may be restricted due to foreign key or business rule constraints.
+    - Fields with null values are excluded from the response.
+    """
+
     try:
         success = await DimGeographyService.delete_geography(db, country_code)
         if not success:

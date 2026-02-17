@@ -7,7 +7,7 @@ from ....services.dim_date import DimDateService
 from ....schemas.dim_date import DateResponse
 
 
-router = APIRouter(prefix="/dim", tags=["date-range"])
+router = APIRouter(prefix="/dim", tags=["Date-Range"])
 logger = logging.getLogger(__name__)
 
 

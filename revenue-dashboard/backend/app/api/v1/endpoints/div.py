@@ -12,12 +12,39 @@ from ....schemas.dim_bu import ResponseModel
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/dim", tags=["divisions"])
+router = APIRouter(prefix="/dim", tags=["Divisions"])
 
 
 @router.get("/division", response_model=ResponseModel, response_model_exclude_none=True
 )
 async def get_all_divisions(current_user: CurrentUser,db: AsyncSession = Depends(get_db)):
+    """
+    Retrieve all divisions.
+
+    This endpoint returns a complete list of divisions available in the system.
+
+    Returns
+    -------
+    ResponseModel
+        status : int
+            200 if the request is successful.
+        message : str
+            Operation result message.
+        data : list
+            List of division records.
+
+    Error Responses
+    ---------------
+    500 Internal Server Error
+        Returned when an unexpected error occurs while fetching divisions.
+
+    Notes
+    -----
+    - Requires authenticated user.
+    - Returns all division records without pagination.
+    - Fields with null values are excluded from the response.
+    """
+
     try:
         data = await DimDivisionService.get_all_divisions(db)
         data = [DimDivisionBase.model_validate(d) for d in data]
@@ -38,6 +65,41 @@ async def get_division_by_id(
     div_id: str = Path(..., description="The ID of the Division"),
     db: AsyncSession = Depends(get_db),
 ):
+    """
+    Retrieve a division by its unique identifier.
+
+    This endpoint fetches detailed information for a specific division
+    based on the provided division ID.
+
+    Parameters
+    ----------
+    div_id : str (required)
+        The unique identifier of the division.
+
+    Returns
+    -------
+    ResponseModel
+        status : int
+            200 if found, 404 if not found.
+        message : str
+            Operation result message.
+        data : object
+            Division details when found.
+
+    Error Responses
+    ---------------
+    404 Not Found
+        Returned when the division does not exist.
+
+    500 Internal Server Error
+        Returned when an unexpected error occurs.
+
+    Notes
+    -----
+    - Requires authenticated user.
+    - Returns structured division data using the base response model.
+    """
+
     try:
         division = await DimDivisionService.get_division_by_id(db, div_id)
         if not division:
@@ -66,6 +128,44 @@ async def create_division(
     division: DimDivisionCreate = Body(...),
     db: AsyncSession = Depends(get_db),
 ):
+    """
+    Create a new division.
+
+    This endpoint inserts a new division record into the system
+    using the provided division details.
+
+    Request Body
+    ------------
+    division : DimDivisionCreate (required)
+        Division creation payload containing required attributes.
+
+    Returns
+    -------
+    ResponseModel
+        status : int
+            201 if successfully created.
+        message : str
+            Operation result message.
+        data : dict
+            Contains:
+                - div_id : Identifier of the newly created division
+
+    Error Responses
+    ---------------
+    400 Bad Request
+        Returned if division creation fails due to validation
+        or business rule constraints.
+
+    500 Internal Server Error
+        Returned when an unexpected error occurs during creation.
+
+    Notes
+    -----
+    - Requires authenticated user.
+    - Only validated fields defined in the creation schema are accepted.
+    - Returns the generated division ID upon successful creation.
+    """
+
     try:
         new_division = await DimDivisionService.create_division(db, division)
 
@@ -97,6 +197,42 @@ async def delete_division(
     div_id: str = Path(..., description="The ID of the Division to delete"),
     db: AsyncSession = Depends(get_db),
 ):
+    """
+    Delete a division by its unique identifier.
+
+    This endpoint removes a division from the system.
+    Deletion may fail if the division is referenced by other records.
+
+    Parameters
+    ----------
+    div_id : str (required)
+        The unique identifier of the division to delete.
+
+    Returns
+    -------
+    ResponseModel
+        status : int
+            200 if successfully deleted.
+            400 if deletion is not allowed.
+        message : str
+            Operation result message.
+
+    Error Responses
+    ---------------
+    400 Bad Request
+        Returned when the division cannot be deleted
+        (e.g., referenced by other records).
+
+    500 Internal Server Error
+        Returned when an unexpected error occurs.
+
+    Notes
+    -----
+    - Requires authenticated user.
+    - Deletion may be restricted due to foreign key or business rule constraints.
+    - Fields with null values are excluded from the response.
+    """
+
     try:
         success = await DimDivisionService.delete_division(db, div_id)
         if not success:
