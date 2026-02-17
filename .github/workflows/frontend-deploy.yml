@@ -1,0 +1,66 @@
+name: Frontend ECS Deployment Pipeline
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - dev
+    paths:
+      - 'revenue-dashboard/frontend/**'
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: dev
+
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v3
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: eu-central-1
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v1
+
+      - name: Build, tag, and push image to Amazon ECR
+        env:
+          ECR_REGISTRY: 457087769501.dkr.ecr.eu-central-1.amazonaws.com
+          ECR_REPOSITORY: aicoe/dev/insights/frontend
+          IMAGE_SHA: sha-${{ github.sha }}
+        run: |
+          SHORT_SHA=${GITHUB_SHA::7}
+
+          docker build \
+            --build-arg VITE_KEYCLOAK_URL=${{ secrets.VITE_KEYCLOAK_URL }} \
+            --build-arg VITE_KEYCLOAK_REALM=${{ secrets.VITE_KEYCLOAK_REALM }} \
+            --build-arg VITE_KEYCLOAK_CLIENT_ID=${{ secrets.VITE_KEYCLOAK_CLIENT_ID }} \
+            --build-arg VITE_API_BASE_URL=${{ secrets.VITE_API_BASE_URL }} \
+            --build-arg VITE_USE_MOCK_DATA=${{ secrets.VITE_USE_MOCK_DATA }} \
+            -t $ECR_REGISTRY/$ECR_REPOSITORY:latest \
+            -t $ECR_REGISTRY/$ECR_REPOSITORY:sha-$SHORT_SHA \
+            -f revenue-dashboard/frontend/Dockerfile \
+            revenue-dashboard/frontend/
+
+          docker push $ECR_REGISTRY/$ECR_REPOSITORY:latest
+          docker push $ECR_REGISTRY/$ECR_REPOSITORY:sha-$SHORT_SHA
+
+      - name: Force new ECS deployment
+        run: |
+          aws ecs update-service \
+            --cluster insights \
+            --service insights-frontend-service-xd0ceg85 \
+            --force-new-deployment
