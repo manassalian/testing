@@ -68,11 +68,12 @@ const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, upda
 
                 <div className="mt-6">
                     {/* --- TAB 1: REVENUE METRICS --- */}
+                    {/* --- TAB 1: REVENUE METRICS --- */}
                     {activeTab === 'revenue' && (
                         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
                             <BentoGrid>
-                                {/* Row 1: Product Items List (6x3) + Product Items By Revenue (6x3) */}
-                                <BentoGridItem size="6x3" title="Product Items By Revenue" description="Revenue-ranked product items with drill-down" showHeader noPadding>
+                                {/* Row 1: Product Items List (6x4) + Product Items By Revenue (6x3) */}
+                                <BentoGridItem size="6x4" title="Product Items List" description="Revenue-ranked product items with drill-down" showHeader noPadding>
                                     <Suspense fallback={<ChartLoader />}>
                                         <ProductItemsList productName={mainProductName} onProductItemClick={(id: string) => updateScope('itemId', id)} />
                                     </Suspense>
@@ -86,20 +87,19 @@ const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, upda
                                     </div>
                                 </BentoGridItem>
 
-                                {/* Row 2: Monthly Revenue (12x2) */}
-                                <BentoGridItem size="12x2" title="Monthly Revenue" description="Revenue trends for this product" showHeader noPadding>
+                                {/* Row 2: Geographic Revenue + Churn (6x4) + Monthly Revenue (6x3) */}
+                                <BentoGridItem size="6x4" title="Geographic Revenue + Churn" description="Regional performance with churn overlay" showHeader noPadding>
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
-                                            <RevenueTrend productName={mainProductName} height="100%" />
+                                            <RegionDistribution buId={null} productName={mainProductName} />
                                         </Suspense>
                                     </div>
                                 </BentoGridItem>
 
-                                {/* Row 3: Geographic Revenue + Churn (12x3) */}
-                                <BentoGridItem size="12x3" title="Geographic Revenue + Churn" description="Regional performance with churn overlay" showHeader noPadding>
+                                <BentoGridItem size="6x3" title="Monthly Revenue" description="Revenue trends for this product" showHeader noPadding>
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
-                                            <RegionDistribution buId={null} productName={mainProductName} />
+                                            <RevenueTrend productName={mainProductName} height="100%" />
                                         </Suspense>
                                     </div>
                                 </BentoGridItem>
@@ -111,8 +111,8 @@ const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, upda
                     {activeTab === 'churn' && (
                         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
                             <BentoGrid>
-                                {/* Row 1: Monthly Churn Timeline (6x2) + Overall Churn Distribution (6x2) */}
-                                <BentoGridItem size="6x2" title="Monthly Churn Timeline" description="Churn trends over time" showHeader noPadding>
+                                {/* Row 1: Monthly Churn Timeline (8x3) + Overall Churn Distribution (4x3) */}
+                                <BentoGridItem size="8x3" title="Monthly Churn Timeline" description="Churn trends over time" showHeader noPadding>
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
                                             <MonthlyChurnRate buId={null} productName={mainProductName} height="100%" />
@@ -120,7 +120,7 @@ const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, upda
                                     </div>
                                 </BentoGridItem>
 
-                                <BentoGridItem size="6x2" title="Overall Churn Distribution" description="Cumulative churn status distribution" showHeader noPadding>
+                                <BentoGridItem size="4x3" title="Overall Churn Distribution" description="Cumulative churn status distribution" showHeader noPadding>
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
                                             <ChurnDistribution productName={mainProductName} />
@@ -135,7 +135,8 @@ const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, upda
                     {activeTab === 'support' && (
                         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
                             <BentoGrid>
-                                <BentoGridItem size="6x2" title="Open vs Closed Tickets" description="Ticket status breakdown" showHeader noPadding>
+                                {/* Row 1: Open vs Closed Tickets (8x3) + Channel Usage (4x3) */}
+                                <BentoGridItem size="8x3" title="Open vs Closed Tickets" description="Ticket status breakdown" showHeader noPadding>
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
                                             <OpenVsClosedTickets productId={mainProductName} />
@@ -143,7 +144,7 @@ const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, upda
                                     </div>
                                 </BentoGridItem>
 
-                                <BentoGridItem size="6x2" title="Channel Usage" description="Channel distribution for this product" showHeader noPadding>
+                                <BentoGridItem size="4x3" title="Channel Usage" description="Channel distribution for this product" showHeader noPadding>
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
                                             <ChannelUsage buId={null} productName={mainProductName} height="100%" />

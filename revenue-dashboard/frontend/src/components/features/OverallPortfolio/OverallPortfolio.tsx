@@ -60,9 +60,9 @@ const OverallPortfolio: React.FC = React.memo(() => {
                     {activeTab === 'revenue' && (
                         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
                             <BentoGrid gap="md">
-                                {/* Row 1: Monthly Revenue Trend (12x2) */}
+                                {/* Row 1: Monthly Revenue (6x4) + Geographic Map (6x4) */}
                                 <BentoGridItem
-                                    size="12x2"
+                                    size="6x3"
                                     title="Monthly Revenue"
                                     description="Area chart showing revenue trends"
                                     showHeader
@@ -75,9 +75,8 @@ const OverallPortfolio: React.FC = React.memo(() => {
                                     </div>
                                 </BentoGridItem>
 
-                                {/* Row 2: Geographic Map (12x3) */}
                                 <BentoGridItem
-                                    size="12x3"
+                                    size="6x3"
                                     title="Geographic Customer & Revenue Count"
                                     description="Map showing regional distribution"
                                     showHeader
@@ -97,9 +96,9 @@ const OverallPortfolio: React.FC = React.memo(() => {
                     {activeTab === 'churn' && (
                         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
                             <BentoGrid gap="md">
-                                {/* Row 1: Churn Distribution (6x2) + Monthly Churn Rate (6x2) */}
+                                {/* Row 1: Churn Distribution (4x4) + Monthly Churn Rate (8x4) */}
                                 <BentoGridItem
-                                    size="6x2"
+                                    size="4x3" // Updated to 4x4
                                     title="Overall Churn Distribution"
                                     description="Pie chart showing churn breakdown"
                                     showHeader
@@ -113,7 +112,7 @@ const OverallPortfolio: React.FC = React.memo(() => {
                                 </BentoGridItem>
 
                                 <BentoGridItem
-                                    size="6x2"
+                                    size="8x3" // Updated to 8x4
                                     title="Monthly Churn Rate"
                                     description="Line chart of churn trends"
                                     showHeader
@@ -133,9 +132,9 @@ const OverallPortfolio: React.FC = React.memo(() => {
                     {activeTab === 'support' && (
                         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
                             <BentoGrid gap="md">
-                                {/* Row 1: Monthly Tickets Raised (6x2) + Open vs Closed Tickets (6x2) */}
+                                {/* Row 1: Monthly Tickets (6x3) + Open vs Closed (6x3) */}
                                 <BentoGridItem
-                                    size="6x2"
+                                    size="6x3" // Updated to 6x3
                                     title="Monthly Tickets Raised"
                                     description="Bar chart of support volume"
                                     showHeader
@@ -149,7 +148,7 @@ const OverallPortfolio: React.FC = React.memo(() => {
                                 </BentoGridItem>
 
                                 <BentoGridItem
-                                    size="6x2"
+                                    size="6x3" // Updated to 6x3
                                     title="Open vs Closed Tickets"
                                     description="Bar chart comparing ticket status"
                                     showHeader
@@ -162,35 +161,36 @@ const OverallPortfolio: React.FC = React.memo(() => {
                                     </div>
                                 </BentoGridItem>
 
-                                 <BentoGridItem
-                        size="12x2"
-                        title="Opened vs Resolved Cases by Month"
-                        description="Timeline showing monthly trends of opened and resolved support cases"
-                        showHeader
-                        noPadding
-                    >
-                        <div className="h-full w-full p-4">
-                            <Suspense fallback={<ChartLoader />}>
-                                <OpenedVsResolvedTimeline height="100%" />
-                            </Suspense>
-                        </div>
-                    </BentoGridItem>
-                    </BentoGrid>
+                                {/* Row 2: Opened vs Resolved (8x3) + Case Status (4x3) */}
+                                <BentoGridItem
+                                    size="8x3" // Updated to 8x3
+                                    title="Opened vs Resolved Cases by Month"
+                                    description="Timeline showing monthly trends"
+                                    showHeader
+                                    noPadding
+                                >
+                                    <div className="h-full w-full p-4">
+                                        <Suspense fallback={<ChartLoader />}>
+                                            <OpenedVsResolvedTimeline height="100%" />
+                                        </Suspense>
+                                    </div>
+                                </BentoGridItem>
 
-                    <BentoGridItem
-                        size="4x2"
-                        title="Case Status Distribution"
-                        description="Overall breakdown of all case statuses"
-                        showHeader
-                        noPadding
-                    >
-                        <div className="h-full w-full p-4 flex items-center justify-center">
-                            <Suspense fallback={<ChartLoader />}>
-                                <CaseStatusDonut />
-                            </Suspense>
+                                <BentoGridItem
+                                    size="4x3" // Updated to 4x3 and moved inside grid
+                                    title="Case Status Distribution"
+                                    description="Overall breakdown of all case statuses"
+                                    showHeader
+                                    noPadding
+                                >
+                                    <div className="h-full w-full p-4 flex items-center justify-center">
+                                        <Suspense fallback={<ChartLoader />}>
+                                            <CaseStatusDonut />
+                                        </Suspense>
+                                    </div>
+                                </BentoGridItem>
+                            </BentoGrid>
                         </div>
-                    </BentoGridItem>
-                 </div>
                     )}
                 </div>
             </div>

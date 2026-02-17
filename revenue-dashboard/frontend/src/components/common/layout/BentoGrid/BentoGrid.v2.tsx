@@ -46,6 +46,7 @@ export type BentoSize =
   | '3x4'  // Very tall (3 cols × 4 rows = 800px)
   | '4x4'  // Extra large square (4 cols × 4 rows)
   | '6x4'  // Massive (6 cols × 4 rows)
+  | '8x1' | '8x2' | '8x3' | '8x4' // Added 8x sizes
   | '12x4' // Full width, extra tall (12 cols × 4 rows);
 
 // ============================================
@@ -60,6 +61,7 @@ const SIZE_MAP: Record<BentoSize, { cols: string; rows: string; height: string }
   '3x1': { cols: 'col-span-1 md:col-span-3 lg:col-span-3', rows: 'row-span-1', height: 'min-h-[200px] md:min-h-[150px]' },
   '4x1': { cols: 'col-span-1 md:col-span-4 lg:col-span-4', rows: 'row-span-1', height: 'min-h-[200px] md:min-h-[150px]' },
   '6x1': { cols: 'col-span-1 md:col-span-6 lg:col-span-6', rows: 'row-span-1', height: 'min-h-[200px] md:min-h-[150px]' },
+  '8x1': { cols: 'col-span-1 md:col-span-8 lg:col-span-8', rows: 'row-span-1', height: 'min-h-[200px] md:min-h-[150px]' }, // Added 8x1
   '12x1': { cols: 'col-span-1 md:col-span-6 lg:col-span-12', rows: 'row-span-1', height: 'min-h-[200px] md:min-h-[150px]' },
 
   // 2 rows (300px)
@@ -68,6 +70,7 @@ const SIZE_MAP: Record<BentoSize, { cols: string; rows: string; height: string }
   '3x2': { cols: 'col-span-1 md:col-span-3 lg:col-span-3', rows: 'row-span-2', height: 'min-h-[300px]' },
   '4x2': { cols: 'col-span-1 md:col-span-3 lg:col-span-4', rows: 'row-span-2', height: 'min-h-[300px]' },
   '6x2': { cols: 'col-span-1 md:col-span-6 lg:col-span-6', rows: 'row-span-2', height: 'min-h-[300px]' },
+  '8x2': { cols: 'col-span-1 md:col-span-8 lg:col-span-8', rows: 'row-span-2', height: 'min-h-[300px]' }, // Added 8x2
   '12x2': { cols: 'col-span-1 md:col-span-6 lg:col-span-12', rows: 'row-span-2', height: 'min-h-[300px]' },
 
   // 3 rows (450px)
@@ -75,12 +78,14 @@ const SIZE_MAP: Record<BentoSize, { cols: string; rows: string; height: string }
   '3x3': { cols: 'col-span-1 md:col-span-3 lg:col-span-3', rows: 'row-span-3', height: 'min-h-[400px] md:min-h-[450px]' },
   '4x3': { cols: 'col-span-1 md:col-span-3 lg:col-span-4', rows: 'row-span-3', height: 'min-h-[400px] md:min-h-[450px]' },
   '6x3': { cols: 'col-span-1 md:col-span-6 lg:col-span-6', rows: 'row-span-3', height: 'min-h-[400px] md:min-h-[450px]' },
+  '8x3': { cols: 'col-span-1 md:col-span-8 lg:col-span-8', rows: 'row-span-3', height: 'min-h-[400px] md:min-h-[450px]' }, // Added 8x3
   '12x3': { cols: 'col-span-1 md:col-span-6 lg:col-span-12', rows: 'row-span-3', height: 'min-h-[400px] md:min-h-[450px]' },
 
   // 4 rows (600px)
   '3x4': { cols: 'col-span-1 md:col-span-3 lg:col-span-3', rows: 'row-span-4', height: 'min-h-[500px] md:min-h-[600px]' },
   '4x4': { cols: 'col-span-1 md:col-span-3 lg:col-span-4', rows: 'row-span-4', height: 'min-h-[500px] md:min-h-[600px]' },
   '6x4': { cols: 'col-span-1 md:col-span-6 lg:col-span-6', rows: 'row-span-4', height: 'min-h-[500px] md:min-h-[600px]' },
+  '8x4': { cols: 'col-span-1 md:col-span-8 lg:col-span-8', rows: 'row-span-4', height: 'min-h-[500px] md:min-h-[600px]' }, // Added 8x4
   '12x4': { cols: 'col-span-1 md:col-span-6 lg:col-span-12', rows: 'row-span-4', height: 'min-h-[500px] md:min-h-[600px]' },
 };
 
