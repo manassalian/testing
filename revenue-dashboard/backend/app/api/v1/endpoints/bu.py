@@ -8,11 +8,20 @@ from typing import List
 from ....schemas.dim_bu import DimBUBase, DimBUCreate,ResponseModel,BUResponse
 
 logger = logging.getLogger(__name__)
-router = APIRouter(prefix="/dim", tags=["business-units"])
+router = APIRouter(prefix="/dim", tags=["Business-Units"])
 
 
 @router.get("/bu-eg", response_model=ResponseModel,response_model_exclude_none=True)
 async def get_all_bus( current_user: CurrentUser,db: AsyncSession = Depends(get_db)):
+    """
+        Retrieve all Business Units.
+
+        - Requires authenticated user.
+        - Fetches all BUs from DimBUService.
+        - Converts ORM objects into Pydantic response models.
+        - Returns standardized ResponseModel.
+        - Handles and logs unexpected errors.
+        """
     try:
         data = await DimBUService.get_all_bus(db)
         data= [DimBUBase.model_validate(b) for b in data]
@@ -25,6 +34,13 @@ async def get_all_bus( current_user: CurrentUser,db: AsyncSession = Depends(get_
 async def get_distinct_business_units(
         current_user: CurrentUser, db: AsyncSession = Depends(get_db)
 ):
+    """
+       Retrieve distinct Business Units from FactCustomerProductBU dataset.
+
+       - Requires authenticated user.
+       - Returns unique BU values used in the dataset.
+       - Directly returns list of BUResponse models.
+       """
     return await FactCustomerProductBUService.get_distinct_bus(db)
 
 
@@ -35,6 +51,15 @@ async def get_bu_by_id(
         bu_id: str ,
         db: AsyncSession = Depends(get_db)
 ):
+    """
+        Retrieve a single Business Unit by its ID.
+
+        - Requires authenticated user.
+        - Validates existence of BU.
+        - Returns 404 if not found.
+        - Converts ORM object to Pydantic model.
+        - Handles and logs unexpected errors.
+        """
     try:
         bu = await DimBUService.get_bu_by_id(db, bu_id)
         if not bu:
@@ -50,6 +75,15 @@ async def get_bu_by_id(
 
 @router.post("/bu", response_model=ResponseModel,response_model_exclude_none=True)
 async def create_bu(current_user: CurrentUser,bu: DimBUCreate = Body(...),  db: AsyncSession = Depends(get_db)):
+    """
+        Create a new Business Unit.
+
+        - Requires authenticated user.
+        - Accepts BU creation payload (DimBUCreate schema).
+        - Delegates creation logic to service layer.
+        - Returns created BU ID upon success.
+        - Handles and logs unexpected errors.
+        """
     try:
         new_bu = await DimBUService.create_bu(db, bu)
 
@@ -67,6 +101,15 @@ async def delete_bu(
     bu_id: str = Path(..., description="The ID of the BU to delete"),
     db: AsyncSession = Depends(get_db)
 ):
+    """
+       Delete a Business Unit by ID.
+
+       - Requires authenticated user.
+       - Calls service layer to delete BU.
+       - Prevents deletion if BU is referenced elsewhere.
+       - Returns appropriate status messages.
+       - Handles and logs unexpected errors.
+       """
     try:
         success = await DimBUService.delete_bu(db, bu_id)
         if not success:

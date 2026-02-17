@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List,Optional
 from .deps import CurrentUser, get_db
 from ....services.risk_analysis import RiskAnalysisService
-from ....schemas.churn_analysis import ChurnRiskFilter,ChurnRiskResponse
+from ....schemas.churn_analysis import ChurnRiskFilter,ChurnRiskResponse,RiskPredictionFilterRequest
 
 router = APIRouter(
     prefix="/risk-analysis",
@@ -37,4 +37,39 @@ async def get_risk_bucket(
         )
 
     except RuntimeError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/risk-predictions/paginated")
+async def get_risk_predictions(
+    request: RiskPredictionFilterRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Retrieve distinct churn prediction records with optional filters and pagination.
+
+        ### Features
+        - Supports multiple filter values per field
+        - Returns distinct records
+        - Offset-based pagination
+
+        ### Notes
+        - If no filters are provided, all distinct records are returned.
+        - Pagination is controlled using `offset` and `limit`.
+
+
+    Example Filters
+    {
+      "business_unit": ["Retail"],
+      "main_product_name": ["Internet"],
+      "sub_product_name": ["Fiber"],
+      "offset": 0,
+      "limit": 20
+    }
+
+    """
+    try:
+        return await RiskAnalysisService.get_risk_predictions_paginated(
+            db, request
+        )
+    except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

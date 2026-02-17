@@ -23,11 +23,9 @@ class ChurnRiskResponse(BaseModel):
     Main_Product_Name: Optional[str] = None
     Sub_Product_Name: Optional[str] = None
     Product_Item_Name: Optional[str] = None
+    Customer_Country_Code:Optional[str] = None
     Risk_Score_Category: Optional[str] = None
     customer_count: int
-
-
-
 
 
 class ChurnFilter(BaseModel):
@@ -38,7 +36,7 @@ class ChurnFilter(BaseModel):
     Sub_Product_Name:Optional[List[str]] = None
     Product_Item_Name:Optional[List[str]] = None
     Churn_Status: Optional[List[str]] = None
-    Churn_Month: Optional[List[str]] = None
+    Churn_Month: Optional[List[int]] = None
 
 
 class ChurnRiskFilter(BaseModel):
@@ -54,3 +52,11 @@ class ChurnRiskFilter(BaseModel):
 class ChurnRequest(BaseModel):
     extra_dimensions: Optional[List[str]] = []
     filters: Optional[ChurnFilter] = None
+
+class RiskPredictionFilterRequest(BaseModel):
+    business_unit: Optional[List[str]] = None
+    main_product_name: Optional[List[str]] = None
+    sub_product_name: Optional[List[str]] = None
+    country: Optional[List[str]] = None
+    offset: int = 0
+    limit: int = 50

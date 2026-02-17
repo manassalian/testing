@@ -9,7 +9,7 @@ from ....schemas.dim_customer import DimCustomerBase, DimCustomerCreate
 from ....schemas.dim_bu import ResponseModel  # generic ResponseModel
 
 logger = logging.getLogger(__name__)
-router = APIRouter(prefix="/dim", tags=["customers"])
+router = APIRouter(prefix="/dim", tags=["Customers"])
 
 
 @router.get("/customer", response_model=ResponseModel, response_model_exclude_none=True)
@@ -19,6 +19,48 @@ async def get_customers_paginated(
     limit: int = Query(50, ge=1, le=500),
     db: AsyncSession = Depends(get_db)
 ):
+    """
+    Retrieve a paginated list of customers.
+
+    This endpoint returns customers with pagination support using offset and limit.
+    Results include the total number of customers and the current page metadata.
+
+    Parameters
+    ----------
+    offset : int (optional, default=0)
+        Number of records to skip before starting to return results.
+        Must be greater than or equal to 0.
+
+    limit : int (optional, default=50)
+        Maximum number of records to return.
+        Must be between 1 and 500.
+
+    Returns
+    -------
+    ResponseModel
+        status : int
+            HTTP-like status code.
+        message : str
+            Operation result message.
+        data : dict
+            Contains:
+                - total  : Total number of customers
+                - items  : List of customer records
+                - offset : Current offset value
+                - limit  : Current limit value
+
+    Error Responses
+    ---------------
+    500 Internal Server Error
+        Returned when an unexpected error occurs while fetching customers.
+
+    Notes
+    -----
+    - Requires authenticated user.
+    - Pagination parameters control result size.
+    - Fields with null values are excluded from the response.
+    """
+
     try:
         result = await DimCustomerService.get_customers_paginated(db, offset, limit)
         # Convert items to Pydantic v2
@@ -38,6 +80,41 @@ async def get_customer_by_key(
     customer_key: UUID = Path(..., description="The UUID of the customer"),
     db: AsyncSession = Depends(get_db)
 ):
+    """
+    Retrieve a single customer by its unique identifier.
+
+    This endpoint fetches detailed information for a specific customer
+    based on the provided UUID.
+
+    Parameters
+    ----------
+    customer_key : UUID (required)
+        The unique identifier of the customer.
+
+    Returns
+    -------
+    ResponseModel
+        status : int
+            200 if found, 404 if not found.
+        message : str
+            Operation result message.
+        data : object
+            Customer details when found.
+
+    Error Responses
+    ---------------
+    404 Not Found
+        Returned when the customer does not exist.
+
+    500 Internal Server Error
+        Returned when an unexpected error occurs.
+
+    Notes
+    -----
+    - Requires authenticated user.
+    - Returns structured customer data using the base response model.
+    """
+
     try:
         customer = await DimCustomerService.get_customer_by_key(db, customer_key)
         if not customer:
@@ -56,6 +133,43 @@ async def create_customer(
     customer: DimCustomerCreate = Body(...),
     db: AsyncSession = Depends(get_db)
 ):
+    """
+    Create a new customer record.
+
+    This endpoint inserts a new customer into the system using
+    the provided customer details.
+
+    Request Body
+    ------------
+    customer : DimCustomerCreate (required)
+        Customer creation payload containing required customer attributes.
+
+    Returns
+    -------
+    ResponseModel
+        status : int
+            201 if successfully created.
+        message : str
+            Operation result message.
+        data : dict
+            Contains:
+                - customer_id : UUID of the newly created customer
+
+    Error Responses
+    ---------------
+    400 Bad Request
+        Returned if customer creation fails due to validation or business constraints.
+
+    500 Internal Server Error
+        Returned when an unexpected error occurs during creation.
+
+    Notes
+    -----
+    - Requires authenticated user.
+    - Only validated fields defined in the creation schema are accepted.
+    - Returns the generated customer UUID upon success.
+    """
+
     try:
         new_customer = await DimCustomerService.create_customer(db, customer)
         if not new_customer:
@@ -74,6 +188,41 @@ async def delete_customer(
     customer_key: UUID = Path(..., description="The UUID of the customer to delete"),
     db: AsyncSession = Depends(get_db)
 ):
+    """
+    Delete a customer by its unique identifier.
+
+    This endpoint removes a customer record from the system.
+    Deletion may fail if the customer is referenced by other records.
+
+    Parameters
+    ----------
+    customer_key : UUID (required)
+        The unique identifier of the customer to delete.
+
+    Returns
+    -------
+    ResponseModel
+        status : int
+            200 if successfully deleted.
+            400 if deletion is not allowed.
+        message : str
+            Operation result message.
+
+    Error Responses
+    ---------------
+    400 Bad Request
+        Returned when the customer cannot be deleted
+        (e.g., referenced by other records).
+
+    500 Internal Server Error
+        Returned when an unexpected error occurs.
+
+    Notes
+    -----
+    - Requires authenticated user.
+    - Deletion may be restricted due to foreign key or business rule constraints.
+    """
+
     try:
         success = await DimCustomerService.delete_customer(db, customer_key)
         if not success:

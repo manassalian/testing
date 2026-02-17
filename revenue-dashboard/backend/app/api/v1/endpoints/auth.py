@@ -13,11 +13,62 @@ from ....util.user import register_sso_user
 import uuid
 logger = logging.getLogger(__name__)
 settings = get_settings()
-router = APIRouter(prefix="/auth", tags=["auth"])
+router = APIRouter(prefix="/auth", tags=["Auth"])
 
 
 @router.post("/token")
 async def login(session: AsyncSession = Depends(get_db), client_user=Depends(TokenService.authenticate_client)):
+    """
+    Authenticate a user via Keycloak SSO and issue access tokens.
+
+    This endpoint validates the user's SSO credentials provided by the
+    authentication middleware (e.g., Keycloak). If the user does not exist
+    in the local database, it automatically registers the user and assigns
+    default attributes. Upon successful authentication, a JWT access token
+    is generated and returned along with Business Unit (BU) and Division
+    information.
+
+    Security
+    --------
+    - Relies on Keycloak SSO token authentication.
+    - Requires a valid client token provided via `TokenService.authenticate_client`.
+
+    Returns
+    -------
+    JSONResponse
+        access_token : str
+            JWT access token to be used for subsequent requests.
+        token_type : str
+            Type of the token, typically "bearer".
+        bu_id : str
+            Business Unit identifier associated with the user.
+        bu_name : str
+            Business Unit name.
+        div_id : str
+            Division identifier associated with the user.
+        div_name : str
+            Division name.
+
+    Error Responses
+    ---------------
+    401 Unauthorized
+        Returned when the authentication token is invalid or missing.
+
+    404 Not Found
+        Returned when a BU mapping is not found for the user.
+
+    500 Internal Server Error
+        Returned if automatic user registration fails or any internal error occurs.
+
+    Notes
+    -----
+    - Automatically registers users who are authenticated via Keycloak but do not exist locally.
+    - Generates a hashed secret_key for newly registered users.
+    - Access token expiry is controlled via `settings.ACCESS_TOKEN_EXPIRE_MINUTES`.
+    - Includes BU and Division info for role-based access and filtering.
+    - Suitable for integrating SSO authentication with your FastAPI backend.
+    """
+
     try:
         # Authenticate user based on auth_token
         email = client_user.get("email")

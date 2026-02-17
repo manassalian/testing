@@ -9,7 +9,7 @@ from ....schemas.user_account import UserAccountCreate
 from ....services.user_account import UserService
 import logging
 
-router = APIRouter(prefix="/admin", tags=["admin"])
+router = APIRouter(prefix="/admin", tags=["Admin"])
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -29,6 +29,59 @@ async def register_users(
     credentials: HTTPAuthorizationCredentials = Security(security),
     db: AsyncSession = Depends(get_db)
 ) -> Any:
+    """
+    Register a new user account.
+
+    This endpoint creates a new user in the system after validating
+    authorization credentials and ensuring the user does not already exist.
+
+    Security
+    --------
+    Requires a valid authorization token in the request header.
+    Access is restricted to authorized users only.
+
+    Request Body
+    ------------
+    register : UserAccountCreate (required)
+        Payload containing user account details such as:
+            - email
+            - password / secret_key
+            - role
+            - associated business or division information (if applicable)
+
+    Returns
+    -------
+    JSONResponse
+        201 Created
+            Returned when the user is successfully created.
+            {
+                "status": 201,
+                "message": "User Created"
+            }
+
+    Error Responses
+    ---------------
+    403 Forbidden
+        Returned when the authorization token is invalid
+        or the requester does not have permission.
+
+    409 Conflict
+        Returned when a user with the same email already exists.
+
+    500 Internal Server Error
+        Returned when:
+            - Unable to verify existing user
+            - User creation fails
+            - A database error occurs
+
+    Notes
+    -----
+    - Requires a valid bearer token for authorization.
+    - Email must be unique in the system.
+    - Password/secret key is securely stored (hashed).
+    - Intended for controlled user onboarding (e.g., admin-created users).
+    """
+
     # Verify token first
     if not verify_token(credentials):
         return JSONResponse(

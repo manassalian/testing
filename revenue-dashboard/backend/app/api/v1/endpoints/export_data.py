@@ -8,7 +8,7 @@ import io
 import csv
 
 logger = logging.getLogger(__name__)
-router = APIRouter(prefix="/export", tags=["churn-prediction-export"])
+router = APIRouter(prefix="/export", tags=["Churn-Prediction-Export"])
 settings = get_settings()
 
 @router.post("/export_table")
@@ -18,7 +18,50 @@ async def export_data(
         file_name: str = Body(...),
         random_str: Optional[str] = Body(None),
 ):
+    """
+    Export tabular data as a CSV file.
 
+    This endpoint generates a CSV file from the provided JSON data
+    and returns it as a downloadable file.
+
+    Request Body
+    ------------
+    data : dict | list[dict] (required)
+        The data to be exported.
+        - If a dictionary is provided, it will be converted into a single-row CSV.
+        - If a list of dictionaries is provided, each dictionary represents a row.
+        - All dictionaries must share the same keys (used as CSV headers).
+
+    file_name : str (required)
+        Name of the output CSV file (e.g., "report.csv").
+
+    random_str : str (optional)
+        Optional identifier that can be used for tracking,
+        logging, or generating unique file references.
+
+    Returns
+    -------
+    StreamingResponse
+        Returns a downloadable CSV file with:
+            - Content-Type: text/csv
+            - Content-Disposition header for file attachment
+
+    Error Responses
+    ---------------
+    400 Bad Request
+        Returned when the provided data is not a dictionary
+        or a list of dictionaries.
+
+    500 Internal Server Error
+        Returned when CSV generation fails.
+
+    Notes
+    -----
+    - Requires authenticated user.
+    - CSV headers are automatically derived from dictionary keys.
+    - The file is generated in memory and streamed as a response.
+    - Ensure consistent keys across all records for proper CSV formatting.
+    """
 
     try:
         file_name = file_name
