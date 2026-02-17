@@ -22,19 +22,46 @@ interface ProductItemChurnData {
 
 interface ProductItemsByChurnRiskProps {
     productName?: string | null;     // Main product name filter
+    buId?: string | null;            // Business Unit filter
     height?: number | string;
     onProductItemClick?: (name: string) => void;
 }
 
+const CustomXAxisTick = (props: any) => {
+    const { x, y, payload } = props;
+    const value = payload.value;
+
+    const midPoint = Math.floor(value.length / 2);
+    const spaceIndex = value.lastIndexOf(' ', midPoint + 5);
+    const splitIndex = spaceIndex !== -1 ? spaceIndex : midPoint;
+
+    const line1 = value.length > 12 ? value.substring(0, splitIndex) : value;
+    const line2 = value.length > 12 ? value.substring(splitIndex).trim() : '';
+
+    return (
+        <g transform={`translate(${x},${y})`}>
+            <text x={0} y={15} dy={0} textAnchor="middle" fill="#64748b" fontSize={10} fontWeight={600}>
+                {line1.length > 15 ? `${line1.slice(0, 12)}...` : line1}
+            </text>
+            {line2 && (
+                <text x={0} y={28} dy={0} textAnchor="middle" fill="#64748b" fontSize={10} fontWeight={600}>
+                    {line2.length > 15 ? `${line2.slice(0, 12)}...` : line2}
+                </text>
+            )}
+        </g>
+    );
+};
+
 const ProductItemsByChurnRisk: React.FC<ProductItemsByChurnRiskProps> = ({
     productName,
+    buId,
     height = '100%',
     onProductItemClick
 }) => {
-    console.log('[ProductItemsByChurnRisk] Rendered with productName:', productName);
+    console.log('[ProductItemsByChurnRisk] Rendered with:', { productName, buId });
 
     // Fetch product items from API
-    const { productItems, isLoading } = useProductItemChurnRates(productName);
+    const { productItems, isLoading } = useProductItemChurnRates(productName, buId);
 
     console.log('[ProductItemsByChurnRisk] Product Items from hook:', {
         count: productItems?.length,
@@ -80,21 +107,21 @@ const ProductItemsByChurnRisk: React.FC<ProductItemsByChurnRiskProps> = ({
         );
     }
 
-    // Generate gradient colors from highest to lowest churn rate - Red gradient for risk
+    // Generate gradient colors from highest to lowest churn rate - Brand blue gradient (Insights palette)
     const getChurnRiskColor = (index: number) => {
         const colors = [
-            '#991b1b', // Red-900 - Highest risk (darkest)
-            '#b91c1c', // Red-800
-            '#dc2626', // Red-600
-            '#ef4444', // Red-500
-            '#f87171', // Red-400
-            '#fca5a5', // Red-300
-            '#fecaca', // Red-200
-            '#fee2e2', // Red-100
-            '#fef2f2', // Red-50
-            '#fff5f5', // Red-25 - Lowest risk
+            '#03045e', // brand-900 - Highest risk (darkest)
+            '#023e8a', // brand-800
+            '#0077b6', // brand-700
+            '#0096c7', // brand-600
+            '#00b4d8', // brand-500
+            '#48cae4', // brand-400
+            '#90e0ef', // brand-300
+            '#ade8f4', // brand-200
+            '#caf0f8', // brand-100
+            '#e0f7fa', // brand-50 - Lowest risk
         ];
-        return colors[index] || '#fee2e2';
+        return colors[index] || '#e0f7fa';
     };
 
     const CustomTooltip = ({ active, payload }: any) => {
@@ -105,8 +132,8 @@ const ProductItemsByChurnRisk: React.FC<ProductItemsByChurnRiskProps> = ({
                     <p className="text-sm font-bold text-slate-800 mb-2">{data.name}</p>
                     <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                            <AlertTriangle size={14} className="text-red-600" />
-                            <span className="text-sm font-bold text-red-700">
+                            <AlertTriangle size={14} className="text-brand-600" />
+                            <span className="text-sm font-bold text-brand-700">
                                 Churn Rate: {data.displayChurnRate}
                             </span>
                         </div>
@@ -138,11 +165,9 @@ const ProductItemsByChurnRisk: React.FC<ProductItemsByChurnRiskProps> = ({
                         />
                         <XAxis
                             dataKey="name"
-                            angle={-45}
-                            textAnchor="end"
                             height={70}
                             interval={0}
-                            tick={{ fill: '#475569', fontSize: 11, fontWeight: 600 }}
+                            tick={<CustomXAxisTick />}
                             axisLine={{ stroke: '#cbd5e1', strokeWidth: 2 }}
                             tickLine={false}
                         />
@@ -161,7 +186,7 @@ const ProductItemsByChurnRisk: React.FC<ProductItemsByChurnRiskProps> = ({
                         />
                         <Tooltip
                             content={<CustomTooltip />}
-                            cursor={{ fill: 'rgba(239, 68, 68, 0.1)' }}
+                            cursor={{ fill: 'rgba(0, 150, 199, 0.1)' }}
                         />
                         <Bar dataKey="churnRate" radius={[8, 8, 0, 0]}>
                             {data.map((entry, index) => (
@@ -181,11 +206,11 @@ const ProductItemsByChurnRisk: React.FC<ProductItemsByChurnRiskProps> = ({
             <div className="flex items-center justify-center gap-6 px-4 py-3 border-t border-slate-200 bg-slate-50/50">
                 <div className="flex items-center gap-2">
                     <div className="flex gap-1">
-                        <div className="w-2.5 h-2.5 rounded-full bg-red-800" />
-                        <div className="w-2.5 h-2.5 rounded-full bg-red-500" />
-                        <div className="w-2.5 h-2.5 rounded-full bg-red-400" />
-                        <div className="w-2.5 h-2.5 rounded-full bg-red-300" />
-                        <div className="w-2.5 h-2.5 rounded-full bg-red-200" />
+                        <div className="w-2.5 h-2.5 rounded-full bg-brand-900" />
+                        <div className="w-2.5 h-2.5 rounded-full bg-brand-700" />
+                        <div className="w-2.5 h-2.5 rounded-full bg-brand-500" />
+                        <div className="w-2.5 h-2.5 rounded-full bg-brand-300" />
+                        <div className="w-2.5 h-2.5 rounded-full bg-brand-100" />
                     </div>
                     <span className="text-xs font-bold text-slate-700">Churn Risk (Highest to Lowest)</span>
                 </div>

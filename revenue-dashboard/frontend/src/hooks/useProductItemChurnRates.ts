@@ -32,20 +32,22 @@ export interface ProductItemChurn {
  * @param productName - Main product name to filter by
  * @returns Array of product items with churn rates, sorted by risk descending
  */
-export function useProductItemChurnRates(productName?: string | null | undefined) {
+export function useProductItemChurnRates(productName?: string | null | undefined, buId?: string | null | undefined) {
   // Get date range from store
   const dateRange = useDateRangeStore(state => state.dateRange);
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['productitem-churn-rates', productName, dateRange.startMonth, dateRange.endMonth],
+    queryKey: ['productitem-churn-rates', productName, buId, dateRange.startMonth, dateRange.endMonth],
     queryFn: async () => {
-      console.log('[useProductItemChurnRates] Fetching product item churn rates', { productName, dateRange });
+      console.log('[useProductItemChurnRates] Fetching product item churn rates', { productName, buId, dateRange });
 
       // Build filters
       const filters: any = {};
 
       if (productName) {
         filters.Main_Product_Name = [productName];
+      } else if (buId) {
+        filters.bu_id = [buId];
       }
 
       // Add date range filter: Send [start, end] for BETWEEN clause
@@ -85,7 +87,7 @@ export function useProductItemChurnRates(productName?: string | null | undefined
       // Sort by churn rate descending (highest risk first)
       return productItems.sort((a, b) => b.churnRatePercent - a.churnRatePercent);
     },
-    enabled: !!productName && isDateRangeValid(dateRange),
+    enabled: !!(productName || buId) && isDateRangeValid(dateRange),
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
   });
