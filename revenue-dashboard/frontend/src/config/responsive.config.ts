@@ -157,6 +157,20 @@ export const RESPONSIVE_CONFIG = {
     },
   },
 
+  // Sidebar Configuration
+  sidebar: {
+    width: {
+      expanded: 'w-[308px]',
+      collapsed: 'w-[100px]',
+      mobile: 'w-0 lg:w-[100px] xl:w-[308px]', // Hidden on mobile, collapsed on LG, expanded on XL
+    },
+    transition: 'transition-all duration-500 ease-in-out',
+    borderRadius: {
+      expanded: 'rounded-3xl',
+      collapsed: 'rounded-2xl',
+    },
+  },
+
   // Breakpoint Reference (Tailwind defaults)
   breakpoints: {
     sm: '640px',
