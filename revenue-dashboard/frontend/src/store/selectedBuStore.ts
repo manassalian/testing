@@ -24,7 +24,8 @@ export const useSelectedBuStore = create<SelectedBuStore>((set) => ({
 
   // Set the selected BU
   setSelectedBu: (buId: string, buName: string) => {
-    console.log('[selectedBuStore] Setting selected BU:', { buId, buName });
+    console.log('[selectedBuStore] 🔵 Setting selected BU:', { buId, buName });
+    console.trace('[selectedBuStore] Stack trace:'); // Shows where this was called from
     set({ selectedBuId: buId, selectedBuName: buName });
   },
 

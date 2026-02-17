@@ -65,8 +65,9 @@ export function useBUSupportMetrics(): SupportMetrics {
         console.log('[useBUSupportMetrics] Adding date filter:', filters.Opened_YYYYMM);
       }
 
-      const apiData = await fetchSupportCaseMetrics('bu', null, filters);
-      console.log('[useBUSupportMetrics] Received data:', apiData);
+      console.log('[useBUSupportMetrics] 🔵 SENDING REQUEST with filters:', JSON.stringify(filters));
+      const apiData = await fetchSupportCaseMetrics('bu', null, [], filters);
+      console.log('[useBUSupportMetrics] ✅ Received data:', apiData);
 
       // Find the matching BU in response
       const buData = apiData.find(item => item.bu === buName) || apiData[0];

@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState } from 'react';
+import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { BentoGrid, BentoGridItem } from '@/components/common/layout/BentoGrid';
 import { KPIGrid } from '@/components/common/widgets/KPICard';
 import { useItemKPIs } from '@/hooks/useItemKPIs';
@@ -20,6 +20,7 @@ const TopCustomersByRevenue = lazy(() => import('@/components/common/charts/TopC
 const RevenueTrend = lazy(() => import('@/components/common/charts/RevenueTrend/RevenueTrend'));
 const MonthlyChurnRate = lazy(() => import('@/components/common/charts/MonthlyChurnRate/MonthlyChurnRate'));
 const OpenVsClosedTickets = lazy(() => import('@/components/common/charts/OpenVsClosedTickets/OpenVsClosedTickets'));
+const MonthlyTicketsRaised = lazy(() => import('@/components/common/charts/MonthlyTicketsRaised/MonthlyTicketsRaised'));
 const RegionDistribution = lazy(() => import('@/components/common/charts/RegionDistribution/RegionDistribution'));
 const ChannelUsage = lazy(() => import('@/components/common/charts/ChannelUsage/ChannelUsage'));
 const ChurnDistribution = lazy(() => import('@/components/common/charts/ChurnDistribution/ChurnDistribution'));
@@ -43,7 +44,23 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, onCustomerSe
     console.log('[Stage4Item] 🎯 Rendered with itemId:', itemId, '→ itemProductName:', itemProductName);
 
     const [activeTab, setActiveTab] = useState('revenue');
+    const [loadedTabs, setLoadedTabs] = useState<Set<string>>(new Set(['revenue'])); // Load active tab immediately
     const kpis = useItemKPIs(itemId);
+
+    // Smart prefetch: Load active tab first, then background load others after delay
+    useEffect(() => {
+        if (itemProductName) {
+            // Mark active tab as loaded immediately
+            setLoadedTabs(prev => new Set(prev).add(activeTab));
+
+            // Background load other tabs after 300ms delay
+            const timer = setTimeout(() => {
+                setLoadedTabs(new Set(['revenue', 'churn', 'support']));
+            }, 300);
+
+            return () => clearTimeout(timer);
+        }
+    }, [itemProductName, activeTab]);
 
     return (
         <div className={`min-h-screen bg-slate-50 ${RESPONSIVE_CONFIG.container.padding.mobile} ${RESPONSIVE_CONFIG.container.padding.desktop} animate-in fade-in duration-700`}>
@@ -69,8 +86,9 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, onCustomerSe
 
                 <div className="mt-6">
                     {/* --- TAB 1: REVENUE METRICS --- */}
-                    {activeTab === 'revenue' && (
-                        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    {/* ✅ OPTIMIZED PREFETCH: Load active tab first, background load others after 300ms */}
+                    {loadedTabs.has('revenue') && (
+                        <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'revenue' ? 'hidden' : ''}`}>
                             <BentoGrid>
                                 {/* Row 1: Top Risk Customers (6x3) + Top Customers by Revenue (6x3) */}
                                 <BentoGridItem size="6x3" title="Top Risk Customers" description="Customers at highest churn risk" showHeader noPadding>
@@ -108,8 +126,8 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, onCustomerSe
                     )}
 
                     {/* --- TAB 2: CHURN RISK ANALYSIS --- */}
-                    {activeTab === 'churn' && (
-                        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    {loadedTabs.has('churn') && (
+                        <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'churn' ? 'hidden' : ''}`}>
                             <BentoGrid>
                                 {/* Row 1: Monthly Churn Timeline (8x3) + Overall Churn Distribution (4x3) */}
                                 <BentoGridItem size="8x3" title="Monthly Churn Timeline" description="Churn trends over time" showHeader noPadding>
@@ -127,8 +145,7 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, onCustomerSe
                                         </Suspense>
                                     </div>
                                 </BentoGridItem>
-
-                                <BentoGridItem size="6x3" title="Customer Risk Distribution" description="Current risk status" showHeader noPadding>
+                                <BentoGridItem size="3x3" title="Customer Risk Distribution" description="Current risk status" showHeader noPadding>
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
                                             <RiskBucketChart itemProductName={itemProductName} height="100%" />
@@ -140,14 +157,14 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, onCustomerSe
                     )}
 
                     {/* --- TAB 3: SUPPORT CASES --- */}
-                    {activeTab === 'support' && (
-                        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    {loadedTabs.has('support') && (
+                        <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'support' ? 'hidden' : ''}`}>
                             <BentoGrid>
                                 {/* Row 1: Monthly Ticket Volume (8x3) + Channel Usage (4x3) */}
-                                <BentoGridItem size="8x3" title="Monthly Ticket Volume" description="Support tickets over time" showHeader noPadding>
+                                <BentoGridItem size="8x3" title="Monthly Tickets Raised" description="Ticket volume trends for this product item" showHeader noPadding>
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
-                                            <OpenVsClosedTickets itemProductName={itemProductName} />
+                                            <MonthlyTicketsRaised itemProductName={itemProductName} />
                                         </Suspense>
                                     </div>
                                 </BentoGridItem>

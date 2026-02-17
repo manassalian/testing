@@ -13,6 +13,8 @@ import Selector from '@/components/common/widgets/Selector/Selector';
 import Sidebar from '@/components/common/layout/Sidebar';
 import { enrichItemData } from '@/components/storage/widgets/ItemInsights';
 import { useProductsInBU, useSubProducts, useProductItems, useBusinessUnits } from '@/hooks';
+import { useDistinctBusinessUnits } from '@/hooks/useDistinctBusinessUnits';
+import { useDistinctProducts } from '@/hooks/useDistinctProducts';
 import { useAuth } from '@/contexts/AuthContext';
 import { LandingPage } from '@/components/features/Landing/LandingPage';
 import { useSelectedBuStore } from '@/store/selectedBuStore';
@@ -52,12 +54,12 @@ const App: React.FC = () => {
     const itemSlug = params.itemSlug || null;
 
     // --- Resolve Slugs to IDs ---
-    // 1. Resolve BU ID from params.buSlug
-    const businessUnits = useBusinessUnits();
+    // 1. Resolve BU ID from params.buSlug using Dimension API (faster)
+    const { businessUnits: distinctBUs } = useDistinctBusinessUnits();
     const buOptions = useMemo(() => {
-        if (!businessUnits || businessUnits.length === 0) return [];
-        return businessUnits.map(bu => ({ id: bu.id, name: bu.name }));
-    }, [businessUnits]);
+        if (!distinctBUs || distinctBUs.length === 0) return [];
+        return distinctBUs.map(bu => ({ id: bu.bu_id, name: bu.bu_name }));
+    }, [distinctBUs]);
 
     const resolvedBuId = useMemo(() => {
         if (!buSlug) return null;
@@ -65,8 +67,25 @@ const App: React.FC = () => {
         return match ? match.id : null;
     }, [buSlug, buOptions]);
 
-    // 2. Fetch Products for resolved BU
-    const { data: rawProducts } = useProductsInBU(resolvedBuId);
+    // 2. Fetch Products using Dimension API (faster, gets full hierarchy)
+    const { products: allProducts } = useDistinctProducts();
+
+    // Extract unique main products for Product dropdown
+    const rawProducts = useMemo(() => {
+        if (!allProducts || allProducts.length === 0) return [];
+
+        const uniqueProducts = new Map<string, { id: string; name: string }>();
+        allProducts.forEach(p => {
+            if (p.product_name && !uniqueProducts.has(p.product_name)) {
+                uniqueProducts.set(p.product_name, {
+                    id: p.product_name,
+                    name: p.product_name
+                });
+            }
+        });
+
+        return Array.from(uniqueProducts.values());
+    }, [allProducts]);
 
     // 3. Resolve Product ID from params.productSlug
     const resolvedProductId = useMemo(() => {
@@ -75,8 +94,24 @@ const App: React.FC = () => {
         return match ? match.id : null;
     }, [productSlug, rawProducts]);
 
-    // 4. Fetch Items for resolved Product
-    const { data: productItems } = useProductItems(resolvedProductId);
+    // 4. Extract Product Items for selected Product from the full hierarchy
+    const productItems = useMemo(() => {
+        if (!resolvedProductId || !allProducts) return [];
+
+        const uniqueItems = new Map<string, { id: string; name: string }>();
+        allProducts
+            .filter(p => p.product_name === resolvedProductId)
+            .forEach(p => {
+                if (p.product_item_name && !uniqueItems.has(p.product_item_name)) {
+                    uniqueItems.set(p.product_item_name, {
+                        id: p.product_item_name,
+                        name: p.product_item_name
+                    });
+                }
+            });
+
+        return Array.from(uniqueItems.values());
+    }, [resolvedProductId, allProducts]);
 
     // 5. Resolve Item ID from params.itemSlug
     const resolvedItemId = useMemo(() => {
@@ -114,9 +149,7 @@ const App: React.FC = () => {
     // --- Derived Data ---
     const currentBU = useMemo(() => buOptions.find(b => b.id === scope.buId), [scope.buId, buOptions]);
 
-    // Already fetched above for resolution
-    // const { data: rawProducts } = useProductsInBU(scope.buId);
-
+    // Products filtered by search query (already have rawProducts from dimension API)
     const productsInBU = useMemo(() => {
         if (!rawProducts) return [];
         return rawProducts.filter(p => p.name.toLowerCase().includes(searchQuery.toLowerCase()));
@@ -126,13 +159,13 @@ const App: React.FC = () => {
 
     const { data: subItems } = useSubProducts(scope.productId);
 
-    // Already fetched above for resolution
-    // const { data: productItems } = useProductItems(scope.productId);
+    // Fetch product items with metrics for dashboard display (separate from dropdown data)
+    const { data: productItemsWithMetrics } = useProductItems(scope.productId);
 
     const enrichedItemMetrics = useMemo(() => {
-        if (productItems.length === 0) return [];
-        return enrichItemData(productItems);
-    }, [productItems]);
+        if (!productItemsWithMetrics || productItemsWithMetrics.length === 0) return [];
+        return enrichItemData(productItemsWithMetrics);
+    }, [productItemsWithMetrics]);
 
     // --- Store Sync ---
     const setSelectedBu = useSelectedBuStore(state => state.setSelectedBu);

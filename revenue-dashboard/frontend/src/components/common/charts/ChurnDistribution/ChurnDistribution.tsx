@@ -1,6 +1,6 @@
 import React from 'react';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { useChurnDistribution } from '@/hooks/useChurnDistribution';
+import { useChurnData } from '@/hooks/useChurnData';
 import { ChartLoader } from '@/components/common';
 
 /**
@@ -13,6 +13,8 @@ import { ChartLoader } from '@/components/common';
  *
  * Data source: POST /analytics/churn?level=overall or level=business_unit
  * Supports both overall and BU-level filtering
+ *
+ * ✅ OPTIMIZED: Uses unified useChurnData hook (shared with KPI)
  */
 
 interface ChurnDistributionProps {
@@ -23,7 +25,8 @@ interface ChurnDistributionProps {
 }
 
 const ChurnDistribution: React.FC<ChurnDistributionProps> = ({ buId, productName, subProductName, productItemName }) => {
-  const { data, totalCustomers, isLoading, error } = useChurnDistribution(buId, productName, subProductName, productItemName);
+  // ✅ OPTIMIZED: Single API call shared with churn rate KPI
+  const { distributionData: data, totalCustomers, isLoading, error } = useChurnData({ buId, productName, subProductName, productItemName });
 
   if (isLoading) {
     return <ChartLoader />;

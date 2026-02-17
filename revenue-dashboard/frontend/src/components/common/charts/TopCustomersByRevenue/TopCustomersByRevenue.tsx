@@ -61,22 +61,8 @@ const TopCustomersByRevenue: React.FC<TopCustomersByRevenueProps> = ({
     // Transform data for chart - Take Top 6 for better straight label fit
     const chartData = data.slice(0, 6).map(customer => ({
         name: customer.name,
-        revenue: customer.revenue,
-        risk: customer.risk
+        revenue: customer.revenue
     }));
-
-    // Revenue-based gradient colors using the new brand palette
-    const getRevenueColor = (index: number) => {
-        const colors = [
-            '#03045e', // brand-900
-            '#023e8a', // brand-800
-            '#0077b6', // brand-700
-            '#0096c7', // brand-600
-            '#00b4d8', // brand-500
-            '#48cae4', // brand-400
-        ];
-        return colors[index] || '#caf0f8';
-    };
 
     if (!data || data.length === 0) {
         return (
@@ -97,10 +83,7 @@ const TopCustomersByRevenue: React.FC<TopCustomersByRevenueProps> = ({
                 <div className="bg-white px-4 py-3 rounded-xl border-2 border-slate-200 shadow-xl">
                     <p className="text-sm font-bold text-slate-800 mb-1">{payload[0].payload.name}</p>
                     <p className="text-sm text-slate-600">
-                        Revenue: <span className="font-bold text-brand-700">${payload[0].value}k</span>
-                    </p>
-                    <p className="text-xs text-slate-500 mt-1">
-                        Risk: <span className="font-bold" style={{ color: riskColor }}>{risk}</span>
+                        Revenue: <span className="font-bold text-emerald-600">${payload[0].value}k</span>
                     </p>
                 </div>
             );
@@ -130,15 +113,12 @@ const TopCustomersByRevenue: React.FC<TopCustomersByRevenueProps> = ({
                     tickFormatter={(value) => `$${value}k`}
                     width={70}
                 />
-                <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(0, 119, 182, 0.05)' }} />
+                <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(16, 185, 129, 0.05)' }} />
                 <Bar
                     dataKey="revenue"
                     radius={[6, 6, 0, 0]}
-                >
-                    {chartData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={getRevenueColor(index)} />
-                    ))}
-                </Bar>
+                    fill="#10b981"
+                />
             </BarChart>
         </ResponsiveContainer>
     );

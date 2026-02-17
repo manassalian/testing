@@ -85,10 +85,10 @@ export function useMonthlyChurnRate(buName?: string | null, productName?: string
 
       // Add date range filter: Send [start, end] for BETWEEN clause
       if (dateRange.startMonth && dateRange.endMonth) {
-        // Use Churn_Month filter with integers for BETWEEN query
-        filters.Churn_Month = [dateRange.startMonth, dateRange.endMonth];  // BETWEEN [202501, 202512]
+        // Use Month filter with integers for BETWEEN query
+        filters.Month = [dateRange.startMonth, dateRange.endMonth];  // BETWEEN [202501, 202512]
         if (import.meta.env.DEV) {
-          console.log('[useMonthlyChurnRate] 📅 Churn_Month filter (BETWEEN):', filters.Churn_Month);
+          console.log('[useMonthlyChurnRate] 📅 Month filter (BETWEEN):', filters.Month);
         }
       }
 
