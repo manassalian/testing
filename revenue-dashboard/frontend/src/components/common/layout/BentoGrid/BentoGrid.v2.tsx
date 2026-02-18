@@ -100,9 +100,12 @@ export interface BentoGridItemProps {
   className?: string;
   title?: string;
   description?: string;
+  headerAction?: React.ReactNode;
   showHeader?: boolean;
   noPadding?: boolean; // Allow components to handle their own padding
 }
+
+// ... (BentoGridProps interface remains unchanged)
 
 export interface BentoGridProps {
   children: React.ReactNode;
@@ -118,12 +121,14 @@ export interface BentoGridProps {
  *   <YourComponent />
  * </BentoGridItem>
  */
+
 export const BentoGridItem: React.FC<BentoGridItemProps> = ({
   size,
   children,
   className,
   title,
   description,
+  headerAction,
   showHeader = false,
   noPadding = false,
 }) => {
@@ -142,13 +147,20 @@ export const BentoGridItem: React.FC<BentoGridItemProps> = ({
         className
       )}
     >
-      {showHeader && (title || description) && (
-        <div className="border-b border-brand-100/40 px-3 py-2 md:px-4 md:py-3 flex-shrink-0 bg-brand-100/10">
-          {title && (
-            <h3 className="text-xs md:text-sm font-bold text-brand-800 truncate">{title}</h3>
-          )}
-          {description && (
-            <p className="text-[10px] md:text-xs text-slate-500 mt-0.5 truncate">{description}</p>
+      {(showHeader || headerAction) && (title || description || headerAction) && (
+        <div className="border-b border-brand-100/40 px-3 py-2 md:px-4 md:py-3 flex-shrink-0 bg-brand-100/10 flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            {title && (
+              <h3 className="text-xs md:text-sm font-bold text-brand-800 truncate">{title}</h3>
+            )}
+            {description && (
+              <p className="text-[10px] md:text-xs text-slate-500 mt-0.5 truncate">{description}</p>
+            )}
+          </div>
+          {headerAction && (
+            <div className="flex-shrink-0">
+              {headerAction}
+            </div>
           )}
         </div>
       )}

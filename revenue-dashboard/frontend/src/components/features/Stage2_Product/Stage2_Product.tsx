@@ -1,4 +1,6 @@
 import React, { lazy, Suspense, useState, useEffect } from 'react';
+import { Search } from 'lucide-react';
+
 import { BentoGrid, BentoGridItem } from '@/components/common/layout/BentoGrid';
 import { KPIGrid } from '@/components/common/widgets/KPICard';
 import { useProductKPIs } from '@/hooks/useProductKPIs';
@@ -46,6 +48,7 @@ const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, upda
 
     const [activeTab, setActiveTab] = useState('revenue');
     const [loadedTabs, setLoadedTabs] = useState<Set<string>>(new Set(['revenue'])); // Load active tab immediately
+    const [itemSearch, setItemSearch] = useState('');
     const kpis = useProductKPIs(mainProductName);
 
     // Smart prefetch: Load active tab first, then background load others after delay
@@ -88,12 +91,30 @@ const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, upda
                     {/* --- TAB 1: REVENUE METRICS --- */}
                     {/* ✅ OPTIMIZED PREFETCH: Load active tab first, background load others after 300ms */}
                     {loadedTabs.has('revenue') && (
-                    <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'revenue' ? 'hidden' : ''}`}>
+                        <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'revenue' ? 'hidden' : ''}`}>
                             <BentoGrid>
                                 {/* Row 1: Product Items List (6x4) + Product Items By Revenue (6x3) */}
-                                <BentoGridItem size="6x4" title="Product Items List" description="Revenue-ranked product items with drill-down" showHeader noPadding>
+                                <BentoGridItem
+                                    size="6x4"
+                                    title="Product Items List"
+                                    description="Revenue-ranked product items with drill-down"
+                                    showHeader
+                                    noPadding
+                                    headerAction={
+                                        <div className="relative w-48">
+                                            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
+                                            <input
+                                                type="text"
+                                                placeholder="Search items..."
+                                                value={itemSearch}
+                                                onChange={(e) => setItemSearch(e.target.value)}
+                                                className="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all shadow-sm"
+                                            />
+                                        </div>
+                                    }
+                                >
                                     <Suspense fallback={<ChartLoader />}>
-                                        <ProductItemsList productName={mainProductName} onProductItemClick={(id: string) => updateScope('itemId', id)} />
+                                        <ProductItemsList productName={mainProductName} onProductItemClick={(id: string) => updateScope('itemId', id)} searchQuery={itemSearch} />
                                     </Suspense>
                                 </BentoGridItem>
 
@@ -122,12 +143,12 @@ const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, upda
                                     </div>
                                 </BentoGridItem>
                             </BentoGrid>
-                    </div>
+                        </div>
                     )}
 
                     {/* --- TAB 2: CHURN RISK ANALYSIS --- */}
                     {loadedTabs.has('churn') && (
-                    <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'churn' ? 'hidden' : ''}`}>
+                        <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'churn' ? 'hidden' : ''}`}>
                             <BentoGrid>
                                 <BentoGridItem
                                     size="12x3"
@@ -159,12 +180,12 @@ const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, upda
                                     </div>
                                 </BentoGridItem>
                             </BentoGrid>
-                    </div>
+                        </div>
                     )}
 
                     {/* --- TAB 3: SUPPORT CASES --- */}
                     {loadedTabs.has('support') && (
-                    <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'support' ? 'hidden' : ''}`}>
+                        <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'support' ? 'hidden' : ''}`}>
                             <BentoGrid>
                                 <BentoGridItem
                                     size="6x3"
@@ -202,7 +223,7 @@ const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, upda
                                     </div>
                                 </BentoGridItem>
                             </BentoGrid>
-                    </div>
+                        </div>
                     )}
                 </div>
             </div>

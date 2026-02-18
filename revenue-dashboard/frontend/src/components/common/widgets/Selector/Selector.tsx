@@ -67,7 +67,7 @@ const Selector: React.FC<SelectorProps> = ({ label, value, options, onChange, di
     const dropdownMaxHeight = options.length > 5 ? 200 : 'auto';
 
     return (
-        <div className={cn('space-y-1', disabled && 'opacity-40 grayscale pointer-events-none')} ref={containerRef}>
+        <div className={cn('space-y-1.5', disabled && 'opacity-40 grayscale pointer-events-none')} ref={containerRef}>
             {/* Label with tighter spacing */}
             <label className="text-[12px] font-bold text-slate-400 uppercase tracking-wider leading-none ml-1">
                 {label}
@@ -142,7 +142,7 @@ const Selector: React.FC<SelectorProps> = ({ label, value, options, onChange, di
                                             className={cn(
                                                 'w-full px-2.5 py-2 flex items-center justify-between group transition-all rounded-lg text-left mb-1',
                                                 'hover:bg-brand-50/80',
-                                                value === opt.id ? 'bg-brand-300' : 'bg-transparent'
+                                                value === opt.id ? 'bg-brand-50' : 'bg-transparent'
                                             )}
                                         >
                                             <div className="flex flex-col items-start overflow-hidden">

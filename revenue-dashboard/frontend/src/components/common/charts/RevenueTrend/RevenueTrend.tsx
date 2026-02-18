@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
-import { TrendingUp } from 'lucide-react';
+
 import { ChartLoader } from '@/components/common';
 import { useProductMonthlyRevenue } from '@/hooks/useProductMonthlyRevenue';
 import { useSubProductMonthlyRevenue } from '@/hooks/useSubProductMonthlyRevenue';
@@ -129,15 +129,7 @@ const RevenueTrend: React.FC<RevenueTrendProps> = ({ buId, productName, subProdu
 
     return (
         <div className="w-full h-full flex flex-col">
-            {/* Trend Indicator */}
-            <div className="px-2 pb-3 flex items-center justify-end gap-2">
-                <div className="flex items-center gap-2 bg-emerald-50 px-3 py-1.5 rounded-lg">
-                    <TrendingUp size={16} className="text-emerald-600" />
-                    <span className="text-sm font-black text-emerald-700">
-                        +{growth.toFixed(1)}% YoY
-                    </span>
-                </div>
-            </div>
+
 
             {/* Chart */}
             <div className="relative flex-1">

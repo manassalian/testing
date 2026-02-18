@@ -279,7 +279,7 @@ const App: React.FC = () => {
                     onViewChange={handleViewChange}
                     drillDownSelectors={
                         activeView === 'drilldown' ? (
-                            <div className="ml-2 mt-1 space-y-1.5">
+                            <div className="ml-2 mt-1 space-y-3">
                                 <Selector label="Business Unit" value={scope.buId} options={buOptions} onChange={(v: any) => updateScope('buId', v)} />
                                 <Selector label="Product" value={scope.productId} options={productOptions} onChange={(v: any) => updateScope('productId', v)} disabled={!scope.buId} />
                                 {/* Sub-Product Selector Removed */}
@@ -322,7 +322,7 @@ const App: React.FC = () => {
                                     {scope.productId && (
                                         <div className="flex items-center gap-3 animate-in fade-in slide-in-from-left duration-300 flex-shrink-0 min-w-0">
                                             <ChevronRight size={16} className="text-slate-300 flex-shrink-0" />
-                                             <button onClick={() => updateScope('itemId', null)} className={`max-w-[200px] truncate px-4 py-1.5 text-[11px] font-black uppercase tracking-widest rounded-lg border shadow-sm transition-all cursor-pointer ${scope.itemId ? 'bg-white text-brand-700 hover:text-brand-900 border-brand-100' : 'bg-brand-500 text-white border-brand-500 shadow-xl shadow-brand-100'}`} title={productOptions.find((p: any) => p.id === scope.productId)?.name || scope.productId}>
+                                            <button onClick={() => updateScope('itemId', null)} className={`max-w-[200px] truncate px-4 py-1.5 text-[11px] font-black uppercase tracking-widest rounded-lg border shadow-sm transition-all cursor-pointer ${scope.itemId ? 'bg-white text-brand-700 hover:text-brand-900 border-brand-100' : 'bg-brand-500 text-white border-brand-500 shadow-xl shadow-brand-100'}`} title={productOptions.find((p: any) => p.id === scope.productId)?.name || scope.productId}>
                                                 {productOptions.find((p: any) => p.id === scope.productId)?.name || scope.productId}
                                             </button>
                                         </div>
