@@ -132,8 +132,8 @@ export const BentoGridItem: React.FC<BentoGridItemProps> = ({
   return (
     <div
       className={cn(
-        'bg-white rounded-xl md:rounded-2xl border border-slate-200 shadow-sm',
-        'transition-all duration-300 hover:shadow-md',
+        'bg-white rounded-xl md:rounded-2xl border border-brand-100/60 shadow-sm',
+        'transition-all duration-300 hover:shadow-md hover:border-brand-200/80',
         'overflow-hidden flex flex-col',
         'w-full', // Ensure full width within grid cell
         sizeClasses.cols,
@@ -143,9 +143,9 @@ export const BentoGridItem: React.FC<BentoGridItemProps> = ({
       )}
     >
       {showHeader && (title || description) && (
-        <div className="border-b border-slate-100 px-3 py-2 md:px-4 md:py-3 flex-shrink-0">
+        <div className="border-b border-brand-100/40 px-3 py-2 md:px-4 md:py-3 flex-shrink-0 bg-brand-100/10">
           {title && (
-            <h3 className="text-xs md:text-sm font-bold text-slate-800 truncate">{title}</h3>
+            <h3 className="text-xs md:text-sm font-bold text-brand-800 truncate">{title}</h3>
           )}
           {description && (
             <p className="text-[10px] md:text-xs text-slate-500 mt-0.5 truncate">{description}</p>

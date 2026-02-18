@@ -26,7 +26,10 @@ interface ChurnDistributionProps {
 
 const ChurnDistribution: React.FC<ChurnDistributionProps> = ({ buId, productName, subProductName, productItemName }) => {
   // ✅ OPTIMIZED: Single API call shared with churn rate KPI
-  const { distributionData: data, totalCustomers, isLoading, error } = useChurnData({ buId, productName, subProductName, productItemName });
+  const { distributionData, totalCustomers, isLoading, error } = useChurnData({ buId, productName, subProductName, productItemName });
+
+  // Filter out status with 0 customers to keep Legend synced with Pie
+  const data = (distributionData || []).filter(item => item.customers > 0);
 
   if (isLoading) {
     return <ChartLoader />;
@@ -69,18 +72,37 @@ const ChurnDistribution: React.FC<ChurnDistributionProps> = ({ buId, productName
     );
   };
 
+  // Custom legend content
+  const CustomLegend = ({ payload }: any) => {
+    return (
+      <div className="flex flex-wrap justify-center gap-3 pt-2">
+        {payload.map((entry: any, index: number) => (
+          <div key={`legend-${index}`} className="flex items-center gap-1.5">
+            <div
+              className="w-2.5 h-2.5 rounded-full"
+              style={{ backgroundColor: entry.payload.color }}
+            />
+            <span className="text-xs font-semibold text-slate-700">
+              {entry.value} ({entry.payload.customers.toLocaleString()})
+            </span>
+          </div>
+        ))}
+      </div>
+    );
+  };
+
   return (
-    <div className="flex flex-col h-full justify-center items-center">
-      <ResponsiveContainer width="100%" height="85%">
+    <div className="w-full h-full flex flex-col items-center justify-center p-2">
+      <ResponsiveContainer width="100%" height="100%">
         <PieChart>
           <Pie
             data={data}
             dataKey="customers"
             nameKey="status"
             cx="50%"
-            cy="50%"
-            innerRadius={50}
-            outerRadius={80}
+            cy="45%"
+            innerRadius="55%"
+            outerRadius="80%"
             paddingAngle={4}
             stroke="#fff"
             strokeWidth={2}
@@ -90,28 +112,9 @@ const ChurnDistribution: React.FC<ChurnDistributionProps> = ({ buId, productName
             ))}
           </Pie>
           <Tooltip content={<CustomTooltip />} />
+          <Legend content={<CustomLegend />} verticalAlign="bottom" />
         </PieChart>
       </ResponsiveContainer>
-
-      {/* Legend */}
-      <div className="flex gap-4 mt-2 flex-wrap justify-center">
-        {data.map((item, index) => (
-          <div key={index} className="flex items-center gap-2">
-            <div
-              className="w-3 h-3 rounded-full"
-              style={{ backgroundColor: item.color }}
-            />
-            <span className="text-xs font-semibold text-slate-700">
-              {item.status} ({item.customers.toLocaleString()})
-            </span>
-          </div>
-        ))}
-      </div>
-
-      {/* Total customers label */}
-      <div className="mt-2 text-[10px] text-slate-500 font-medium">
-        Total Customers: {totalCustomers.toLocaleString()}
-      </div>
     </div>
   );
 };

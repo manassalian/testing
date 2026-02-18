@@ -33,12 +33,14 @@ const CHANNEL_COLORS: Record<string, string> = {
 const ChannelUsage: React.FC<ChannelUsageProps> = ({ buId, productName, subProductName, itemProductName, height = '100%' }) => {
     const { data: channelData, totalTickets, isLoading, error } = useChannelUsage(buId, productName, subProductName, itemProductName);
 
-    // Transform to chart format
-    const data = channelData.map(item => ({
-        name: item.channel,
-        value: item.count,
-        color: CHANNEL_COLORS[item.channel] || '#64748b'
-    }));
+    // Transform to chart format and filter out zeros
+    const data = channelData
+        .map(item => ({
+            name: item.channel,
+            value: item.count,
+            color: CHANNEL_COLORS[item.channel] || '#64748b'
+        }))
+        .filter(item => item.value > 0);
 
     const total = totalTickets;
 
@@ -125,8 +127,8 @@ const ChannelUsage: React.FC<ChannelUsageProps> = ({ buId, productName, subProdu
                         data={data}
                         cx="50%"
                         cy="45%"
-                        innerRadius="50%"
-                        outerRadius="75%"
+                        innerRadius="55%"
+                        outerRadius="80%"
                         paddingAngle={2}
                         dataKey="value"
                     >

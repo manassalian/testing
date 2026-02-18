@@ -145,7 +145,7 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, onCustomerSe
                                         </Suspense>
                                     </div>
                                 </BentoGridItem>
-                                <BentoGridItem size="3x3" title="Customer Risk Distribution" description="Current risk status" showHeader noPadding>
+                                <BentoGridItem size="6x3" title="Customer Risk Distribution" description="Current risk status" showHeader noPadding>
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
                                             <RiskBucketChart itemProductName={itemProductName} height="100%" />

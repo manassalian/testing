@@ -19,7 +19,7 @@ export const TabNavigation: React.FC<TabNavigationProps> = ({ tabs, activeTab, o
                             onClick={() => onTabChange(tab.id)}
                             className={`
                                 relative px-6 py-2.5 rounded-xl text-sm font-bold tracking-wide transition-all duration-300 ease-out flex items-center gap-2.5
-                                ${isActive ? 'text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'}
+                                ${isActive ? 'text-brand-600 shadow-sm' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'}
                             `}
                         >
                             {isActive && (
@@ -30,7 +30,7 @@ export const TabNavigation: React.FC<TabNavigationProps> = ({ tabs, activeTab, o
                                 />
                             )}
                             <span className="relative z-10 flex items-center gap-2">
-                                {tab.icon && <span className={isActive ? 'text-indigo-500' : 'text-slate-400'}>{tab.icon}</span>}
+                                {tab.icon && <span className={isActive ? 'text-brand-500' : 'text-slate-400'}>{tab.icon}</span>}
                                 {tab.label}
                             </span>
                         </button>

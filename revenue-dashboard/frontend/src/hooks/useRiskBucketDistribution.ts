@@ -30,9 +30,12 @@ interface RiskBucketResult {
 
 // Risk category colors
 const RISK_COLORS: Record<string, string> = {
-  'High': '#ef4444',      // red-500
-  'Medium': '#f59e0b',    // amber-500
-  'Low': '#10b981',       // emerald-500
+  'High': '#03045e',       // brand-900
+  'High Risk': '#03045e',
+  'Medium': '#0077b6',     // brand-700
+  'Medium Risk': '#0077b6',
+  'Low': '#ade8f4',        // brand-200
+  'Low Risk': '#ade8f4',
 };
 
 /**
@@ -84,12 +87,22 @@ export function useRiskBucketDistribution(
 
       // Transform API response
       // Expected format: [{ risk_score_category: "High", customer_count: 123 }, ...]
-      const riskBuckets: RiskBucketData[] = apiData.map((item: any) => ({
-        category: item.risk_score_category || item.Risk_Score_Category || 'Unknown',
-        customerCount: item.customer_count || item.Customer_Count || 0,
-        percentage: 0,  // Will calculate below
-        color: RISK_COLORS[item.risk_score_category || item.Risk_Score_Category] || '#94a3b8'
-      }));
+      const riskBuckets: RiskBucketData[] = apiData.map((item: any) => {
+        const category = item.risk_score_category || item.Risk_Score_Category || 'Unknown';
+
+        // Flexible color mapping: match "High", "High Risk", etc.
+        let color = '#94a3b8'; // Default gray
+        if (category.includes('High')) color = RISK_COLORS['High'];
+        else if (category.includes('Medium')) color = RISK_COLORS['Medium'];
+        else if (category.includes('Low')) color = RISK_COLORS['Low'];
+
+        return {
+          category,
+          customerCount: item.customer_count || item.Customer_Count || 0,
+          percentage: 0,  // Will calculate below
+          color
+        };
+      });
 
       // Calculate total and percentages
       const totalCustomers = riskBuckets.reduce((sum, bucket) => sum + bucket.customerCount, 0);

@@ -9,10 +9,11 @@ import { RESPONSIVE_CONFIG } from '@/config/responsive.config';
  */
 const COLORS = {
     sidebarBg: "bg-[#F9FAFB]", // Off-white
-    activeBg: "bg-indigo-50/50",
+    activeBg: "bg-brand-100/40",
     hoverBg: "hover:bg-slate-100/50",
-    textActive: "text-indigo-600",
+    textActive: "text-brand-700",
     textInactive: "text-slate-500",
+    textPrimary: "text-brand-900",
     border: "border-slate-200/60",
 } as const;
 
@@ -39,7 +40,7 @@ const NavItem: React.FC<NavItemProps> = ({ icon: Icon, label, active, onClick, i
                 'w-full flex items-center transition-all duration-300 ease-in-out rounded-xl py-2.5 sm:py-4 font-black text-base sm:text-lg overflow-hidden',
                 active
                     ? `${COLORS.activeBg} ${COLORS.textActive}`
-                    : `${COLORS.textInactive} ${COLORS.hoverBg} hover:text-slate-800`,
+                    : `${COLORS.textInactive} ${COLORS.hoverBg} hover:${COLORS.textPrimary}`,
                 isCollapsed ? "justify-center px-0" : "px-3 sm:px-5"
             )}
         >
@@ -71,10 +72,10 @@ const NavItem: React.FC<NavItemProps> = ({ icon: Icon, label, active, onClick, i
         {/* Children (Selectors) - Only show when expanded */}
         {active && !isCollapsed && children && (
             <div className={cn(
-                "mt-2 ml-4 pl-4 border-l-2 border-slate-100 overflow-hidden transition-all duration-500",
-                "animate-in fade-in slide-in-from-top-2"
+                "mt-0.5 ml-1 pl-3 border-l-2 border-slate-100/60 overflow-hidden transition-all duration-500",
+                "animate-in fade-in slide-in-from-top-1"
             )}>
-                <div className="py-2">
+                <div className="py-1">
                     {children}
                 </div>
             </div>
@@ -113,7 +114,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeView, onViewChange, drillDownSe
         )}>
             <aside
                 className={cn(
-                    'h-full flex flex-col shadow-sm border border-slate-200/60 overflow-visible relative',
+                    'h-full flex flex-col shadow-sm border border-slate-200/60 border-r-brand-50/40 shadow-[1px_0_15px_rgba(227,242,253,0.4)] overflow-visible relative',
                     RESPONSIVE_CONFIG.sidebar.transition,
                     COLORS.sidebarBg,
                     isCollapsed
@@ -126,14 +127,14 @@ const Sidebar: React.FC<SidebarProps> = ({ activeView, onViewChange, drillDownSe
                 <div className="flex items-center p-3 sm:p-5 mb-2 sm:mb-3 h-18 sm:h-[88px] relative">
                     {/* Logo Container */}
                     <div className={cn(
-                        "w-11 h-11 sm:w-14 sm:h-14 flex items-center justify-center bg-white rounded-lg border border-slate-200 shrink-0 transition-all duration-300 z-10",
+                        "w-11 h-11 sm:w-14 sm:h-14 flex items-center justify-center bg-white rounded-lg border border-brand-100/50 shrink-0 transition-all duration-300 z-10",
                         isCollapsed ? "mx-auto" : ""
                     )}>
                         <img src="/assets/logo.png" alt="Logo" className="w-7 h-7 sm:w-9 sm:h-9 object-contain" />
 
                         {/* Tooltip for Logo when collapsed */}
                         {isCollapsed && (
-                            <div className="absolute left-full top-1/2 -translate-y-1/2 ml-4 px-3 py-1.5 bg-slate-800 text-white text-xs font-medium rounded opacity-0 hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none shadow-md group-hover:opacity-100">
+                            <div className="absolute left-full top-1/2 -translate-y-1/2 ml-4 px-3 py-1.5 bg-brand-900 text-white text-xs font-medium rounded opacity-0 hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none shadow-md group-hover:opacity-100">
                                 INSIGHTS
                             </div>
                         )}
@@ -146,7 +147,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeView, onViewChange, drillDownSe
                             ? "w-0 opacity-0 ml-0"
                             : "w-auto opacity-100 ml-3 sm:ml-5"
                     )}>
-                        <span className="text-lg sm:text-xl font-black text-slate-900 tracking-tight uppercase">
+                        <span className="text-lg sm:text-xl font-black text-brand-900 tracking-tight uppercase">
                             INSIGHTS
                         </span>
                     </div>
@@ -156,7 +157,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeView, onViewChange, drillDownSe
                         <button
                             type="button"
                             onClick={() => setIsCollapsed(true)}
-                            className="ml-auto p-2.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+                            className="ml-auto p-2.5 text-slate-400 hover:text-brand-900 hover:bg-brand-50/50 rounded-lg transition-colors"
                             title="Collapse Sidebar"
                         >
                             <PanelLeftClose size={24} />

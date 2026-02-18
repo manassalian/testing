@@ -1,8 +1,9 @@
 import React from 'react';
-import { Building2, TrendingUp, AlertTriangle, ArrowRight } from 'lucide-react';
+import { Building2, ArrowRight } from 'lucide-react';
 import { cn } from '@/utils/classnames';
 import { useBusinessUnits } from '@/hooks/useBusinessUnits';
 import { useSelectedBuStore } from '@/store/selectedBuStore';
+import { ChartLoader } from '@/components/common/loaders';
 
 interface BusinessUnitCardsProps {
     onBUSelect: (buId: string) => void;
@@ -14,18 +15,13 @@ const BusinessUnitCards: React.FC<BusinessUnitCardsProps> = ({ onBUSelect }) => 
     const businessUnits = useBusinessUnits();
     const setSelectedBu = useSelectedBuStore(state => state.setSelectedBu);
 
-    // Show loading skeleton
+    // Show loading skeleton with 3-dot animation
     if (!businessUnits || businessUnits.length === 0) {
         return (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 h-full">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 h-full">
                 {[1, 2, 3, 4].map((i) => (
-                    <div key={i} className="bg-white/50 border border-brand-100/50 rounded-3xl p-6 min-h-[220px] animate-pulse flex flex-col justify-between">
-                        <div className="h-6 bg-brand-100/50 rounded-xl w-3/4 mb-4"></div>
-                        <div className="h-10 bg-brand-200/50 rounded-2xl w-1/2 mb-4"></div>
-                        <div className="flex gap-4 mt-auto">
-                            <div className="h-4 bg-brand-100/50 rounded-lg w-1/3"></div>
-                            <div className="h-4 bg-brand-100/50 rounded-lg w-1/3"></div>
-                        </div>
+                    <div key={i} className="bg-white border-2 border-slate-100 rounded-[1.5rem] p-5 min-h-[220px] flex items-center justify-center">
+                        <ChartLoader />
                     </div>
                 ))}
             </div>
@@ -68,7 +64,7 @@ const BusinessUnitCards: React.FC<BusinessUnitCardsProps> = ({ onBUSelect }) => 
                             <Building2 size={18} className="text-slate-400 group-hover:text-brand-500 transition-colors duration-300" />
                             <span className="h-px flex-1 bg-slate-100"></span>
                         </div>
-                        <h3 className="text-lg font-black text-slate-800 uppercase tracking-tight leading-none group-hover:text-brand-700 transition-colors">
+                        <h3 className="text-lg font-black text-brand-900 uppercase tracking-tight leading-none group-hover:text-brand-700 transition-colors">
                             {bu.name}
                         </h3>
                     </div>
@@ -76,7 +72,7 @@ const BusinessUnitCards: React.FC<BusinessUnitCardsProps> = ({ onBUSelect }) => 
                     {/* Main Value: Revenue */}
                     <div className="mb-5">
                         <div className="flex items-baseline gap-1.5">
-                            <span className="text-3xl font-black text-slate-900 tracking-tighter drop-shadow-sm group-hover:text-brand-900 transition-colors">
+                            <span className="text-3xl font-black text-brand-900 tracking-tighter drop-shadow-sm group-hover:text-brand-800 transition-colors">
                                 ${bu.stats.revenue}
                             </span>
                             <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">
@@ -88,7 +84,7 @@ const BusinessUnitCards: React.FC<BusinessUnitCardsProps> = ({ onBUSelect }) => 
                     {/* Footer: Metrics */}
                     <div className="grid grid-cols-2 gap-4 pt-4 border-t border-slate-50">
                         <div className="flex flex-col">
-                            <span className="text-lg font-black text-slate-700 group-hover:text-slate-900 transition-colors">
+                            <span className="text-lg font-black text-brand-900 group-hover:text-brand-700 transition-colors">
                                 {bu.stats.products}
                             </span>
                             <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">
@@ -96,7 +92,7 @@ const BusinessUnitCards: React.FC<BusinessUnitCardsProps> = ({ onBUSelect }) => 
                             </span>
                         </div>
                         <div className="flex flex-col border-l border-slate-50 pl-4">
-                            <span className="text-lg font-black text-slate-700 group-hover:text-slate-900 transition-colors">
+                            <span className="text-lg font-black text-brand-900 group-hover:text-brand-700 transition-colors">
                                 {bu.stats.customers.toLocaleString()}
                             </span>
                             <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">

@@ -133,7 +133,7 @@ const DateRangeFilter: React.FC = () => {
   }
 
   return (
-    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 p-4 bg-white border border-slate-200 rounded-xl mb-6">
+    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 p-4 bg-white border border-brand-100/60 rounded-xl mb-6 shadow-sm">
       {/* Date Selectors */}
       <div className="flex-1 min-w-[200px]">
         <Selector
@@ -161,7 +161,7 @@ const DateRangeFilter: React.FC = () => {
             <button
               onClick={handleApply}
               disabled={!tempStartMonth || !tempEndMonth}
-              className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap shadow-sm"
+              className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap shadow-sm"
               title="Apply date range and refresh data"
             >
               <Check size={16} />
@@ -190,7 +190,7 @@ const DateRangeFilter: React.FC = () => {
                 }
               }
             }}
-            className="px-4 py-2 text-sm font-semibold text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 border border-indigo-200 rounded-lg transition-colors whitespace-nowrap"
+            className="px-4 py-2 text-sm font-semibold text-brand-600 hover:text-brand-700 hover:bg-brand-50 border border-brand-200 rounded-lg transition-colors whitespace-nowrap"
           >
             Reset to Last 6 Months
           </button>

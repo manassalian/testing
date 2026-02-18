@@ -20,6 +20,8 @@ import RevenueMapper, { CustomerRevenueResponse, CustomerData } from '@/services
 
 export interface TopCustomersResult {
   data: CustomerData[];
+  isLoading: boolean;
+  error: any;
 }
 
 // Re-export CustomerData for convenience
@@ -115,6 +117,8 @@ export const useTopCustomers = (filters: {
   });
 
   return {
-    data: data || []
+    data: data || [],
+    isLoading,
+    error
   };
 };

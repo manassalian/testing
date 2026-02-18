@@ -283,5 +283,5 @@ export function useGeographicRevenueData(buId?: string | null, productName?: str
     });
 
     return result;
-  }, [apiData]);
+  }, [apiData, isLoading]);
 }

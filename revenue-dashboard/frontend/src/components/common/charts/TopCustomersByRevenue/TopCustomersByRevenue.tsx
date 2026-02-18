@@ -1,6 +1,7 @@
 import React from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { useTopCustomers } from '@/hooks/useTopCustomers';
+import { ChartLoader } from '@/components/common';
 
 /**
  * TopCustomersByRevenue - Bar chart showing top customers by revenue
@@ -48,18 +49,37 @@ const TopCustomersByRevenue: React.FC<TopCustomersByRevenueProps> = ({
     productName,
     subProductName,
     itemProductName,
-    height = 300
+    height = 580
 }) => {
     // Use the existing useTopCustomers hook with appropriate filters
-    const { data } = useTopCustomers({
+    const { data, isLoading } = useTopCustomers({
         buId,
         productId: productName,
         subProductId: subProductName,
         itemId: itemProductName
     });
 
+    if (isLoading) {
+        return <ChartLoader />;
+    }
+
+    // Generate gradient colors using the new brand palette
+    const getRevenueColor = (index: number) => {
+        const colors = [
+            '#03045e', // brand-900
+            '#023e8a', // brand-800
+            '#0077b6', // brand-700
+            '#0096c7', // brand-600
+            '#00b4d8', // brand-500
+            '#48cae4', // brand-400
+            '#90e0ef', // brand-300
+            '#ade8f4', // brand-200
+        ];
+        return colors[index] || '#caf0f8';
+    };
+
     // Transform data for chart - Take Top 6 for better straight label fit
-    const chartData = data.slice(0, 6).map(customer => ({
+    const chartData = (data || []).slice(0, 6).map(customer => ({
         name: customer.name,
         revenue: customer.revenue
     }));
@@ -74,16 +94,11 @@ const TopCustomersByRevenue: React.FC<TopCustomersByRevenueProps> = ({
 
     const CustomTooltip = ({ active, payload }: any) => {
         if (active && payload && payload.length) {
-            const risk = payload[0].payload.risk;
-            const riskColor = risk === 'High' ? '#03045e' :
-                risk === 'Medium' ? '#0077b6' :
-                    '#ade8f4';
-
             return (
-                <div className="bg-white px-4 py-3 rounded-xl border-2 border-slate-200 shadow-xl">
-                    <p className="text-sm font-bold text-slate-800 mb-1">{payload[0].payload.name}</p>
-                    <p className="text-sm text-slate-600">
-                        Revenue: <span className="font-bold text-emerald-600">${payload[0].value}k</span>
+                <div className="bg-white px-4 py-3 rounded-xl border-2 border-brand-100 shadow-xl">
+                    <p className="text-sm font-black text-brand-900 mb-1">{payload[0].payload.name}</p>
+                    <p className="text-sm font-bold text-slate-500">
+                        Revenue: <span className="font-black text-brand-700">${payload[0].value}k</span>
                     </p>
                 </div>
             );
@@ -92,35 +107,64 @@ const TopCustomersByRevenue: React.FC<TopCustomersByRevenueProps> = ({
     };
 
     return (
-        <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-                data={chartData}
-                margin={{ top: 20, right: 30, left: 10, bottom: 120 }}
-            >
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                <XAxis
-                    dataKey="name"
-                    height={70}
-                    interval={0}
-                    tick={<CustomXAxisTick />}
-                    axisLine={{ stroke: '#e2e8f0', strokeWidth: 2 }}
-                    tickLine={false}
-                />
-                <YAxis
-                    tick={{ fontSize: 12, fontWeight: 600, fill: '#64748b' }}
-                    tickLine={false}
-                    axisLine={{ stroke: '#e2e8f0', strokeWidth: 2 }}
-                    tickFormatter={(value) => `$${value}k`}
-                    width={70}
-                />
-                <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(16, 185, 129, 0.05)' }} />
-                <Bar
-                    dataKey="revenue"
-                    radius={[6, 6, 0, 0]}
-                    fill="#10b981"
-                />
-            </BarChart>
-        </ResponsiveContainer>
+        <div className="h-full flex flex-col">
+            <div className="flex-1 min-h-[480px]">
+                <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                        data={chartData}
+                        margin={{ top: 20, right: 30, left: 10, bottom: 90 }}
+                    >
+                        <CartesianGrid strokeDasharray="3 3" stroke="#f8fafc" vertical={false} />
+                        <XAxis
+                            dataKey="name"
+                            height={70}
+                            interval={0}
+                            tick={<CustomXAxisTick />}
+                            axisLine={{ stroke: '#ade8f4', strokeWidth: 2 }}
+                            tickLine={false}
+                        />
+                        <YAxis
+                            tick={{ fontSize: 11, fontWeight: 700, fill: '#0077b6' }}
+                            tickLine={false}
+                            axisLine={{ stroke: '#ade8f4', strokeWidth: 2 }}
+                            tickFormatter={(value) => `$${value}k`}
+                            width={70}
+                        />
+                        <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(0, 180, 216, 0.05)' }} />
+                        <Bar
+                            dataKey="revenue"
+                            radius={[6, 6, 0, 0]}
+                            fill="#0096c7"
+                        >
+                            {chartData.map((entry, index) => (
+                                <Cell
+                                    key={`cell-${index}`}
+                                    fill={getRevenueColor(index)}
+                                />
+                            ))}
+                        </Bar>
+                    </BarChart>
+                </ResponsiveContainer>
+            </div>
+
+            {/* Legend */}
+            <div className="flex items-center justify-center gap-6 px-4 py-3 border-t border-brand-100 bg-brand-50/10">
+                <div className="flex items-center gap-2">
+                    <div className="flex gap-1">
+                        <div className="w-2.5 h-2.5 rounded-full bg-brand-900" />
+                        <div className="w-2.5 h-2.5 rounded-full bg-brand-700" />
+                        <div className="w-2.5 h-2.5 rounded-full bg-brand-500" />
+                        <div className="w-2.5 h-2.5 rounded-full bg-brand-300" />
+                        <div className="w-2.5 h-2.5 rounded-full bg-brand-100" />
+                    </div>
+                    <span className="text-[10px] font-bold text-brand-900 uppercase tracking-widest">Revenue (Highest to Lowest)</span>
+                </div>
+                <div className="flex items-center gap-1.5 text-[10px] text-emerald-600 uppercase tracking-widest font-black">
+                    <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
+                    <span>Live Data Feed</span>
+                </div>
+            </div>
+        </div>
     );
 };
 
