@@ -68,8 +68,8 @@ const Selector: React.FC<SelectorProps> = ({ label, value, options, onChange, di
 
     return (
         <div className={cn('space-y-1.5', disabled && 'opacity-40 grayscale pointer-events-none')} ref={containerRef}>
-            {/* Label with tighter spacing */}
-            <label className="text-[12px] font-bold text-slate-400 uppercase tracking-wider leading-none ml-1">
+            {/* Label with cleaner spacing */}
+            <label className="text-[12px] font-medium text-slate-500 capitalize leading-none ml-1">
                 {label}
             </label>
 
@@ -85,7 +85,7 @@ const Selector: React.FC<SelectorProps> = ({ label, value, options, onChange, di
                         isOpen ? 'border-brand-700 shadow-lg ring-4 ring-brand-700/10' : 'border-slate-100'
                     )}
                 >
-                    <span className={cn('text-[15px] font-extrabold uppercase tracking-tight truncate', value ? 'text-brand-900' : 'text-slate-400')}>
+                    <span className={cn('text-[13px] font-extrabold uppercase tracking-tight truncate', value ? 'text-brand-800' : 'text-slate-400')}>
                         {selectedOption ? selectedOption.name : `Select ${label}...`}
                     </span>
                     <ChevronDown
@@ -120,7 +120,7 @@ const Selector: React.FC<SelectorProps> = ({ label, value, options, onChange, di
                                         placeholder="Search..."
                                         value={searchTerm}
                                         onChange={(e) => setSearchTerm(e.target.value)}
-                                        className="w-full bg-transparent border-none focus:ring-0 text-[10px] font-bold text-brand-900 placeholder:text-slate-300 p-0 leading-none h-4"
+                                        className="w-full bg-transparent border-none focus:ring-0 text-[12px] font-medium text-slate-700 placeholder:text-slate-400 p-0 leading-none h-4"
                                         autoFocus
                                         onClick={(e) => e.stopPropagation()}
                                     />
@@ -148,12 +148,12 @@ const Selector: React.FC<SelectorProps> = ({ label, value, options, onChange, di
                                             <div className="flex flex-col items-start overflow-hidden">
                                                 <span className={cn(
                                                     'text-[10px] font-extrabold uppercase tracking-tight truncate w-full',
-                                                    value === opt.id ? 'text-brand-700' : 'text-brand-900 group-hover:text-brand-700'
+                                                    value === opt.id ? 'text-brand-700' : 'text-slate-600 group-hover:text-brand-800'
                                                 )}>
                                                     {opt.name}
                                                 </span>
                                                 {opt.description && (
-                                                    <span className="text-[9px] font-semibold text-slate-400 truncate w-full mt-0.5">
+                                                    <span className="text-[10px] font-normal text-slate-400 truncate w-full mt-0.5">
                                                         {opt.description}
                                                     </span>
                                                 )}
@@ -165,7 +165,7 @@ const Selector: React.FC<SelectorProps> = ({ label, value, options, onChange, di
                                     ))
                                 ) : (
                                     <div className="px-2 py-4 text-center">
-                                        <p className="text-[10px] font-bold text-slate-300 uppercase tracking-widest">No Results</p>
+                                        <p className="text-[12px] font-medium text-slate-400">No Results</p>
                                     </div>
                                 )}
                             </div>

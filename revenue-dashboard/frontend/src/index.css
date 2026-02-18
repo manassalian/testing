@@ -68,9 +68,33 @@
 }
 
 @layer base {
+
+  /* aggressively apply font to everything */
+  *,
+  button,
+  input,
+  select,
+  textarea {
+    font-family: 'Poppins', sans-serif !important;
+  }
+
   body {
     @apply bg-slate-50 text-slate-900 antialiased;
-    font-family: 'Poppins', 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  /* Cap max font-weight to semibold (600) for a cleaner aesthetic */
+  strong,
+  b,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  .font-bold,
+  nav,
+  aside {
+    font-weight: 600 !important;
   }
 }
 

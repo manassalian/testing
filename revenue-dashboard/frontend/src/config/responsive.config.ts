@@ -21,7 +21,7 @@ export const RESPONSIVE_CONFIG = {
   header: {
     title: {
       size: 'text-xl sm:text-2xl lg:text-3xl',
-      weight: 'font-bold',
+      weight: 'font-semibold',
     },
     description: {
       size: 'text-xs sm:text-sm lg:text-base',
@@ -54,11 +54,11 @@ export const RESPONSIVE_CONFIG = {
     },
     label: {
       size: 'text-[7px] sm:text-[9px] lg:text-[10px]',
-      weight: 'font-bold',
+      weight: 'font-semibold',
     },
     value: {
       size: 'text-base sm:text-xl lg:text-2xl',
-      weight: 'font-bold',
+      weight: 'font-semibold',
     },
     trend: {
       size: 'text-[7px] sm:text-[9px] lg:text-[10px]',
@@ -108,7 +108,7 @@ export const RESPONSIVE_CONFIG = {
     header: {
       title: {
         size: 'text-base lg:text-xl',
-        weight: 'font-bold',
+        weight: 'font-semibold',
       },
       description: {
         size: 'text-xs lg:text-base',
@@ -143,17 +143,20 @@ export const RESPONSIVE_CONFIG = {
       fontWeight: 600,
       fill: '#64748b',
       strokeWidth: 2,
+      fontFamily: 'Poppins, sans-serif',
     },
     tooltip: {
       fontSize: '14px',
       padding: '12px 16px',
       borderRadius: '12px',
+      fontFamily: 'Poppins, sans-serif',
     },
     legend: {
       fontSize: '14px',
       fontWeight: 600,
       paddingTop: '15px',
       iconSize: 10,
+      fontFamily: 'Poppins, sans-serif',
     },
   },
 

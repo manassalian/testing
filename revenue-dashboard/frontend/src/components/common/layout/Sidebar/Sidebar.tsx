@@ -8,13 +8,13 @@ import { RESPONSIVE_CONFIG } from '@/config/responsive.config';
  * Using semi-transparent RGBA for glassmorphism
  */
 const COLORS = {
-    sidebarBg: "bg-[#F9FAFB]", // Off-white
-    activeBg: "bg-brand-100/40",
-    hoverBg: "hover:bg-slate-100/50",
-    textActive: "text-brand-700",
-    textInactive: "text-slate-500",
-    textPrimary: "text-brand-900",
-    border: "border-slate-200/60",
+    sidebarBg: "bg-white", // Clean white background
+    activeBg: "bg-brand-50 text-brand-700",
+    hoverBg: "hover:bg-slate-50",
+    textActive: "text-brand-700 font-semibold",
+    textInactive: "text-slate-500 font-medium",
+    textPrimary: "text-slate-900",
+    border: "border-slate-100",
 } as const;
 
 interface NavItemProps {
@@ -37,18 +37,19 @@ const NavItem: React.FC<NavItemProps> = ({ icon: Icon, label, active, onClick, i
             onClick={onClick}
             aria-current={active ? 'page' : undefined}
             className={cn(
-                'w-full flex items-center transition-all duration-300 ease-in-out rounded-xl py-2.5 sm:py-4 font-black text-base sm:text-lg overflow-hidden',
+                'w-full flex items-center transition-all duration-200 ease-in-out rounded-lg py-3 text-sm group',
                 active
-                    ? `${COLORS.activeBg} ${COLORS.textActive}`
+                    ? `${COLORS.activeBg}`
                     : `${COLORS.textInactive} ${COLORS.hoverBg} hover:${COLORS.textPrimary}`,
-                isCollapsed ? "justify-center px-0" : "px-3 sm:px-5"
+                isCollapsed ? "justify-center px-0" : "px-3"
             )}
         >
             <div className={cn(
-                "flex items-center justify-center shrink-0 transition-all duration-300",
-                isCollapsed ? "w-14" : "w-7"
+                "flex items-center justify-center shrink-0 transition-colors duration-200",
+                isCollapsed ? "w-10 h-10" : "w-5 h-5",
+                active ? "text-brand-600" : "text-slate-400 group-hover:text-slate-600"
             )}>
-                <Icon size={isCollapsed ? 29 : 27} strokeWidth={active ? 2.5 : 2} />
+                <Icon size={20} strokeWidth={2} />
             </div>
 
             {/* Label Container - Smooth Collapse */}
@@ -58,7 +59,7 @@ const NavItem: React.FC<NavItemProps> = ({ icon: Icon, label, active, onClick, i
                     ? "w-0 opacity-0 translate-x-[-10px]"
                     : "w-auto opacity-100 translate-x-0 ml-3 sm:ml-4"
             )}>
-                <span className="block">{label}</span>
+                <span className="block font-medium truncate">{label}</span>
             </div>
         </button>
 
@@ -109,17 +110,14 @@ const Sidebar: React.FC<SidebarProps> = ({ activeView, onViewChange, drillDownSe
 
     return (
         <div className={cn(
-            "h-full items-center py-6 ml-4 shrink-0 z-50 relative hidden lg:flex",
+            "h-full items-start py-4 ml-4 shrink-0 z-50 relative hidden lg:flex",
             RESPONSIVE_CONFIG.sidebar.transition
         )}>
             <aside
                 className={cn(
-                    'h-full flex flex-col shadow-sm border border-slate-200/60 border-r-brand-50/40 shadow-[1px_0_15px_rgba(227,242,253,0.4)] overflow-visible relative',
+                    'h-full flex flex-col shadow-sm border border-slate-200 bg-white rounded-2xl overflow-visible relative',
                     RESPONSIVE_CONFIG.sidebar.transition,
-                    COLORS.sidebarBg,
-                    isCollapsed
-                        ? `${RESPONSIVE_CONFIG.sidebar.width.collapsed} ${RESPONSIVE_CONFIG.sidebar.borderRadius.collapsed}`
-                        : `${RESPONSIVE_CONFIG.sidebar.width.expanded} ${RESPONSIVE_CONFIG.sidebar.borderRadius.expanded}`
+                    isCollapsed ? "w-20" : "w-64"
                 )}
                 aria-label="Main Sidebar"
             >
@@ -147,8 +145,8 @@ const Sidebar: React.FC<SidebarProps> = ({ activeView, onViewChange, drillDownSe
                             ? "w-0 opacity-0 ml-0"
                             : "w-auto opacity-100 ml-3 sm:ml-5"
                     )}>
-                        <span className="text-lg sm:text-xl font-black text-brand-900 tracking-tight uppercase">
-                            INSIGHTS
+                        <span className="text-base font-bold text-slate-900 tracking-tight">
+                            Insights
                         </span>
                     </div>
 
@@ -212,7 +210,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeView, onViewChange, drillDownSe
                 )}
 
             </aside>
-        </div>
+        </div >
     );
 };
 
