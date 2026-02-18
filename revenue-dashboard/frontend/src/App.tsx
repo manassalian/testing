@@ -68,7 +68,7 @@ const App: React.FC = () => {
     }, [buSlug, buOptions]);
 
     // 2. Fetch Products using Dimension API (faster, gets full hierarchy)
-    const { products: allProducts } = useDistinctProducts();
+    const { products: allProducts } = useDistinctProducts(resolvedBuId);
 
     // Extract unique main products for Product dropdown
     const rawProducts = useMemo(() => {
@@ -94,8 +94,8 @@ const App: React.FC = () => {
         return match ? match.id : null;
     }, [productSlug, rawProducts]);
 
-    // 4. Extract Product Items for selected Product from the full hierarchy
-    const productItems = useMemo(() => {
+    // 4. Extract Product Items for selected Product from the full hierarchy (for sidebar selection)
+    const productItemOptions = useMemo(() => {
         if (!resolvedProductId || !allProducts) return [];
 
         const uniqueItems = new Map<string, { id: string; name: string }>();
@@ -115,10 +115,10 @@ const App: React.FC = () => {
 
     // 5. Resolve Item ID from params.itemSlug
     const resolvedItemId = useMemo(() => {
-        if (!itemSlug || !productItems) return null;
-        const match = productItems.find(i => slugify(i.name) === itemSlug);
+        if (!itemSlug || !productItemOptions) return null;
+        const match = productItemOptions.find(i => slugify(i.name) === itemSlug);
         return match ? match.id : null;
-    }, [itemSlug, productItems]);
+    }, [itemSlug, productItemOptions]);
 
 
     const scope = useMemo<ScopeState>(() => ({
@@ -149,13 +149,16 @@ const App: React.FC = () => {
     // --- Derived Data ---
     const currentBU = useMemo(() => buOptions.find(b => b.id === scope.buId), [scope.buId, buOptions]);
 
-    // Products filtered by search query (already have rawProducts from dimension API)
-    const productsInBU = useMemo(() => {
+    // 1. Product Options for Sidebar (from Dimension API)
+    const productOptions = useMemo(() => {
         if (!rawProducts) return [];
         return rawProducts.filter(p => p.name.toLowerCase().includes(searchQuery.toLowerCase()));
     }, [rawProducts, searchQuery]);
 
-    const adaptiveViewType = productsInBU.length > 6 ? 'dense' : 'visual';
+    // 2. Enriched Product Data (with metrics) for Dashboard stages
+    const { data: enrichedProducts } = useProductsInBU(scope.buId);
+
+    const adaptiveViewType = enrichedProducts.length > 6 ? 'dense' : 'visual';
 
     const { data: subItems } = useSubProducts(scope.productId);
 
@@ -217,8 +220,8 @@ const App: React.FC = () => {
             newItemSlug = null;
         }
         else if (key === 'itemId') {
-            if (val && productItems) {
-                const item = productItems.find(i => i.id === val);
+            if (val && productItemOptions) {
+                const item = productItemOptions.find(i => i.id === val);
                 newItemSlug = item ? slugify(item.name) : null;
             } else {
                 newItemSlug = null;
@@ -278,9 +281,9 @@ const App: React.FC = () => {
                         activeView === 'drilldown' ? (
                             <div className="ml-4 mt-3 space-y-1.5">
                                 <Selector label="Business Unit" value={scope.buId} options={buOptions} onChange={(v: any) => updateScope('buId', v)} />
-                                <Selector label="Product" value={scope.productId} options={productsInBU} onChange={(v: any) => updateScope('productId', v)} disabled={!scope.buId} />
+                                <Selector label="Product" value={scope.productId} options={productOptions} onChange={(v: any) => updateScope('productId', v)} disabled={!scope.buId} />
                                 {/* Sub-Product Selector Removed */}
-                                <Selector label="Product Item" value={scope.itemId} options={productItems} onChange={(v: any) => updateScope('itemId', v)} disabled={!scope.productId} />
+                                <Selector label="Product Item" value={scope.itemId} options={productItemOptions} onChange={(v: any) => updateScope('itemId', v)} disabled={!scope.productId} />
                             </div>
                         ) : undefined
                     }
@@ -319,8 +322,8 @@ const App: React.FC = () => {
                                     {scope.productId && (
                                         <div className="flex items-center gap-3 animate-in fade-in slide-in-from-left duration-300 flex-shrink-0 min-w-0">
                                             <ChevronRight size={16} className="text-slate-300 flex-shrink-0" />
-                                            <button onClick={() => updateScope('itemId', null)} className={`max-w-[200px] truncate px-4 py-1.5 text-[11px] font-black uppercase tracking-widest rounded-lg border shadow-sm transition-colors cursor-pointer ${scope.itemId ? 'bg-white text-slate-500 hover:text-slate-900 border-slate-200' : 'bg-indigo-50 text-indigo-700 border-indigo-100'}`} title={productsInBU.find(p => p.id === scope.productId)?.name || scope.productId}>
-                                                {productsInBU.find(p => p.id === scope.productId)?.name || scope.productId}
+                                            <button onClick={() => updateScope('itemId', null)} className={`max-w-[200px] truncate px-4 py-1.5 text-[11px] font-black uppercase tracking-widest rounded-lg border shadow-sm transition-colors cursor-pointer ${scope.itemId ? 'bg-white text-slate-500 hover:text-slate-900 border-slate-200' : 'bg-indigo-50 text-indigo-700 border-indigo-100'}`} title={productOptions.find((p: any) => p.id === scope.productId)?.name || scope.productId}>
+                                                {productOptions.find((p: any) => p.id === scope.productId)?.name || scope.productId}
                                             </button>
                                         </div>
                                     )}
@@ -328,8 +331,8 @@ const App: React.FC = () => {
                                     {scope.itemId && (
                                         <div className="flex items-center gap-3 animate-in fade-in slide-in-from-left duration-300 flex-shrink-0 min-w-0">
                                             <ChevronRight size={16} className="text-slate-300 flex-shrink-0" />
-                                            <div className="max-w-[200px] truncate px-4 py-1.5 bg-rose-50 text-rose-700 text-[11px] font-black uppercase tracking-widest rounded-lg border border-rose-100 shadow-sm" title={productItems.find(i => i.id === scope.itemId)?.name || scope.itemId}>
-                                                {productItems.find(i => i.id === scope.itemId)?.name || scope.itemId}
+                                            <div className="max-w-[200px] truncate px-4 py-1.5 bg-rose-50 text-rose-700 text-[11px] font-black uppercase tracking-widest rounded-lg border border-rose-100 shadow-sm" title={productItemOptions.find(i => i.id === scope.itemId)?.name || scope.itemId}>
+                                                {productItemOptions.find(i => i.id === scope.itemId)?.name || scope.itemId}
                                             </div>
                                         </div>
                                     )}
@@ -383,12 +386,12 @@ const App: React.FC = () => {
                             activeView={activeView}
                             scope={scope}
                             data={{
-                                productsInBU,
+                                productsInBU: enrichedProducts,
                                 timeWindow,
                                 searchQuery,
                                 adaptiveViewType,
                                 subItems,
-                                productItems,
+                                productItems: productItemsWithMetrics,
                                 enrichedItemMetrics
                             }}
                             actions={{

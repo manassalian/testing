@@ -461,18 +461,20 @@ export async function fetchDateDimensions(): Promise<DateDimension[]> {
   return response || [];
 }
 
+
 /**
- * Fetch distinct products with full hierarchy
- * GET /dim/products
- * Returns: Array of products with main_product, sub_product, and product_item
+ * Fetch products associated with a specific Business Unit (BU)
+ * GET /dim/product/bu/{bu_id}
  */
-export async function fetchDistinctProducts(): Promise<ProductDimension[]> {
-  console.log('[fetchDistinctProducts] Fetching distinct products...');
+export async function fetchProductsByBU(buId: string): Promise<ProductDimension[]> {
+  console.log(`[fetchProductsByBU] Fetching products for BU: ${buId}...`);
 
-  const response = await apiFetch<ProductDimension[]>('/dim/products');
-  console.log('[fetchDistinctProducts] ✅ Received:', response.length, 'product records');
+  const response = await apiFetch<any>(`/dim/product/bu/${buId}`);
+  console.log(`[fetchProductsByBU] ✅ Received ${response.data?.length || 0} products`);
 
-  return response || [];
+  // Transform backend response (ResponseModel) to ProductDimension array
+  // The backend returns { status, message, data: [...] }
+  return response.data || [];
 }
 
 /**

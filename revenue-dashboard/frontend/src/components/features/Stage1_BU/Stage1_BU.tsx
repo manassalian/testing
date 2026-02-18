@@ -16,7 +16,6 @@ const ChurnDistribution = lazy(() => import('@/components/common/charts/ChurnDis
 const RegionDistribution = lazy(() => import('@/components/common/charts/RegionDistribution/RegionDistribution'));
 const MonthlyChurnRate = lazy(() => import('@/components/common/charts/MonthlyChurnRate/MonthlyChurnRate'));
 const MonthlyTicketsRaised = lazy(() => import('@/components/common/charts/MonthlyTicketsRaised/MonthlyTicketsRaised'));
-const ProductItemsByChurnRisk = lazy(() => import('@/components/common/charts/ProductItemsByChurnRisk/ProductItemsByChurnRisk'));
 const ChannelUsage = lazy(() => import('@/components/common/charts/ChannelUsage/ChannelUsage'));
 const CaseStatusDonut = lazy(() => import('@/components/common/charts/CaseStatusDonut/CaseStatusDonut'));
 const OpenedVsResolvedTimeline = lazy(() => import('@/components/common/charts/OpenedVsResolvedTimeline/OpenedVsResolvedTimeline'));
@@ -155,17 +154,17 @@ const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ buId, productsInBU, upda
                     {loadedTabs.has('churn') && (
                     <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'churn' ? 'hidden' : ''}`}>
                             <BentoGrid gap="md">
-                                {/* Row 1: Top Product-Items by Churn Rate (12x3) */}
+                                {/* Row 1: Top Products by Churn Rate (12x3) */}
                                 <BentoGridItem
                                     size="12x3"
-                                    title="Top Product-Items by Churn Rate"
-                                    description="Risk-ranked product item list"
+                                    title="Top Products by Churn Rate"
+                                    description="Risk-ranked product list"
                                     showHeader
                                     noPadding
                                 >
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
-                                            <ProductItemsByChurnRisk buId={buId} height="100%" />
+                                            <ProductsByChurnRisk buId={buId} height="100%" />
                                         </Suspense>
                                     </div>
                                 </BentoGridItem>
