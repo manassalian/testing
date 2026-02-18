@@ -67,16 +67,20 @@ const RegionDistribution: React.FC<RegionDistributionProps> = ({ buId, productNa
         });
     };
 
-    const getCountryColor = (geoCode: string): string => {
+    const getCountryColor = (geoCode: string | null): string => {
+        if (!geoCode) return '#f8fafc'; // slate-50 for unmapped countries
+
         const country = data.getCountryByCode(geoCode);
-        if (!country) return '#f1f5f9'; // Gray for no data
+
+        // If not a data country (part of the map but no revenue data)
+        if (!country) return '#f8fafc'; // slate-50
 
         if (selectedCountry === geoCode) {
             return country.rank ? country.color : '#03045e';
         }
 
         if (hoveredCountry === geoCode) {
-            return '#023e8a';
+            return '#1e293b';
         }
 
         return country.color;
@@ -152,33 +156,34 @@ const RegionDistribution: React.FC<RegionDistributionProps> = ({ buId, productNa
                                         const code = getISOFromName(countryName);
                                         const country = code ? data.getCountryByCode(code) : null;
 
-                                        const isEuropean = code !== null;
-                                        if (!isEuropean) return null;
+                                        // Render all countries, but style differently if no data
+                                        const isEuropeRegion = geo.properties.continent === 'Europe' || (geo.geometry.coordinates[0][0][0] > -30 && geo.geometry.coordinates[0][0][0] < 50 && geo.geometry.coordinates[0][0][1] > 30);
+                                        // Simple heuristic for Europe/View area if property missing
+
+                                        // For now, render everything in the view
 
                                         return (
                                             <Geography
                                                 key={geo.rsmKey}
                                                 geography={geo}
                                                 fill={getCountryColor(code)}
-                                                stroke="#ffffff"
+                                                stroke={country ? "#ffffff" : "#cbd5e1"} // White stroke for active, slate-300 for inactive
                                                 strokeWidth={0.5 / ((zoom - 20) / 100)}
-                                                onClick={() => country && handleCountrySelect(code)}
+                                                onClick={() => country && handleCountrySelect(code as string)}
                                                 onMouseEnter={() => country && setHoveredCountry(code)}
                                                 onMouseLeave={() => setHoveredCountry(null)}
                                                 style={{
                                                     default: {
                                                         outline: 'none',
                                                         transition: 'fill 200ms ease',
-                                                        opacity: country ? 1 : 0.3
                                                     },
                                                     hover: {
-                                                        fill: country ? '#023e8a' : '#f1f5f9',
+                                                        fill: country ? '#1e293b' : '#f8fafc', // Dark greyish-black for active
                                                         cursor: country ? 'pointer' : 'default',
                                                         outline: 'none',
-                                                        opacity: country ? 1 : 0.3
                                                     },
                                                     pressed: {
-                                                        fill: country ? '#03045e' : '#f1f5f9',
+                                                        fill: country ? '#0f172a' : '#f8fafc',
                                                         outline: 'none'
                                                     }
                                                 }}
@@ -258,10 +263,10 @@ const RegionDistribution: React.FC<RegionDistributionProps> = ({ buId, productNa
                             onMouseEnter={() => setHoveredCountry(country.code)}
                             onMouseLeave={() => setHoveredCountry(null)}
                             className={cn(
-                                'w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition-all duration-300 border group cursor-default',
+                                'w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg transition-all duration-200 cursor-default',
                                 hoveredCountry === country.code
-                                    ? 'border-brand-400 bg-white scale-102 shadow-md'
-                                    : 'border-slate-200/50 bg-white/60'
+                                    ? 'bg-slate-100/80'
+                                    : 'hover:bg-slate-50'
                             )}
                             style={{
                                 animationDelay: `${idx * 60}ms`
@@ -288,10 +293,10 @@ const RegionDistribution: React.FC<RegionDistributionProps> = ({ buId, productNa
                         <button
                             onClick={() => setDropdownOpen(!dropdownOpen)}
                             className={cn(
-                                'w-full flex items-center justify-between px-3 py-2.5 rounded-xl border transition-all duration-300',
+                                'w-full flex items-center justify-between px-3 py-1.5 rounded-lg transition-all duration-200',
                                 isOtherSelected || dropdownOpen
-                                    ? 'border-slate-700 bg-white shadow-lg'
-                                    : 'border-slate-200/50 bg-white/60 hover:border-slate-400 hover:shadow-md hover:bg-white'
+                                    ? 'bg-slate-100/80'
+                                    : 'hover:bg-slate-50'
                             )}
                         >
                             <div className="flex items-center gap-2.5">
@@ -313,17 +318,19 @@ const RegionDistribution: React.FC<RegionDistributionProps> = ({ buId, productNa
 
                         {/* Dropdown */}
                         {dropdownOpen && (
-                            <div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-slate-300 rounded-xl shadow-2xl z-50 max-h-[220px] overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+                            <div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-slate-300 rounded-xl shadow-lg z-50 max-h-[300px] overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
                                 <div className="p-1.5 border-b border-slate-100 bg-slate-50">
                                     <span className="text-[9px] font-black text-slate-600 uppercase tracking-wider px-2">
                                         Select ({data.otherCountries.length})
                                     </span>
                                 </div>
-                                <div className="max-h-[170px] overflow-y-auto p-1">
+                                <div className="max-h-[250px] overflow-y-auto p-1">
                                     {data.otherCountries.sort((a, b) => b.customers - a.customers).map((country) => (
                                         <button
                                             key={country.code}
                                             onClick={() => handleCountrySelect(country.code)}
+                                            onMouseEnter={() => setHoveredCountry(country.code)}
+                                            onMouseLeave={() => setHoveredCountry(null)}
                                             className={cn(
                                                 'w-full px-2 py-1.5 flex items-center gap-2 hover:bg-brand-50 rounded-lg transition-all text-left',
                                                 selectedCountry === country.code && 'bg-brand-100 shadow-sm'
@@ -333,7 +340,7 @@ const RegionDistribution: React.FC<RegionDistributionProps> = ({ buId, productNa
                                                 className="w-3 h-3 rounded-full flex-shrink-0"
                                                 style={{ backgroundColor: country.color }}
                                             />
-                                            <span className="text-[10px] font-bold text-slate-800 flex-1">
+                                            <span className="text-sm font-black text-slate-800 flex-1">
                                                 {country.code}
                                             </span>
                                             {selectedCountry === country.code && (
@@ -347,40 +354,7 @@ const RegionDistribution: React.FC<RegionDistributionProps> = ({ buId, productNa
                     </div>
                 </div>
 
-                {/* Selected Country Detail Panel */}
-                {selectedData && (
-                    <div className="px-3 py-3 border-t border-slate-200/50 bg-gradient-to-br from-white to-slate-50/30 animate-in fade-in slide-in-from-bottom-2 duration-300">
-                        <div className="text-[9px] font-bold text-slate-500 uppercase tracking-wider mb-2">
-                            Selected
-                        </div>
-                        <div className="flex items-center gap-2 mb-2.5">
-                            <div
-                                className="w-3 h-3 rounded-full flex-shrink-0 ring-2 ring-offset-1"
-                                style={{
-                                    backgroundColor: selectedData.color,
-                                    boxShadow: `0 0 0 2px ${selectedData.color}40`
-                                }}
-                            />
-                            <span className="font-black text-xs text-slate-900 tracking-tight">
-                                {selectedData.name}
-                            </span>
-                        </div>
-                        <div className="space-y-1.5 text-[10px] pl-5 border-l-2" style={{ borderColor: `${selectedData.color}30` }}>
-                            <div className="flex justify-between items-center">
-                                <span className="text-slate-500 font-medium">Customers</span>
-                                <span className="font-bold text-slate-900 tabular-nums">
-                                    {selectedData.customers.toLocaleString()}
-                                </span>
-                            </div>
-                            <div className="flex justify-between items-center">
-                                <span className="text-slate-500 font-medium">Revenue</span>
-                                <span className="font-bold tabular-nums" style={{ color: selectedData.color }}>
-                                    {formatRevenue(selectedData.revenue)}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                )}
+
             </div>
         </div>
     );
