@@ -75,12 +75,13 @@ const RegionDistribution: React.FC<RegionDistributionProps> = ({ buId, productNa
         // If not a data country (part of the map but no revenue data)
         if (!country) return '#f8fafc'; // slate-50
 
-        if (selectedCountry === geoCode) {
-            return country.rank ? country.color : '#03045e';
-        }
-
+        // Hover should take precedence over selection visually
         if (hoveredCountry === geoCode) {
             return '#1e293b';
+        }
+
+        if (selectedCountry === geoCode) {
+            return country.rank ? country.color : '#03045e';
         }
 
         return country.color;

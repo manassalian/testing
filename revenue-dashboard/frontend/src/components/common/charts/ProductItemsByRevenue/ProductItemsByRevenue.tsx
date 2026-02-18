@@ -138,7 +138,7 @@ const ProductItemsByRevenue: React.FC<ProductItemsByRevenueProps> = ({ subProduc
                 <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                         data={data}
-                        margin={{ top: 20, right: 30, left: 20, bottom: 80 }}
+                        margin={{ top: 20, right: 30, left: 30, bottom: 80 }}
                     >
                         <CartesianGrid
                             strokeDasharray="3 3"
@@ -155,12 +155,12 @@ const ProductItemsByRevenue: React.FC<ProductItemsByRevenueProps> = ({ subProduc
                             tickLine={false}
                         />
                         <YAxis
-                            label={{ value: 'Revenue ($K)', angle: -90, position: 'insideLeft', style: { fill: '#475569', fontSize: 13, fontWeight: 700 } }}
+                            label={{ value: 'Revenue ($K)', angle: -90, position: 'center', dx: -55, style: { fill: '#475569', fontSize: 13, fontWeight: 700 } }}
                             tick={{ fill: '#475569', fontSize: 12, fontWeight: 600 }}
                             axisLine={{ stroke: '#cbd5e1', strokeWidth: 2 }}
                             tickLine={false}
                             tickFormatter={(value) => `${value}k`}
-                            width={60}
+                            width={80}
                         />
                         <Tooltip
                             content={<CustomTooltip />}
