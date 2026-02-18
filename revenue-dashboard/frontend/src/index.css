@@ -99,7 +99,7 @@
 }
 
 @utility glass-card {
-  @apply bg-white shadow-sm border border-slate-100 rounded-xl transition-all duration-200;
+  @apply bg-white shadow-sm rounded-xl transition-all duration-200;
 }
 
 @utility kpi-card {
@@ -131,4 +131,30 @@
   &::-webkit-scrollbar-thumb {
     @apply bg-slate-200 rounded-full hover:bg-slate-300 transition-colors;
   }
+}
+
+/* Fix: Remove unwanted borders/outlines from Recharts containers */
+.recharts-wrapper,
+.recharts-surface,
+.recharts-responsive-container,
+.recharts-legend-wrapper,
+.recharts-tooltip-wrapper {
+  outline: none !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* Global Reset for Focus Rings */
+*:focus,
+*:active,
+*:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+}
+
+/* Specific potential culprits */
+.recharts-default-tooltip {
+  border: none !important;
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1) !important;
 }
