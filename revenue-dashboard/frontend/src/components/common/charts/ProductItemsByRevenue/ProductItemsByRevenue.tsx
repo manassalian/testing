@@ -105,14 +105,14 @@ const ProductItemsByRevenue: React.FC<ProductItemsByRevenueProps> = ({ subProduc
     // Generate gradient colors from highest to lowest revenue - Enhanced contrast
     const getRevenueColor = (index: number) => {
         const colors = [
-            '#1e3a8a', // Blue-900 - Highest (darker for better contrast)
-            '#1e40af', // Blue-800
-            '#2563eb', // Blue-600
-            '#3b82f6', // Blue-500
-            '#60a5fa', // Blue-400
-            '#7dd3fc', // Sky-300 - Lowest
+            '#03045e', // brand-900
+            '#023e8a', // brand-800
+            '#0077b6', // brand-700
+            '#0096c7', // brand-600
+            '#00b4d8', // brand-500
+            '#48cae4', // brand-400
         ];
-        return colors[index] || '#dbeafe';
+        return colors[index] || '#90e0ef';
     };
 
     const CustomTooltip = ({ active, payload }: any) => {
@@ -122,8 +122,8 @@ const ProductItemsByRevenue: React.FC<ProductItemsByRevenueProps> = ({ subProduc
                 <div className="bg-white px-4 py-3 rounded-xl border-2 border-slate-200 shadow-lg">
                     <p className="text-sm font-bold text-slate-800 mb-1">{data.name}</p>
                     <div className="flex items-center gap-2">
-                        <DollarSign size={14} className="text-blue-600" />
-                        <span className="text-sm font-bold text-blue-700">{data.displayRevenue}</span>
+                        <DollarSign size={14} className="text-brand-600" />
+                        <span className="text-sm font-bold text-brand-700">{data.displayRevenue}</span>
                     </div>
                 </div>
             );
@@ -164,7 +164,7 @@ const ProductItemsByRevenue: React.FC<ProductItemsByRevenueProps> = ({ subProduc
                         />
                         <Tooltip
                             content={<CustomTooltip />}
-                            cursor={{ fill: 'rgba(59, 130, 246, 0.1)' }}
+                            cursor={{ fill: 'rgba(0, 150, 199, 0.1)' }}
                         />
                         <Bar dataKey="revenue" radius={[6, 6, 0, 0]}>
                             {data.map((entry, index) => (
@@ -184,11 +184,10 @@ const ProductItemsByRevenue: React.FC<ProductItemsByRevenueProps> = ({ subProduc
             <div className="flex items-center justify-center gap-6 px-4 py-3 border-t border-slate-200 bg-slate-50/50">
                 <div className="flex items-center gap-2">
                     <div className="flex gap-1">
-                        <div className="w-2.5 h-2.5 rounded-full bg-blue-800" />
-                        <div className="w-2.5 h-2.5 rounded-full bg-blue-500" />
-                        <div className="w-2.5 h-2.5 rounded-full bg-blue-400" />
-                        <div className="w-2.5 h-2.5 rounded-full bg-blue-300" />
-                        <div className="w-2.5 h-2.5 rounded-full bg-blue-200" />
+                        <div className="w-2.5 h-2.5 rounded-full bg-brand-900" />
+                        <div className="w-2.5 h-2.5 rounded-full bg-brand-700" />
+                        <div className="w-2.5 h-2.5 rounded-full bg-brand-500" />
+                        <div className="w-2.5 h-2.5 rounded-full bg-brand-300" />
                     </div>
                     <span className="text-xs font-bold text-slate-700">Revenue (Highest to Lowest)</span>
                 </div>

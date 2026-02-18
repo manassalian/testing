@@ -11,8 +11,7 @@ import { useMainProductSupportMetrics } from './useMainProductSupportMetrics';
 import { useSubProductSupportMetrics } from './useSubProductSupportMetrics';
 import { useProductItemSupportMetrics } from './useProductItemSupportMetrics';
 import { useOverallRevenueMetrics } from './useOverallRevenueMetrics';
-import { useOverallChurnRate } from './useOverallChurnRate';
-import { useProductItemChurnRate } from './useProductItemChurnRate';
+import { useChurnData } from './useChurnData';
 import { useProductItemRevenueMetrics } from './useProductItemRevenueMetrics';
 import { getBUNameFromId, getProductNameFromId } from '@/config/hierarchy';
 import { formatRevenue } from '@/utils/formatters';
@@ -59,11 +58,11 @@ export function useDiagnosticKPIs(params: KPIParams): KPICardProps[] {
     // Fetch real overall revenue metrics from API
     const { totalRevenue, totalCustomers, isLoading: revenueLoading } = useOverallRevenueMetrics();
 
-    // Fetch real churn metrics from API (portfolio level only)
-    const { churnRatePercent, totalCustomers: overallTotalCustomers, isLoading: churnLoading } = useOverallChurnRate();
+    // ✅ OPTIMIZED: Unified churn data hook (single API call for KPI + chart)
+    const { churnRatePercent, totalCustomers: overallTotalCustomers, isLoading: churnLoading } = useChurnData();
 
-    // Fetch real Product Item churn and revenue metrics (item level only)
-    const { churnRatePercent: itemChurnRate, totalCustomers: itemTotalCustomers, isLoading: itemChurnLoading } = useProductItemChurnRate(itemProductName);
+    // ✅ OPTIMIZED: Unified churn data hook for item level (single API call for KPI + chart)
+    const { churnRatePercent: itemChurnRate, totalCustomers: itemTotalCustomers, isLoading: itemChurnLoading } = useChurnData({ productItemName: itemProductName });
     const { totalRevenue: itemTotalRevenue, totalCustomers: itemRevenueCustomers, averageRevenue: itemAvgRevenue, isLoading: itemRevenueLoading } = useProductItemRevenueMetrics(itemProductName);
 
     // Fetch real support case metrics from backend based on level

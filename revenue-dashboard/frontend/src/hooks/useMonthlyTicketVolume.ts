@@ -39,8 +39,8 @@ function formatMonth(monthKey: number): string {
   const month = monthStr.substring(4, 6);
 
   const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-                      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const monthIndex = parseInt(month) - 1;
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const monthIndex = parseInt(month, 10) - 1;
 
   return `${monthNames[monthIndex]} ${year}`;
 }
@@ -119,30 +119,33 @@ export function useMonthlyTicketVolume(params: {
 
   // Determine required stage based on parameters
   const requiredStage = itemProductName ? 'product_item' :
-                       subProductName ? 'sub_product' :
-                       productName ? 'product' :
-                       buId ? 'bu' : 'overall';
+    subProductName ? 'sub_product' :
+      productName ? 'product' :
+        buId ? 'bu' : 'overall';
+
+  // CRITICAL: If we are on BU stage, we MUST have a BU name to filter correctly
+  const hasRequiredBuName = (requiredStage !== 'bu') || !!buName;
 
   // Debug: Check if query will be enabled
-  const isEnabled = activeStage === requiredStage && isDateRangeValid(dateRange);
-  console.log('[useMonthlyTicketVolume] Query enabled?', isEnabled, 'activeStage:', activeStage, 'requiredStage:', requiredStage, 'Date range:', dateRange);
+  const isEnabled = activeStage === requiredStage && isDateRangeValid(dateRange) && hasRequiredBuName;
+  console.log('[useMonthlyTicketVolume] Query enabled?', isEnabled, 'activeStage:', activeStage, 'requiredStage:', requiredStage, 'buName:', buName, 'Date range:', dateRange);
 
   const { data, isLoading, error } = useAuthenticatedQuery({
-    queryKey: ['monthly-ticket-volume-v2', dateRange.startMonth, dateRange.endMonth, buId, productName, subProductName, itemProductName],  // Changed key to force fresh query
-    enabled: isEnabled,  // Only fetch when date range is valid
-    staleTime: 0,  // Always refetch (don't use cached data)
-    refetchOnMount: 'always',  // Force refetch even if data exists
+    // FIXED: Added buName to queryKey to force refresh when store updates name
+    queryKey: ['monthly-ticket-volume-v3', dateRange.startMonth, dateRange.endMonth, buId, buName, productName, subProductName, itemProductName],
+    enabled: isEnabled,  // Only fetch when date range and BU name are valid
+    staleTime: 5 * 60 * 1000,  // Cache for 5 minutes
     refetchOnWindowFocus: false,
-    retry: 0,  // Don't retry on failure
+    retry: 1,
     queryFn: async () => {
-      console.log('[useMonthlyTicketVolume] 🚀 queryFn EXECUTING!');
+      console.log('[useMonthlyTicketVolume] 🚀 queryFn EXECUTING for level:', requiredStage);
 
       const { level, filters } = getLevelAndFilters({ ...params, buName });
 
       // Backend expects 2-element array for SQL BETWEEN query
       const dateFilter = [dateRange.startMonth!, dateRange.endMonth!];
 
-      console.log('[useMonthlyTicketVolume] Fetching for level:', level, 'date range:', dateFilter);
+      console.log('[useMonthlyTicketVolume] Fetching for level:', level, 'filters:', JSON.stringify(filters));
 
       // Strategy: Fetch with both opened_yyyymm AND status dimensions in single API call
       try {
@@ -150,8 +153,6 @@ export function useMonthlyTicketVolume(params: {
           ...filters,
           Opened_YYYYMM: dateFilter  // [startMonth, endMonth] → Backend uses SQL BETWEEN
         };
-
-        console.log('[useMonthlyTicketVolume] 🔍 Final filters being sent to API:', JSON.stringify(monthlyFilters, null, 2));
 
         // Fetch data grouped by BOTH month and status
         const apiData = await fetchSupportCaseMetrics(
@@ -161,15 +162,18 @@ export function useMonthlyTicketVolume(params: {
           monthlyFilters
         );
 
-        console.log('[useMonthlyTicketVolume] Received data:', apiData.length, 'records');
+        console.log('[useMonthlyTicketVolume] Received', apiData.length, 'records from API');
 
         if (!apiData || apiData.length === 0) {
-          console.warn('[useMonthlyTicketVolume] No data returned');
+          console.warn('[useMonthlyTicketVolume] No data returned from API');
           return [];
         }
 
         // Group by month and aggregate all statuses
         const monthlyMap = new Map<number, { statuses: Map<string, number>; total: number }>();
+
+        // Pre-populate all months in range to avoid gaps (optional but recommended)
+        // For now just process what we have
 
         apiData.forEach(item => {
           const monthKey = item.opened_yyyymm || 0;
@@ -187,47 +191,66 @@ export function useMonthlyTicketVolume(params: {
           monthData.total += count;
         });
 
+        // status bucket definitions
+        const OPEN_STATUSES = ['open', 'queued', 'awaiting', 'in progress', 'pending', 'new', 'assigned'];
+        const CLOSED_STATUSES = ['closed', 'resolved', 'cancelled', 'completed', 'fixed'];
+
         // Convert to array format with all statuses
         const monthlyData: MonthlyTicketData[] = Array.from(monthlyMap.entries())
           .map(([monthKey, data]) => {
-            // Keep all statuses as-is (don't aggregate into open/closed)
             const statusObj: any = {};
+            let openCount = 0;
+            let closedCount = 0;
+
             data.statuses.forEach((count, status) => {
-              statusObj[status.toLowerCase()] = count;
+              const lowerStatus = status.toLowerCase();
+              statusObj[lowerStatus] = count;
+
+              // Normalize into open/closed buckets for charts that expect them
+              if (OPEN_STATUSES.includes(lowerStatus)) {
+                openCount += count;
+              } else if (CLOSED_STATUSES.includes(lowerStatus)) {
+                closedCount += count;
+              } else {
+                // Default to open if unknown but has value
+                openCount += count;
+              }
             });
 
             return {
+              ...statusObj, // Spread raw statuses first
               month: formatMonth(monthKey),
               monthKey,
               tickets: data.total,
-              ...statusObj  // Spread all statuses (open, closed, queued, awaiting, etc.)
+              open: openCount,    // Aggregate overrides raw 'open' if present
+              closed: closedCount // Aggregate overrides raw 'closed' if present
             };
           })
           .sort((a, b) => a.monthKey - b.monthKey);
 
-        console.log('[useMonthlyTicketVolume] ✅ Successfully processed', monthlyData.length, 'months with status breakdown');
-        console.log('[useMonthlyTicketVolume] Sample data:', monthlyData[0]);
+        console.log('[useMonthlyTicketVolume] ✅ Processed', monthlyData.length, 'months');
         return monthlyData;
 
       } catch (err) {
-        console.error('[useMonthlyTicketVolume] Failed to fetch monthly status breakdown:', err);
+        console.error('[useMonthlyTicketVolume] API Error:', err);
+        throw err; // Re-throw to let React Query handle error state
       }
-
-      // Strategy 2: Fallback - return empty data if bulk fetch fails
-      console.warn('[useMonthlyTicketVolume] ⚠️ Unable to fetch monthly breakdown, returning empty data');
-      console.warn('[useMonthlyTicketVolume] This usually means the backend doesn\'t support monthly grouping');
-      return [];
     },
   });
 
-  console.log('[useMonthlyTicketVolume] Query result:', { dataLength: data?.length, isLoading, hasError: !!error });
+  console.log('[useMonthlyTicketVolume] Result state:', {
+    dataLength: data?.length,
+    isLoading,
+    hasError: !!error,
+    enabled: isEnabled
+  });
 
   const totalTickets = data?.reduce((sum, d) => sum + d.tickets, 0) || 0;
 
   return {
     data: data || [],
     totalTickets,
-    isLoading: isLoading || !isDateRangeValid(dateRange),  // Show loading if date range not ready
+    isLoading: isLoading || (activeStage === requiredStage && !isDateRangeValid(dateRange)),
     error: error instanceof Error ? error : null,
   };
 }

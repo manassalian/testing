@@ -1,35 +1,34 @@
 /**
  * useDistinctProducts Hook
  *
- * Fetches distinct products with full hierarchy from the dataset
- * Uses GET /dim/products endpoint
+ * Fetches products associated with a specific Business Unit (BU)
+ * Uses GET /dim/product/bu/{bu_id} endpoint
  *
  * Returns: Array of { product_key, product_name, sub_product_name, product_item_name }
- * This provides the complete product hierarchy in one call
  */
 
 import { useQuery } from '@tanstack/react-query';
-import { fetchDistinctProducts, ProductDimension } from '@/services/api/backendApi';
+import { fetchProductsByBU, ProductDimension } from '@/services/api/backendApi';
 import { useAuth } from '@/contexts/AuthContext';
 
 /**
  * Custom hook for fetching distinct products with hierarchy
+ * Now supports optional filtering by Business Unit ID
  *
  * React Query benefits:
  * - Automatic caching (10 min fresh, 30 min retention)
  * - Only fetches once when needed
  * - Loading/error states handled
  */
-export const useDistinctProducts = () => {
+export const useDistinctProducts = (buId?: string | null) => {
   const { isAuthenticated, localToken } = useAuth();
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['distinct-products'],
+    queryKey: ['distinct-products', buId],
     queryFn: async () => {
-      console.log('[useDistinctProducts] Fetching distinct products...');
-      const response = await fetchDistinctProducts();
-      console.log('[useDistinctProducts] ✅ Received product data:', response);
-      return response;
+      if (!buId) return [];
+      console.log(`[useDistinctProducts] Fetching products for BU: ${buId}...`);
+      return await fetchProductsByBU(buId);
     },
     enabled: isAuthenticated && !!localToken,
     staleTime: 10 * 60 * 1000,  // 10 minutes (product list doesn't change often)

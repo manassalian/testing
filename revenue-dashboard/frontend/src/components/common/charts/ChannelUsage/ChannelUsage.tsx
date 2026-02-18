@@ -19,14 +19,15 @@ interface ChannelUsageProps {
 }
 
 // Channel color mapping
+// Channel color mapping matching brand theme
 const CHANNEL_COLORS: Record<string, string> = {
-    'Email': '#3b82f6',
-    'Phone': '#8b5cf6',
-    'Web Portal': '#06b6d4',
-    'Chat': '#10b981',
-    'Mobile App': '#f59e0b',
-    'Social Media': '#ec4899',
-    'Other': '#64748b',
+    'Email': '#03045e',       // brand-900 (darkest)
+    'Phone': '#023e8a',       // brand-800
+    'Web Portal': '#0077b6',  // brand-700
+    'Chat': '#0096c7',        // brand-600
+    'Mobile App': '#00b4d8',  // brand-500
+    'Social Media': '#48cae4', // brand-400
+    'Other': '#94a3b8',       // Slate for other
 };
 
 const ChannelUsage: React.FC<ChannelUsageProps> = ({ buId, productName, subProductName, itemProductName, height = '100%' }) => {

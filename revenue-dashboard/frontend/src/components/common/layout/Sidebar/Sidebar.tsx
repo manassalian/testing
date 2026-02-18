@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { Globe, Compass, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { cn } from '@/utils/classnames';
+import { RESPONSIVE_CONFIG } from '@/config/responsive.config';
 
 /**
  * --- Constants ---
@@ -29,24 +30,24 @@ interface NavItemProps {
  * Improved with accessibility and simplified straight active state.
  */
 const NavItem: React.FC<NavItemProps> = ({ icon: Icon, label, active, onClick, isCollapsed, children }) => (
-    <div className="px-3 mb-1.5 relative group">
+    <div className="px-2 sm:px-3 mb-1.5 sm:mb-2 relative group">
         <button
             type="button"
             onClick={onClick}
             aria-current={active ? 'page' : undefined}
             className={cn(
-                'w-full flex items-center transition-all duration-300 ease-in-out rounded-xl py-3 font-medium text-sm overflow-hidden',
+                'w-full flex items-center transition-all duration-300 ease-in-out rounded-xl py-2.5 sm:py-4 font-black text-base sm:text-lg overflow-hidden',
                 active
                     ? `${COLORS.activeBg} ${COLORS.textActive}`
                     : `${COLORS.textInactive} ${COLORS.hoverBg} hover:text-slate-800`,
-                isCollapsed ? "justify-center px-0" : "px-4"
+                isCollapsed ? "justify-center px-0" : "px-3 sm:px-5"
             )}
         >
             <div className={cn(
                 "flex items-center justify-center shrink-0 transition-all duration-300",
-                isCollapsed ? "w-10" : "w-5" // Adjusting width to constrain icon movement
+                isCollapsed ? "w-14" : "w-7"
             )}>
-                <Icon size={20} strokeWidth={active ? 2.5 : 2} />
+                <Icon size={isCollapsed ? 29 : 27} strokeWidth={active ? 2.5 : 2} />
             </div>
 
             {/* Label Container - Smooth Collapse */}
@@ -54,7 +55,7 @@ const NavItem: React.FC<NavItemProps> = ({ icon: Icon, label, active, onClick, i
                 "overflow-hidden whitespace-nowrap transition-all duration-300 ease-in-out",
                 isCollapsed
                     ? "w-0 opacity-0 translate-x-[-10px]"
-                    : "w-auto opacity-100 translate-x-0 ml-3"
+                    : "w-auto opacity-100 translate-x-0 ml-3 sm:ml-4"
             )}>
                 <span className="block">{label}</span>
             </div>
@@ -106,23 +107,29 @@ const Sidebar: React.FC<SidebarProps> = ({ activeView, onViewChange, drillDownSe
     const navId = "main-navigation";
 
     return (
-        <div className="h-full flex items-center py-6 ml-4 shrink-0 z-50 relative">
+        <div className={cn(
+            "h-full items-center py-6 ml-4 shrink-0 z-50 relative hidden lg:flex",
+            RESPONSIVE_CONFIG.sidebar.transition
+        )}>
             <aside
                 className={cn(
-                    'h-full flex flex-col shadow-sm border border-slate-200/60 overflow-visible transition-[width] duration-300 ease-in-out relative',
+                    'h-full flex flex-col shadow-sm border border-slate-200/60 overflow-visible relative',
+                    RESPONSIVE_CONFIG.sidebar.transition,
                     COLORS.sidebarBg,
-                    isCollapsed ? 'w-[80px] rounded-2xl' : 'w-[240px] rounded-3xl'
+                    isCollapsed
+                        ? `${RESPONSIVE_CONFIG.sidebar.width.collapsed} ${RESPONSIVE_CONFIG.sidebar.borderRadius.collapsed}`
+                        : `${RESPONSIVE_CONFIG.sidebar.width.expanded} ${RESPONSIVE_CONFIG.sidebar.borderRadius.expanded}`
                 )}
                 aria-label="Main Sidebar"
             >
                 {/* Header with Integrated Toggle */}
-                <div className="flex items-center p-4 mb-2 h-16 relative">
+                <div className="flex items-center p-3 sm:p-5 mb-2 sm:mb-3 h-18 sm:h-[88px] relative">
                     {/* Logo Container */}
                     <div className={cn(
-                        "w-10 h-10 flex items-center justify-center bg-white rounded-lg border border-slate-200 shrink-0 transition-all duration-300 z-10",
+                        "w-11 h-11 sm:w-14 sm:h-14 flex items-center justify-center bg-white rounded-lg border border-slate-200 shrink-0 transition-all duration-300 z-10",
                         isCollapsed ? "mx-auto" : ""
                     )}>
-                        <img src="/assets/logo.png" alt="Logo" className="w-6 h-6 object-contain" />
+                        <img src="/assets/logo.png" alt="Logo" className="w-7 h-7 sm:w-9 sm:h-9 object-contain" />
 
                         {/* Tooltip for Logo when collapsed */}
                         {isCollapsed && (
@@ -134,12 +141,12 @@ const Sidebar: React.FC<SidebarProps> = ({ activeView, onViewChange, drillDownSe
 
                     {/* Logo Text - Animate Width/Opacity */}
                     <div className={cn(
-                        "overflow-hidden whitespace-nowrap transition-all duration-300 ease-in-out flex flex-col justify-center h-10",
+                        "overflow-hidden whitespace-nowrap transition-all duration-300 ease-in-out flex flex-col justify-center h-10 sm:h-14",
                         isCollapsed
                             ? "w-0 opacity-0 ml-0"
-                            : "w-auto opacity-100 ml-3"
+                            : "w-auto opacity-100 ml-3 sm:ml-5"
                     )}>
-                        <span className="text-base font-bold text-slate-900 tracking-tight uppercase">
+                        <span className="text-lg sm:text-xl font-black text-slate-900 tracking-tight uppercase">
                             INSIGHTS
                         </span>
                     </div>
@@ -149,10 +156,10 @@ const Sidebar: React.FC<SidebarProps> = ({ activeView, onViewChange, drillDownSe
                         <button
                             type="button"
                             onClick={() => setIsCollapsed(true)}
-                            className="ml-auto p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+                            className="ml-auto p-2.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
                             title="Collapse Sidebar"
                         >
-                            <PanelLeftClose size={18} />
+                            <PanelLeftClose size={24} />
                         </button>
                     )}
                 </div>
@@ -191,10 +198,10 @@ const Sidebar: React.FC<SidebarProps> = ({ activeView, onViewChange, drillDownSe
                         <button
                             type="button"
                             onClick={() => setIsCollapsed(false)}
-                            className="p-2 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+                            className="p-3.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
                             title="Expand Sidebar"
                         >
-                            <PanelLeftOpen size={20} />
+                            <PanelLeftOpen size={29} />
                         </button>
                         {/* Tooltip for Expand */}
                         <div className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-3 py-1.5 bg-slate-800 text-white text-xs font-medium rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-50 pointer-events-none shadow-md">

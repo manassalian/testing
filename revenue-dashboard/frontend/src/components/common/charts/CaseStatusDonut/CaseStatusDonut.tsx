@@ -2,6 +2,8 @@ import React from 'react';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
 import { useCaseStatusBreakdown } from '@/hooks';
 
+import { ChartLoader } from '@/components/common';
+
 interface CaseStatusDonutProps {
   buName?: string | null;
   productName?: string | null;
@@ -9,19 +11,19 @@ interface CaseStatusDonutProps {
   itemProductName?: string | null;
 }
 
-// Status colors matching common support case status conventions
+// Status colors using the new brand palette gradient
 const STATUS_COLORS: Record<string, string> = {
-  'Open': '#ef4444',        // red-500
-  'In Progress': '#f59e0b', // amber-500
-  'Resolved': '#10b981',    // emerald-500
-  'Closed': '#6b7280',      // gray-500
-  'Pending': '#f97316',     // orange-500
-  'Escalated': '#dc2626',   // red-600
-  'On Hold': '#8b5cf6',     // violet-500
+  'Open': '#03045e',        // brand-900 (High importance)
+  'Escalated': '#023e8a',   // brand-800
+  'In Progress': '#0077b6', // brand-700
+  'Pending': '#0096c7',     // brand-600
+  'On Hold': '#00b4d8',     // brand-500
+  'Resolved': '#48cae4',    // brand-400
+  'Closed': '#90e0ef',      // brand-300
 };
 
 const getStatusColor = (status: string): string => {
-  return STATUS_COLORS[status] || '#94a3b8'; // slate-400 as fallback
+  return STATUS_COLORS[status] || '#ade8f4'; // brand-200 fallback
 };
 
 const CaseStatusDonut: React.FC<CaseStatusDonutProps> = ({
@@ -38,11 +40,7 @@ const CaseStatusDonut: React.FC<CaseStatusDonutProps> = ({
   });
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-full">
-        <div className="text-sm text-slate-500">Loading...</div>
-      </div>
-    );
+    return <ChartLoader />;
   }
 
   if (error) {

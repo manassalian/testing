@@ -29,11 +29,11 @@ const SubProductsByChurnRisk: React.FC<SubProductsByChurnRiskProps> = ({ height 
     const getRiskColor = (risk: string) => {
         switch (risk) {
             case 'high':
-                return '#f43f5e'; // Rose
+                return '#03045e'; // brand-900
             case 'medium':
-                return '#f59e0b'; // Amber
+                return '#0077b6'; // brand-700
             case 'low':
-                return '#10b981'; // Emerald
+                return '#48cae4'; // brand-400
             default:
                 return '#64748b'; // Slate
         }
@@ -97,7 +97,7 @@ const SubProductsByChurnRisk: React.FC<SubProductsByChurnRiskProps> = ({ height 
                         />
                         <Tooltip
                             content={<CustomTooltip />}
-                            cursor={{ fill: 'rgba(225, 29, 72, 0.1)' }}
+                            cursor={{ fill: 'rgba(3, 4, 94, 0.1)' }}
                         />
                         <Bar dataKey="churnRate" radius={[8, 8, 0, 0]}>
                             {data.map((entry, index) => (
@@ -111,15 +111,15 @@ const SubProductsByChurnRisk: React.FC<SubProductsByChurnRiskProps> = ({ height 
             {/* Legend */}
             <div className="flex items-center justify-center gap-6 px-4 py-3 border-t border-slate-200 bg-slate-50/50">
                 <div className="flex items-center gap-1.5">
-                    <div className="w-2.5 h-2.5 rounded-full bg-rose-500" />
+                    <div className="w-2.5 h-2.5 rounded-full bg-brand-900" />
                     <span className="text-xs font-bold text-slate-700">High Risk (&gt;10%)</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                    <div className="w-2.5 h-2.5 rounded-full bg-amber-500" />
+                    <div className="w-2.5 h-2.5 rounded-full bg-brand-700" />
                     <span className="text-xs font-bold text-slate-700">Medium Risk (5-10%)</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                    <div className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                    <div className="w-2.5 h-2.5 rounded-full bg-brand-400" />
                     <span className="text-xs font-bold text-slate-700">Low Risk (&lt;5%)</span>
                 </div>
             </div>

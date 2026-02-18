@@ -148,8 +148,8 @@ const RevenueTrend: React.FC<RevenueTrendProps> = ({ buId, productName, subProdu
                     >
                         <defs>
                             <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="0%" stopColor="#3b82f6" stopOpacity={0.2} />
-                                <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+                                <stop offset="0%" stopColor="#03045e" stopOpacity={0.2} />
+                                <stop offset="95%" stopColor="#03045e" stopOpacity={0} />
                             </linearGradient>
                         </defs>
 
@@ -202,17 +202,17 @@ const RevenueTrend: React.FC<RevenueTrendProps> = ({ buId, productName, subProdu
                         <Area
                             type="monotone"
                             dataKey="revenue"
-                            stroke="#3b82f6"
+                            stroke="#03045e"
                             strokeWidth={3}
                             fill="url(#revenueGradient)"
                             dot={{
-                                fill: '#3b82f6',
+                                fill: '#03045e',
                                 stroke: '#fff',
                                 strokeWidth: 2.5,
                                 r: 5
                             }}
                             activeDot={{
-                                fill: '#1e40af',
+                                fill: '#023e8a',
                                 stroke: '#fff',
                                 strokeWidth: 3,
                                 r: 7,

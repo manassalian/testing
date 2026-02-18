@@ -77,15 +77,15 @@ const MonthlyChurnRate: React.FC<MonthlyChurnRateProps> = ({
           }}
           formatter={(value: any) => [`${Number(value).toFixed(2)}%`, 'Churn Rate']}
           labelFormatter={(label) => `Month: ${label}`}
-          cursor={{ stroke: '#e11d48', strokeWidth: 2, strokeDasharray: '5 5' }}
+          cursor={{ stroke: '#03045e', strokeWidth: 2, strokeDasharray: '5 5' }}
         />
         <Line
           type="monotone"
           dataKey="churnRatePercent"
-          stroke="#e11d48"
+          stroke="#03045e"
           strokeWidth={3.5}
-          dot={{ fill: '#e11d48', r: 5 }}
-          activeDot={{ r: 7, fill: '#be123c' }}
+          dot={{ fill: '#03045e', r: 5 }}
+          activeDot={{ r: 7, fill: '#023e8a' }}
         />
       </LineChart>
     </ResponsiveContainer>

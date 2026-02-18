@@ -46,7 +46,7 @@ export const useBusinessUnits = (): BusinessUnit[] => {
         // FIX: Include date range in cache key so it refetches when dates change
         queryKey: ['business-units', dateRange.startMonth, dateRange.endMonth, isAuthenticated],
         queryFn: async () => {
-            console.log('[useBusinessUnits] Fetching BU-level revenue metrics...', {
+            console.log('[useBusinessUnits] 🔵 Fetching BU-level revenue metrics...', {
                 dateRange
             });
 
@@ -65,8 +65,11 @@ export const useBusinessUnits = (): BusinessUnit[] => {
         },
         // FIX: Only fetch when authenticated, token exists, AND date range is valid
         enabled: isAuthenticated && !!localToken && isDateRangeValid(dateRange),
-        staleTime: 5 * 60 * 1000,  // 5 minutes
-        gcTime: 30 * 60 * 1000,    // 30 minutes (formerly cacheTime)
+        staleTime: 5 * 60 * 1000,      // 5 minutes
+        gcTime: 30 * 60 * 1000,        // 30 minutes (formerly cacheTime)
+        refetchOnMount: false,         // ✅ Don't refetch when component remounts if data is fresh
+        refetchOnWindowFocus: false,   // ✅ Don't refetch when window regains focus
+        refetchOnReconnect: false,     // ✅ Don't refetch on network reconnect
     });
 
     return useMemo(() => {

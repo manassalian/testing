@@ -32,7 +32,6 @@ export * from './useSubProductKPIs';
 export * from './useProductItems';
 export * from './useSubProductRevenueTrend';
 export * from './useProductItemMonthlyRevenue';
-export * from './useProductItemChurnRate';
 export * from './useProductItemRevenueMetrics';
 
 export * from './useTicketSeverity';
@@ -89,3 +88,4 @@ export * from './useCaseStatusBreakdown';
 export * from './useOpenVsResolvedCases';
 export * from './useOpenedVsResolvedTimeline';
 export * from './useRiskBucketDistribution';
+export * from './useChurnData';

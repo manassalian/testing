@@ -15,7 +15,7 @@
 
 import { useMemo } from 'react';
 import { useAuthenticatedQuery } from './useAuthenticatedQuery';
-import { fetchRevenueMetrics } from '@/services/api/backendApi';
+import { fetchRevenueMetrics, fetchChurnMetrics } from '@/services/api/backendApi';
 import { useDateRangeStore } from '@/store/dateRangeStore';
 import { useSelectedBuStore } from '@/store/selectedBuStore';
 import { useActiveStageStore } from '@/store/activeStageStore';
@@ -50,13 +50,13 @@ const countryNames: Record<string, string> = {
 };
 
 const colors = {
-  rank1: '#1e40af',
-  rank2: '#2563eb',
-  rank3: '#3b82f6',
-  rank4: '#60a5fa',
-  rank5: '#93c5fd',
-  others: '#bfdbfe',
-  selected: '#1e3a8a'
+  rank1: '#03045e', // brand-900
+  rank2: '#023e8a', // brand-800
+  rank3: '#0077b6', // brand-700
+  rank4: '#0096c7', // brand-600
+  rank5: '#00b4d8', // brand-500
+  others: '#ade8f4', // brand-200
+  selected: '#03045e' // brand-900
 };
 
 /**
@@ -98,46 +98,102 @@ export function useGeographicRevenueData(buId?: string | null, productName?: str
     });
   }
 
-  // React Query - fetches and caches data
+  // Get BU name from store for churn API
+  const buName = useSelectedBuStore(state => state.selectedBuName);
+
+  // React Query - fetches revenue and churn data separately
   const { data: apiData, isLoading, error } = useAuthenticatedQuery({
-    queryKey: ['geographic-revenue-data', level, buId, productName, subProductName, itemProductName, dateRange.startMonth, dateRange.endMonth],  // Cache key includes all parameters and date range
+    queryKey: ['geographic-revenue-churn-data', level, buId, productName, subProductName, itemProductName, dateRange.startMonth, dateRange.endMonth],  // Cache key includes all parameters and date range
     queryFn: async () => {
-      // Convert date range to API filter format
-      const filters: any = toRevenueFilter(dateRange);
-      // filters = { date_key: [202408, 202501] } → Backend uses SQL BETWEEN
+      // Build filters for revenue API
+      const revenueFilters: any = toRevenueFilter(dateRange);
 
       // Add BU filter if buId provided
       if (buId && level === 'bu') {
-        filters.bu_id = [buId];
+        revenueFilters.bu_id = [buId];
       }
 
       // Add Product filter if productName provided
       if (productName && level === 'product') {
-        filters.product_name = [productName];
+        revenueFilters.product_name = [productName];
       }
 
       // Add Sub-Product filter if subProductName provided
       if (subProductName && level === 'sub_product') {
-        filters.sub_product_name = [subProductName];
+        revenueFilters.sub_product_name = [subProductName];
         console.log('[useGeographicRevenueData] ✅ Added SubProduct filter:', subProductName);
       } else if (itemProductName && level === 'product_item') {
-        filters.product_item_name = [itemProductName];
+        revenueFilters.product_item_name = [itemProductName];
         console.log('[useGeographicRevenueData] ✅ Added ProductItem filter:', itemProductName);
-      } else {
-        console.log('[useGeographicRevenueData] ⚠️ No specific level filter added. subProductName:', subProductName, 'itemProductName:', itemProductName, 'level:', level);
       }
 
-      console.log('[useGeographicRevenueData] 🔍 Final filters being sent to API:', JSON.stringify(filters, null, 2));
+      // Build filters for churn API
+      const churnFilters: any = {};
 
-      const result = await fetchRevenueMetrics(
+      // Add date range filter for churn
+      if (dateRange.startMonth && dateRange.endMonth) {
+        const dateRangeArray = [dateRange.startMonth, dateRange.endMonth];
+        churnFilters.Month = dateRangeArray;
+        churnFilters.Churn_Month = dateRangeArray;
+      }
+
+      // Add hierarchy filters for churn
+      if (buId && buName) {
+        churnFilters.Business_Unit = [buName];
+      }
+      if (productName) {
+        churnFilters.Main_Product_Name = [productName];
+      }
+      if (subProductName) {
+        churnFilters.Sub_Product_Name = [subProductName];
+      }
+      if (itemProductName) {
+        churnFilters.Product_Item_Name = [itemProductName];
+      }
+
+      console.log('[useGeographicRevenueData] 🔍 Revenue filters:', JSON.stringify(revenueFilters, null, 2));
+      console.log('[useGeographicRevenueData] 🔍 Churn filters:', JSON.stringify(churnFilters, null, 2));
+
+      // Map level names for churn API
+      // Revenue API: 'overall', 'bu', 'product', 'sub_product', 'product_item'
+      // Churn API:   'overall', 'business_unit', 'main_product', 'sub_product', 'product_item'
+      const churnLevel = level === 'bu' ? 'business_unit' :
+                         level === 'product' ? 'main_product' :
+                         level;
+
+      console.log('[useGeographicRevenueData] 📊 Revenue level:', level, '| Churn level:', churnLevel);
+
+      // Fetch revenue data (without customer count)
+      const revenueData = await fetchRevenueMetrics(
         level,
         ['country'],  // Extra dimension: country
-        ['total_revenue', 'total_customer'],  // Metrics: revenue and customers
-        filters  // Apply date range filter
+        ['total_revenue'],  // Metric: revenue only (removed total_customer)
+        revenueFilters
       );
 
-      console.log('[useGeographicRevenueData] Received data:', result);
-      return result;
+      // Fetch churn data (for customer count)
+      const churnData = await fetchChurnMetrics(
+        churnLevel,  // Use mapped level
+        ['country_code'],  // Extra dimension: country_code (not country)
+        churnFilters
+      );
+
+      console.log('[useGeographicRevenueData] ✅ Received revenue data:', revenueData?.length, 'records');
+      console.log('[useGeographicRevenueData] ✅ Received churn data:', churnData?.length, 'records');
+
+      // Combine revenue and churn data by country_code
+      const combinedData = revenueData.map(revenueItem => {
+        // Find matching churn data for this country
+        const churnItem = churnData.find(c => c.country_code === revenueItem.country_code);
+
+        return {
+          ...revenueItem,
+          total_customer: churnItem?.total_customers || 0  // Get customer count from churn API
+        };
+      });
+
+      console.log('[useGeographicRevenueData] 🔄 Combined data:', combinedData?.length, 'records');
+      return combinedData;
     },
     // Only fetch when active stage matches required stage AND date range is valid
     enabled: activeStage === requiredStage && isDateRangeValid(dateRange),

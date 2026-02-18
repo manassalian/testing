@@ -1,6 +1,8 @@
 import React from 'react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, Cell } from 'recharts';
 import { useOpenVsResolvedCases } from '@/hooks';
+
+import { ChartLoader } from '@/components/common';
 
 interface OpenVsResolvedChartProps {
   buName?: string | null;
@@ -23,11 +25,7 @@ const OpenVsResolvedChart: React.FC<OpenVsResolvedChartProps> = ({
   });
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-full">
-        <div className="text-sm text-slate-500">Loading...</div>
-      </div>
-    );
+    return <ChartLoader />;
   }
 
   if (error) {
@@ -39,8 +37,8 @@ const OpenVsResolvedChart: React.FC<OpenVsResolvedChartProps> = ({
   }
 
   const chartData = [
-    { status: 'Open', count: open, fill: '#ef4444' },
-    { status: 'Resolved', count: resolved, fill: '#10b981' }
+    { status: 'Open', count: open, fill: '#03045e' },
+    { status: 'Resolved', count: resolved, fill: '#00b4d8' }
   ];
 
   return (
@@ -48,12 +46,12 @@ const OpenVsResolvedChart: React.FC<OpenVsResolvedChartProps> = ({
       <BarChart data={chartData}>
         <defs>
           <linearGradient id="openGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#f87171" />
-            <stop offset="100%" stopColor="#ef4444" />
+            <stop offset="0%" stopColor="#03045e" />
+            <stop offset="100%" stopColor="#023e8a" />
           </linearGradient>
           <linearGradient id="resolvedGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#34d399" />
-            <stop offset="100%" stopColor="#10b981" />
+            <stop offset="0%" stopColor="#00b4d8" />
+            <stop offset="100%" stopColor="#48cae4" />
           </linearGradient>
         </defs>
         <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
@@ -81,9 +79,12 @@ const OpenVsResolvedChart: React.FC<OpenVsResolvedChartProps> = ({
         />
         <Bar
           dataKey="count"
-          fill={(entry) => entry.status === 'Open' ? 'url(#openGrad)' : 'url(#resolvedGrad)'}
           radius={[8, 8, 0, 0]}
-        />
+        >
+          {chartData.map((entry, index) => (
+            <Cell key={`cell-${index}`} fill={entry.status === 'Open' ? 'url(#openGrad)' : 'url(#resolvedGrad)'} />
+          ))}
+        </Bar>
       </BarChart>
     </ResponsiveContainer>
   );

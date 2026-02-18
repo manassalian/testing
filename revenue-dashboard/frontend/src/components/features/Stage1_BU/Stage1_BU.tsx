@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState } from 'react';
+import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { BentoGrid, BentoGridItem } from '@/components/common/layout/BentoGrid';
 import { KPIGrid } from '@/components/common/widgets/KPICard';
 import { useBUKPIs } from '@/hooks/useBUKPIs';
@@ -46,7 +46,23 @@ interface Stage1BUProps {
 
 const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ buId, productsInBU, updateScope }) => {
     const [activeTab, setActiveTab] = useState('revenue');
+    const [loadedTabs, setLoadedTabs] = useState<Set<string>>(new Set(['revenue'])); // Load active tab immediately
     const kpis = useBUKPIs({ buId });
+
+    // Smart prefetch: Load active tab first, then background load others after delay
+    useEffect(() => {
+        if (buId) {
+            // Mark active tab as loaded immediately
+            setLoadedTabs(prev => new Set(prev).add(activeTab));
+
+            // Background load other tabs after 300ms delay
+            const timer = setTimeout(() => {
+                setLoadedTabs(new Set(['revenue', 'churn', 'support']));
+            }, 300);
+
+            return () => clearTimeout(timer);
+        }
+    }, [buId, activeTab]);
 
     return (
         <div className={`min-h-screen bg-slate-50 ${RESPONSIVE_CONFIG.container.padding.mobile} ${RESPONSIVE_CONFIG.container.padding.desktop}`}>
@@ -71,9 +87,9 @@ const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ buId, productsInBU, upda
 
                 <div className="mt-6">
                     {/* --- TAB 1: REVENUE METRICS --- */}
-                    {/* --- TAB 1: REVENUE METRICS --- */}
-                    {activeTab === 'revenue' && (
-                        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    {/* ✅ OPTIMIZED PREFETCH: Load active tab first, background load others after 300ms */}
+                    {loadedTabs.has('revenue') && (
+                    <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'revenue' ? 'hidden' : ''}`}>
                             <BentoGrid gap="md">
                                 {/* Row 1: Top Products List (6x3) + Products by Revenue (6x3) */}
                                 <BentoGridItem
@@ -131,14 +147,14 @@ const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ buId, productsInBU, upda
                                     </div>
                                 </BentoGridItem>
                             </BentoGrid>
-                        </div>
+                    </div>
                     )}
 
                     {/* --- TAB 2: CHURN RISK ANALYSIS --- */}
-                    {activeTab === 'churn' && (
-                        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    {loadedTabs.has('churn') && (
+                    <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'churn' ? 'hidden' : ''}`}>
                             <BentoGrid gap="md">
-                                {/* Row 1: Products by Churn Risk (12x3) */}
+                                {/* Row 1: Top Products by Churn Rate (12x3) */}
                                 <BentoGridItem
                                     size="12x3"
                                     title="Top Products by Churn Rate"
@@ -182,30 +198,16 @@ const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ buId, productsInBU, upda
                                     </div>
                                 </BentoGridItem>
                             </BentoGrid>
-                        </div>
+                    </div>
                     )}
 
                     {/* --- TAB 3: SUPPORT CASES --- */}
-                    {activeTab === 'support' && (
-                        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    {loadedTabs.has('support') && (
+                    <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'support' ? 'hidden' : ''}`}>
                             <BentoGrid gap="md">
-                                {/* Row 1: Open vs Closed Tickets (6x2) + Monthly Tickets Raised (6x2) */}
-                                {/* <BentoGridItem
-                                    size="6x2"
-                                    title="Open vs Closed Tickets"
-                                    description="Ticket status comparison"
-                                    showHeader
-                                    noPadding
-                                >
-                                    <div className="h-full w-full p-4">
-                                        <Suspense fallback={<ChartLoader />}>
-                                            <OpenVsClosedTickets buId={buId} />
-                                        </Suspense>
-                                    </div>
-                                </BentoGridItem> */}
-
+                                {/* Row 1: Monthly Tickets (8x3) + Channel Usage (4x3) */}
                                 <BentoGridItem
-                                    size="6x3"
+                                    size="8x3"
                                     title="Monthly Tickets Raised"
                                     description="Ticket volume trends"
                                     showHeader
@@ -218,9 +220,8 @@ const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ buId, productsInBU, upda
                                     </div>
                                 </BentoGridItem>
 
-                                {/* Row 2: Channel Usage (3x3) + Opened vs Resolved (6x3) + Case Status (3x3) */}
                                 <BentoGridItem
-                                    size="3x3"
+                                    size="4x3"
                                     title="Channel Usage"
                                     description="Distribution of customer channels"
                                     showHeader
@@ -233,22 +234,9 @@ const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ buId, productsInBU, upda
                                     </div>
                                 </BentoGridItem>
 
+                                {/* Row 2+: Case Status (4x3) + Opened vs Resolved (8x3) */}
                                 <BentoGridItem
-                                    size="6x3"
-                                    title="Opened vs Resolved Cases by Month"
-                                    description="Timeline showing monthly trends of opened and resolved support cases"
-                                    showHeader
-                                    noPadding
-                                >
-                                    <div className="h-full w-full p-4">
-                                        <Suspense fallback={<ChartLoader />}>
-                                            <OpenedVsResolvedTimeline buName={buId} height="100%" />
-                                        </Suspense>
-                                    </div>
-                                </BentoGridItem>
-
-                                <BentoGridItem
-                                    size="3x3"
+                                    size="4x3"
                                     title="Case Status Distribution"
                                     description="Overall breakdown of all case statuses"
                                     showHeader
@@ -260,8 +248,22 @@ const Stage1BU: React.FC<Stage1BUProps> = React.memo(({ buId, productsInBU, upda
                                         </Suspense>
                                     </div>
                                 </BentoGridItem>
+
+                                <BentoGridItem
+                                    size="8x3"
+                                    title="Opened vs Resolved Cases by Month"
+                                    description="Timeline showing monthly trends of opened and resolved support cases"
+                                    showHeader
+                                    noPadding
+                                >
+                                    <div className="h-full w-full p-4">
+                                        <Suspense fallback={<ChartLoader />}>
+                                            <OpenedVsResolvedTimeline buName={buId} height="100%" />
+                                        </Suspense>
+                                    </div>
+                                </BentoGridItem>
                             </BentoGrid>
-                        </div>
+                    </div>
                     )}
                 </div>
             </div>
