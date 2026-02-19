@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Body, Depends, Path,Query
+from fastapi import APIRouter, Body, Depends, Path,Query,HTTPException
 import logging
 from sqlalchemy.ext.asyncio import AsyncSession
 from uuid import UUID
@@ -7,7 +7,7 @@ from .deps import CurrentUser, get_db
 from ....services.dim_product import DimProductService
 from ....services.bridge_tbl import FactCustomerProductBUService
 
-from ....schemas.dim_product import DimProductBase, DimProductCreate,ProductResponse
+from ....schemas.dim_product import DimProductBase, DimProductCreate,ProductResponse,ProductItemSchema
 from ....schemas.dim_bu import ResponseModel
 from typing import List
 
@@ -114,7 +114,26 @@ async def get_distinct_products(
         logger.error(f"Failed to fetch  distinct products : {e}")
         return ResponseModel(status=500, message="Failed to fetch products", error=str(e))
 
-
+@router.get("/product/items", response_model=List[ProductItemSchema])
+async def get_product_items(
+    current_user: CurrentUser,
+    product_name: str = Query(..., description="Name of the product"),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Get all product_item_name(s) for a given product_key and product_name
+    """
+    try:
+        items = await DimProductService.get_product_items(db, product_name)
+        if not items:
+            raise HTTPException(status_code=404, detail="No product items found")
+        return items
+    except Exception as e:
+        return ResponseModel(
+            status=500,
+            message="Failed to fetch product items",
+            error=str(e),
+        )
 @router.get("/product/{product_key}", response_model=ResponseModel, response_model_exclude_none=True)
 async def get_product_by_key(
     current_user: CurrentUser,
@@ -277,6 +296,8 @@ async def delete_product(
         logger.error(f"Failed to delete product {product_key}: {e}")
         return ResponseModel(status=500, message="Failed to delete product", error=str(e))
 
+
+
 @router.get(
     "/product/bu/{bu_id}",
     response_model=ResponseModel,
@@ -337,3 +358,5 @@ async def get_products_by_bu(
             message="Failed to fetch products",
             error=str(e),
         )
+
+ 

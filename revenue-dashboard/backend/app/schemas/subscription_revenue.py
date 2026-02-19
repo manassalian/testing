@@ -3,6 +3,7 @@ from typing import Optional,Dict,Any
 from typing import List
 
 class RevenueMetricResponse(BaseModel):
+    division_name:Optional[str]=None
     bu_id: Optional[str] = None
     bu_name: Optional[str] = None
     product_name: Optional[str] = None
@@ -16,6 +17,7 @@ class RevenueMetricResponse(BaseModel):
     quarter:Optional[int]=None
     total_revenue: Optional[float] = None
     total_customer: Optional[int] = None
+    total_bu:Optional[int] = None
     total_product: Optional[int] = None
     total_subproduct: Optional[int] = None
     total_product_item: Optional[int] = None
@@ -36,6 +38,7 @@ class RevenueMetricRequest(BaseModel):
 
 class SubscriptionRevenueFilter(BaseModel):
     date_key: Optional[List[int]] = None   # [start_month, end_month]
+    division_name: Optional[List[str]] = None   # single or multiple divisions
     bu_id: Optional[List[str]] = None      # single or multiple BUs
     bu_name: Optional[List[str]] = None  # single or multiple BUs
     product_name: Optional[List[str]] = None

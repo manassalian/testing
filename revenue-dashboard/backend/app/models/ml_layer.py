@@ -41,6 +41,7 @@ class SubscriptionRevenueLabeled(Base):
     Avg_Revenue = Column(Float, nullable=True)
 
     Churn_Month = Column(String, nullable=True)
+    Division = Column(String, nullable=True)
 
 
 
@@ -75,5 +76,7 @@ class RFChurnPrediction(Base):
         TIMESTAMP,
         server_default=text("CURRENT_TIMESTAMP")
     )
+    Division = Column(String, nullable=True)
+
 
 

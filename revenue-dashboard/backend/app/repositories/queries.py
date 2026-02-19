@@ -14,6 +14,7 @@ CHURN_LEVEL_DIMENSIONS = {
 
 
 SUBSCRIPTION_DIMENSION_REGISTRY = {
+    "division": ["division_name"],
     "bu": ["bu_id", "bu_name"],
     "product": ["product_name"],
     "sub_product": ["sub_product_name"],
@@ -42,6 +43,13 @@ SUBSCRIPTION_AGGREGATION_REGISTRY = {
         )
     )
 ).label("total_customer"),
+ "total_bu": lambda: func.count(
+    distinct(
+        
+         SubscriptionRevenueMV.bu_name
+           
+    )
+).label("total_bu"),
 
     "total_product": lambda: func.count(
         distinct(SubscriptionRevenueMV.product_key)
@@ -69,6 +77,17 @@ SUBSCRIPTION_LEVEL_CONFIG = {
         "default_metrics": [
             "total_revenue",
             "total_customer",
+        ],
+    },
+    
+    "division": {
+        "dimensions": SUBSCRIPTION_DIMENSION_REGISTRY["division"],
+        "default_metrics": [
+            "total_revenue",
+            "total_customer",
+            "total_bu",
+            "total_product",
+            "average_revenue"
         ],
     },
     "bu": {
@@ -131,6 +150,7 @@ CASE_METRIC_MAP = {
 #Churn Analysis Query Builder Mapping
 CHURN_LEVEL_MAP = {
     "overall": None,
+    "division": SubscriptionRevenueLabeled.Division,
     "business_unit": SubscriptionRevenueLabeled.Business_Unit,
     "main_product": SubscriptionRevenueLabeled.Main_Product_Name,
     "sub_product": SubscriptionRevenueLabeled.Sub_Product_Name,

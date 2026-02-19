@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import Optional
+from typing import Optional,List
 from uuid import UUID
 
 
@@ -34,3 +34,14 @@ class ProductResponse(BaseModel):
     model_config = {
         "from_attributes": True
     }
+
+class ProductItemSchema(BaseModel):
+    product_name: Optional[str]
+    product_item_name: Optional[str]
+
+    model_config = {
+        "from_attributes": True
+    }
+
+class ProductItemsResponseSchema(BaseModel):
+    items: List[ProductItemSchema]

@@ -2,7 +2,7 @@ import logging
 import uuid
 from typing import List, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, delete,func,distinct
+from sqlalchemy import select, delete,func,distinct,and_
 from ..models.silver_layer import DimProduct,FactCustomerProductBU
 from ..schemas.dim_product import DimProductBase, DimProductCreate
 
@@ -56,6 +56,25 @@ class DimProductRepository:
         except Exception as e:
             logger.error(f"Failed to fetch product {product_key}: {e}")
             return None
+
+    @classmethod
+    async def get_products_by_key_and_name(
+            cls, db: AsyncSession, product_name: str
+    ) -> List[DimProduct]:
+        """
+        Fetch all products matching product_key and product_name
+        """
+        try:
+            query = select(DimProduct).where(
+
+                    DimProduct.product_name == product_name
+
+            )
+            result = await db.execute(query)
+            return result.scalars().all()
+        except Exception as e:
+            logger.error(f"Failed to fetch products {product_key} with name {product_name}: {e}")
+            raise e
 
     @classmethod
     async def create_product(cls, db: AsyncSession, product: DimProductCreate) -> Optional[DimProductBase]:
@@ -118,3 +137,4 @@ class DimProductRepository:
         except Exception as e:
             logger.error(f"Failed to fetch products for BU {bu_id}: {e}")
             raise e
+ 
