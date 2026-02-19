@@ -49,8 +49,8 @@ export const useOpenVsClosedTickets = (params: {
 
     return monthlyData.map(item => ({
       month: item.month.split(' ')[0],  // Extract "Jan" from "Jan 2026"
-      open: item.open,
-      closed: item.closed
+      open: Number(item.open),
+      closed: Number(item.closed)
     }));
   }, [monthlyData]);
 

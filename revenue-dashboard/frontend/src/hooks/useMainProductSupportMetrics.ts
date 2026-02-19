@@ -82,7 +82,7 @@ export function useMainProductSupportMetrics(productName: string | null): Suppor
           SalesItemName: [productName]
         };
 
-        const data = await fetchSupportCaseMetrics('main_product', null, filters);
+        const data = await fetchSupportCaseMetrics('main_product', null, undefined, filters);
         console.log('[useMainProductSupportMetrics] Received data:', data);
 
         if (!isMounted) {

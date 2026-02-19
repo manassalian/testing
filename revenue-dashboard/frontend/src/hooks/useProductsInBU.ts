@@ -11,7 +11,7 @@ export interface Product {
   revenue: number;
   churn: number;
   risk: number;
-  trend: 'good' | 'risk' | 'neutral';
+  // trend: 'good' | 'risk' | 'neutral';
   category: string;
 }
 

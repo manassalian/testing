@@ -7,8 +7,6 @@ import { RESPONSIVE_CONFIG } from '@/config/responsive.config';
 import BentoGrid, { BentoGridItem } from '@/components/common/layout/BentoGrid/BentoGrid.v2';
 
 // Lazy load heavy chart components
-const SubProductsByRevenue = lazy(() => import('@/components/common/charts/SubProductsByRevenue/SubProductsByRevenue'));
-const SubProductsByChurnRisk = lazy(() => import('@/components/common/charts/SubProductsByChurnRisk/SubProductsByChurnRisk'));
 const RevenueTrend = lazy(() => import('@/components/common/charts/RevenueTrend/RevenueTrend'));
 const OpenVsClosedTickets = lazy(() => import('@/components/common/charts/OpenVsClosedTickets/OpenVsClosedTickets'));
 const RegionDistribution = lazy(() => import('@/components/common/charts/RegionDistribution/RegionDistribution'));
@@ -69,36 +67,7 @@ const ProductDashboard: React.FC = React.memo(() => {
 
                 {/* Analytics Charts - Bento Grid Layout */}
                 <BentoGrid gap="md">
-                    {/* Row 1: SubProducts By Revenue & SubProducts By Churn Risk (6x3 each = 50% × 450px) */}
-                    <BentoGridItem
-                        size="6x3"
-                        title="SubProducts By Revenue"
-                        description="Revenue-ranked subproduct bar chart"
-                        showHeader
-                        noPadding
-                    >
-                        <div className="h-full w-full p-4">
-                            <Suspense fallback={<ChartLoader />}>
-                                <SubProductsByRevenue height="100%" onSubProductClick={handleSubProductClick} />
-                            </Suspense>
-                        </div>
-                    </BentoGridItem>
-
-                    <BentoGridItem
-                        size="6x3"
-                        title="SubProducts By Churn Risk"
-                        description="Risk-ranked subproduct view"
-                        showHeader
-                        noPadding
-                    >
-                        <div className="h-full w-full p-4">
-                            <Suspense fallback={<ChartLoader />}>
-                                <SubProductsByChurnRisk height="100%" />
-                            </Suspense>
-                        </div>
-                    </BentoGridItem>
-
-                    {/* Row 2: Monthly Revenue (6x2) + Monthly Churn Timeline (6x2) */}
+                    {/* Row 1: Monthly Revenue (6x2) + Monthly Churn Timeline (6x2) */}
                     <BentoGridItem
                         size="6x2"
                         title="Monthly Revenue"

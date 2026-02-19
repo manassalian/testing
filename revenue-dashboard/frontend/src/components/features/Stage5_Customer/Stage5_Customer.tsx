@@ -10,7 +10,6 @@ const CustomerTicketHistory = lazy(() => import('@/components/common/charts/Cust
 const RevenueStabilityBands = lazy(() => import('@/components/common/charts/RevenueStabilityBands'));
 const SupportEngagementBar = lazy(() => import('@/components/common/charts/SupportEngagementBar'));
 const CustomerActivityMap = lazy(() => import('@/components/common/charts/CustomerActivityMap'));
-const ActionImpactBar = lazy(() => import('@/components/common/charts/ActionImpactBar'));
 const CustomerJourneySankey = lazy(() => import('@/components/common/charts/CustomerJourneySankey'));
 
 import { ChartLoader } from '@/components/common';
@@ -70,12 +69,9 @@ export const Stage5Customer: React.FC<Stage5CustomerProps> = ({ customer, onClos
                                 <Suspense fallback={<ChartLoader />}><SupportEngagementBar /></Suspense>
                             </BentoGridItem>
 
-                            {/* Row 3: Revenue Stability (4x2) + Prediction Action Impact (4x2) + Journey Map (4x2) */}
+                            {/* Row 3: Revenue Stability (4x2) + Journey Map (4x2) */}
                             <BentoGridItem size="4x2" title="Revenue Stability" showHeader>
                                 <Suspense fallback={<ChartLoader />}><RevenueStabilityBands customerId={customer.id} /></Suspense>
-                            </BentoGridItem>
-                            <BentoGridItem size="4x2" title="Predicted Action Impact" showHeader>
-                                <Suspense fallback={<ChartLoader />}><ActionImpactBar /></Suspense>
                             </BentoGridItem>
                             <BentoGridItem size="4x2" title="Customer Journey Map" showHeader>
                                 <Suspense fallback={<ChartLoader />}><CustomerJourneySankey /></Suspense>

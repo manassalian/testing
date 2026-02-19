@@ -26,6 +26,9 @@ export interface CaseStatusFilter {
   CaseNumber?: string[];              // Specific case numbers
   SalesItemName?: string[];           // Product/item name
   Account_Name?: string[];            // Customer account name
+  ProductItemName?: string[];         // Product item level filter
+  SubProductName?: string[];          // Sub-product level filter
+  MainProductName?: string[];         // Main product level filter
 }
 
 export interface CaseMetricResponse {

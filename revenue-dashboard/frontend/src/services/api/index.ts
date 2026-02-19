@@ -4,5 +4,4 @@
  */
 
 export * from './client';
-export * from './dashboardApi';
 export * from './backendApi';

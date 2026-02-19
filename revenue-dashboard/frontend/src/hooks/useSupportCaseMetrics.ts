@@ -37,6 +37,7 @@ export function useSupportCaseMetrics(
       const result = await fetchSupportCaseMetrics(
         filters.level,
         filters.metricGrouping,
+        undefined,
         Object.keys(caseFilters).length > 0 ? caseFilters : undefined
       );
 
