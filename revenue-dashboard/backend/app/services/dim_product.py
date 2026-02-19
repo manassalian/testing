@@ -1,8 +1,9 @@
 import logging
-from typing import List, Optional
+from typing import List, Optional,Dict
 from sqlalchemy.ext.asyncio import AsyncSession
+import uuid
 from ..repositories.dim_product import DimProductRepository
-from ..schemas.dim_product import DimProductBase, DimProductCreate
+from ..schemas.dim_product import DimProductBase, DimProductCreate,ProductItemSchema
 
 logger = logging.getLogger(__name__)
 
@@ -64,4 +65,26 @@ class DimProductService:
             return await DimProductRepository.get_products_by_bu(db, bu_id)
         except Exception as e:
             logger.error("Error in get_products_by_bu: %s", e)
+            raise e
+
+    @staticmethod
+    async def get_product_items(
+            db: AsyncSession, product_name: str
+    ) -> List[ProductItemSchema]:
+        """
+        Get all product_item_name(s) for a given product_key and product_name
+        """
+        try:
+            products = await DimProductRepository.get_products_by_key_and_name(
+            db,  product_name  # ← convert str to UUID here
+        )
+
+            return [
+                ProductItemSchema(
+                    product_name=p.product_name,
+                    product_item_name=p.product_item_name
+                )
+                for p in products
+            ]
+        except Exception as e:
             raise e

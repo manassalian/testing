@@ -122,5 +122,36 @@ async def delete_bu(
         logger.error(f"Failed to delete BU {bu_id}: {e}")
         return ResponseModel(status=500, message="Failed to delete BU", error=str(e))
 
+@router.get("/bu/by-division/{division_id}", response_model=ResponseModel, response_model_exclude_none=True)
+async def get_bu_by_division(
+    division_id: str,
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Retrieve all Business Units under a specific Division ID.
+
+    - Requires authenticated user.
+    - Validates existence of BUs for the given division.
+    - Returns 404 if none found.
+    - Converts ORM objects to Pydantic models.
+    - Handles and logs unexpected errors.
+    """
+    try:
+        bu_list = await DimBUService.get_bu_by_div(db, division_id)
+
+        if not bu_list:
+            return ResponseModel(status=404, message="No BUs found for this Division", data=None)
+
+        # Convert each ORM object to Pydantic model
+        bu_models = [DimBUBase.model_validate(bu) for bu in bu_list]
+
+        return ResponseModel(status=200, message="Success", data=bu_models)
+
+    except Exception as e:
+        logger.error(f"Failed to fetch BUs for division {division_id}: {e}")
+        return ResponseModel(status=500, message="Failed to fetch BUs", data=None, error=str(e))
 
 
+
+
+ 

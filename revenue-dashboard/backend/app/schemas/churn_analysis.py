@@ -9,6 +9,7 @@ class ChurnMetricResponse(BaseModel):
     churn_rate_percent: float
     active_customer_percent:float
     # dynamic level field (optional)
+    division:Optional[str] = None
     business_unit: Optional[str] = None
     main_product: Optional[str] = None
     sub_product: Optional[str] = None
@@ -16,6 +17,7 @@ class ChurnMetricResponse(BaseModel):
     country_code:Optional[str]=None
 
 class ChurnRiskResponse(BaseModel):
+    Division: Optional[str] = None
     Business_Unit: Optional[str] = None
     Main_Product_Name: Optional[str] = None
     Sub_Product_Name: Optional[str] = None
@@ -29,6 +31,7 @@ class ChurnRiskResponse(BaseModel):
 
 class ChurnFilter(BaseModel):
     Month: Optional[List[int]] = None
+    Division: Optional[List[str]] = None
     Business_Unit: Optional[List[str]] = None
     Customer_Country_Code: Optional[List[str]] = None
     Main_Product_Name: Optional[List[str]] = None
@@ -40,6 +43,7 @@ class ChurnFilter(BaseModel):
 
 class ChurnRiskFilter(BaseModel):
     Month: Optional[List[int]] = None
+    Division: Optional[List[str]] = None
     Business_Unit: Optional[List[str]] = None
     Customer_Country_Code: Optional[List[str]] = None
     Main_Product_Name: Optional[List[str]] = None
@@ -53,6 +57,7 @@ class ChurnRequest(BaseModel):
     filters: Optional[ChurnFilter] = None
 
 class RiskPredictionFilterRequest(BaseModel):
+    division: Optional[List[str]] = None
     business_unit: Optional[List[str]] = None
     main_product_name: Optional[List[str]] = None
     sub_product_name: Optional[List[str]] = None

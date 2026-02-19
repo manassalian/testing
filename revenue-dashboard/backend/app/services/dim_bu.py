@@ -50,4 +50,14 @@ class DimBUService:
             logger.error("Error in delete_bu: %s", e)
             raise e
 
+    @staticmethod
+    async def get_bu_by_div(db: AsyncSession, div_id: str) -> Optional[List[DimBUBase]]:
+        try:
+            logger.info("Fetching BU with ID: %s", div_id)
+            return await DimBURepository.get_bu_by_div(db, div_id)
+        except Exception as e:
+            logger.error("Error in get_bu_by_div: %s", e)
+            raise e
 
+
+ 

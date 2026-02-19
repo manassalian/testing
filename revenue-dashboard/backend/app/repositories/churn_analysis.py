@@ -29,6 +29,7 @@ class ChurnMetricRepository:
             # ---------------------------------------------------
             distinct_query = (
                 select(
+                    SubscriptionRevenueLabeled.Division,
                     SubscriptionRevenueLabeled.Business_Unit,
                     SubscriptionRevenueLabeled.Main_Product_Name,
                     SubscriptionRevenueLabeled.Sub_Product_Name,
@@ -187,6 +188,7 @@ class ChurnMetricRepository:
             ACTIVE_ONLY_FILTERS = {"Month"}
 
             ALLOWED_FILTER_COLUMNS = {
+                "Division",
                 "Business_Unit",
                 "Main_Product_Name",
                 "Sub_Product_Name",
@@ -225,6 +227,7 @@ class ChurnMetricRepository:
             # ---------------------------------------------------
             churned_query = select(
                 cast(SubscriptionRevenueLabeled.Churn_Month, Integer).label("churn_month"),
+                SubscriptionRevenueLabeled.Division,
                 SubscriptionRevenueLabeled.Business_Unit,
                 SubscriptionRevenueLabeled.Main_Product_Name,
                 SubscriptionRevenueLabeled.Sub_Product_Name,
@@ -245,6 +248,7 @@ class ChurnMetricRepository:
             # ---------------------------------------------------
             active_query = select(
                 cast(SubscriptionRevenueLabeled.Month, Integer).label("month"),
+                SubscriptionRevenueLabeled.Division,
                 SubscriptionRevenueLabeled.Business_Unit,
                 SubscriptionRevenueLabeled.Main_Product_Name,
                 SubscriptionRevenueLabeled.Sub_Product_Name,

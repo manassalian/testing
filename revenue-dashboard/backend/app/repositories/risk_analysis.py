@@ -14,6 +14,7 @@ logger = logging.getLogger(__name__)
 class RiskAnalysisRepository:
     # Whitelist of allowed filter columns for security
     ALLOWED_FILTER_COLUMNS: Set[str] = {
+        "Division",
         "Business_Unit",
         "Main_Product_Name",
         "Sub_Product_Name",
@@ -62,6 +63,7 @@ class RiskAnalysisRepository:
             # STEP 1: BASE QUERY
             # ---------------------------------------------------
             query = select(
+                RFChurnPrediction.Division,
                 RFChurnPrediction.Business_Unit,
                 RFChurnPrediction.Main_Product_Name,
                 RFChurnPrediction.Sub_Product_Name,
@@ -82,6 +84,7 @@ class RiskAnalysisRepository:
             # STEP 3: GROUP BY
             # ---------------------------------------------------
             query = query.group_by(
+                RFChurnPrediction.Division,
                 RFChurnPrediction.Business_Unit,
                 RFChurnPrediction.Main_Product_Name,
                 RFChurnPrediction.Sub_Product_Name,
@@ -164,6 +167,7 @@ class RiskAnalysisRepository:
     async def get_risk_predictions_paginated(
             cls,
             db: AsyncSession,
+            division: list | None = None,
             business_unit: list | None = None,
             main_product_name: list | None = None,
             sub_product_name: list | None = None,
@@ -180,6 +184,7 @@ class RiskAnalysisRepository:
             # Base Query (DISTINCT selection)
             # -----------------------------------------
             base_query =  select(
+                RFChurnPrediction.Division,
                 RFChurnPrediction.Business_Unit,
                 RFChurnPrediction.Main_Product_Name,
                 RFChurnPrediction.Sub_Product_Name,
@@ -192,6 +197,10 @@ class RiskAnalysisRepository:
             ).distinct()
 
             conditions = []
+            if division:
+                conditions.append(
+                    RFChurnPrediction.Division.in_(division)
+                )
 
             if business_unit:
                 conditions.append(

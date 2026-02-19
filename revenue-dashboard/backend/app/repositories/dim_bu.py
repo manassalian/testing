@@ -2,7 +2,7 @@ import logging
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, delete, func
 from typing import List, Optional
-from ..models.silver_layer import DimBU
+from ..models.silver_layer import DimBU,FactCustomerProductBU
 from ..schemas.dim_bu import DimBUBase, DimBUCreate
 
 class DimBURepository:
@@ -66,4 +66,28 @@ class DimBURepository:
             await db.rollback()
             return False
 
+    @classmethod
+    async def get_bu_by_div(cls, db: AsyncSession, div_id: str) -> Optional[List[DimBUBase]]:
+        """
+        Fetch BUs by Division ID, but only include BUs that exist in FactCustomerProductBU.
+        """
+        try:
+            # Subquery to get all BU IDs present in FactCustomerProductBU
+            subquery = select(FactCustomerProductBU.bu_id).distinct()
 
+            # Main query: select BUs by division and filter with the subquery
+            query = (
+                select(DimBU)
+                .where(DimBU.div_id == div_id)
+                .where(DimBU.bu_id.in_(subquery))
+            )
+
+            result = await db.execute(query)
+            return result.scalars().all()
+
+        except Exception as e:
+            logging.error(f"Failed to fetch BU by division {div_id}: {e}")
+            return None
+
+
+ 
