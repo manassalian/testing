@@ -1,1 +1,1 @@
-export * from './useDiagnosticKPIs.tsx';
+export * from './kpi/useDiagnosticKPIs';

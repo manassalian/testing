@@ -25,3 +25,36 @@ export interface ChurnMetricApiResponse {
   churn_month?: number;  // YYYYMM format
   churn_status?: string;  // "Churned" | "Active"
 }
+
+export interface ChurnFilter {
+  Month?: number[];
+  Business_Unit?: string[];
+  Customer_Country_Code?: string[];
+  Main_Product_Name?: string[];
+  Sub_Product_Name?: string[];
+  Product_Item_Name?: string[];
+  Churn_Status?: string[];
+  Churn_Month?: number[];
+}
+
+export interface ChurnMetricResponse {
+  churned_customers: number;
+  active_customers: number;
+  total_customers: number;
+  churn_rate_percent: number;
+  active_customer_percent: number;
+  business_unit?: string;
+  main_product?: string;
+  sub_product?: string;
+  product_item?: string;
+  country_code?: string;
+  churn_month?: number;
+  churn_status?: string;
+}
+
+export interface ChurnTimelineResponse {
+  churn_month: number;
+  churned_count: number;
+  active_count: number;
+  churn_rate_percent: number;
+}

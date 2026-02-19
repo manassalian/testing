@@ -1,56 +1,21 @@
 /**
  * Custom Hooks Index
  * Central export point for all custom hooks
+ * Re-exports from domain subdirectories for backward compatibility
  */
 
-export * from './usePortfolioKPIs';
-export * from './useBUKPIs';
-export * from './useRevenueTrend';
-export * from './useBusinessUnits';
-export * from './useProductsInBU';
-export * from './useProductChurnRisk';
-export * from './useChannelUsage';
-export * from './useProductKPIs';
-export * from './useSubProducts';
-export * from './useSubProductKPIs';
-export * from './useProductItems';
-export * from './useProductItemMonthlyRevenue';
-export * from './useProductItemRevenueMetrics';
+// Domain subdirectory exports
+export * from './revenue';
+export * from './support';
+export * from './churn';
+export * from './risk';
+export * from './customer';
+export * from './kpi';
+export * from './hierarchy';
 
-export * from './useTicketTrends';
-export * from './useItemKPIs';
-export * from './useCustomerActivityMap';
-export * from './useCustomerJourney';
-export * from './useChurnTimeline';
-export * from './useTopCustomers';
-export * from './useCustomerRevenueTimeline';
-export * from './useSupportEngagement';
-export * from './useProductPortfolio';
-export * from './useRevenueStability';
-export * from './useCustomerTicketHistory';
+// Utility hooks (remain at root level)
+export * from './useAuthenticatedQuery';
+export * from './useApi';
+
+// Types re-export (backward compatibility)
 export * from '../types/revenue';
-
-// API Integration Hooks
-export * from './useOverallSupportMetrics';
-export * from './useBUSupportMetrics';
-export * from './useMainProductSupportMetrics';
-export * from './useSubProductSupportMetrics';
-export * from './useProductItemSupportMetrics';
-export * from './useOverallRevenueMetrics';
-export * from './useBURevenueMetrics';
-export * from './useProductRevenueInBU';
-export * from './useProductItemRevenueInSubProduct';
-export * from './useProductRevenueMetrics';
-export * from './useProductSupportMetrics';
-export * from './useSubProductRevenueMetrics';
-export * from './useSubProductSupportMetrics';
-export * from './useOverallMonthlyRevenue';
-export * from './useBUMonthlyRevenue';
-export * from './useProductMonthlyRevenue';
-export * from './useSubProductMonthlyRevenue';
-export * from './useMonthlyTicketVolume';
-export * from './useDiagnosticKPIs';
-export * from './useCaseStatusBreakdown';
-export * from './useOpenedVsResolvedTimeline';
-export * from './useRiskBucketDistribution';
-export * from './useChurnData';
