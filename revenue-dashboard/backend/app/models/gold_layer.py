@@ -36,7 +36,7 @@ class MVCaseData(Base):
     Resolved_YYYYMM = Column(Integer)
     CaseNumber = Column(String, primary_key=True)
     CaseType = Column(String)
-    Division= Column(String)
+    Division  = Column(String)
     ServiceBusinessUnit = Column(String)
     MainProductName = Column(String)
     SubProductName = Column(String)
@@ -47,3 +47,4 @@ class MVCaseData(Base):
     ContactChannel = Column(String)
     MasterdataCode = Column(String)
     Account_Name = Column(String)
+

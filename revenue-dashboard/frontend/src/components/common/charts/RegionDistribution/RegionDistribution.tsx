@@ -4,6 +4,7 @@ import { ChevronDown, Check, ZoomIn, ZoomOut } from 'lucide-react';
 import { cn } from '@/utils/classnames';
 import { ChartLoader } from '@/components/common';
 import { useGeographicRevenueData } from '@/hooks/useGeographicRevenueData';
+import { useGeographicDivisionRevenue } from '@/hooks/customer/useGeographicDivisionRevenue';
 import { getISOFromName } from '@/utils/countryMapping';
 import worldMap from 'world-atlas/countries-110m.json';
 
@@ -25,17 +26,59 @@ interface RegionDistributionProps {
     productName?: string | null;
     subProductName?: string | null;
     itemProductName?: string | null;
+    divisionName?: string | null;
 }
 
-const RegionDistribution: React.FC<RegionDistributionProps> = ({ buId, productName, subProductName, itemProductName }) => {
-    const { isLoading, ...data } = useGeographicRevenueData(buId, productName, subProductName, itemProductName);
+const RegionDistribution: React.FC<RegionDistributionProps> = ({ buId, productName, subProductName, itemProductName, divisionName }) => {
+    // For division-level, use the specialized division hook; otherwise use the general geographic hook
+    const { isLoading, ...data } = divisionName
+        ? useGeographicDivisionRevenue(divisionName)
+        : useGeographicRevenueData(buId, productName, subProductName, itemProductName);
     const [selectedCountry, setSelectedCountry] = useState<string | null>('NO');
     const [hoveredCountry, setHoveredCountry] = useState<string | null>(null);
     const [dropdownOpen, setDropdownOpen] = useState(false);
     const [zoom, setZoom] = useState(100); // 100 = baseline (was 80%), can only zoom IN
 
+    // Debug logging
+    React.useEffect(() => {
+        console.log('[RegionDistribution] Hook data received:', {
+            divisionName,
+            buId,
+            isLoading,
+            dataKeys: Object.keys(data),
+            topCountriesCount: data.topCountries?.length,
+            otherCountriesCount: data.otherCountries?.length,
+            allCountriesCount: data.allCountries?.length,
+            totalCustomers: data.totalCustomers,
+            totalRevenue: data.totalRevenue,
+            hasGetCountryByCode: !!data.getCountryByCode,
+            error: data.error?.message
+        });
+    }, [data, divisionName, buId, isLoading]);
+
     if (isLoading) {
+        console.log('[RegionDistribution] Loading state - showing ChartLoader');
         return <ChartLoader />;
+    }
+
+    // Check for error
+    if (data.error) {
+        console.error('[RegionDistribution] Error in hook:', data.error);
+        return (
+            <div className="w-full h-full flex items-center justify-center">
+                <p className="text-red-500 font-semibold">Error loading geographic data: {data.error.message}</p>
+            </div>
+        );
+    }
+
+    // Check if no data
+    if (!data.allCountries || data.allCountries.length === 0) {
+        console.warn('[RegionDistribution] No data available to display');
+        return (
+            <div className="w-full h-full flex items-center justify-center">
+                <p className="text-slate-400 font-semibold">No geographic data available</p>
+            </div>
+        );
     }
 
     const handleCountrySelect = (code: string) => {

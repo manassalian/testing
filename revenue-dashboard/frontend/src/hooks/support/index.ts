@@ -12,3 +12,5 @@ export * from './useTicketTrends';
 export * from './useOpenVsClosedTickets';
 export * from './useSupportEngagement';
 export * from './useSupportCaseMetrics';
+export * from './useBacklogTrend';
+export { useDivisionSupportMetrics } from './useDivisionSupportMetrics';

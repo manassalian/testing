@@ -79,4 +79,3 @@ class RFChurnPrediction(Base):
     Division = Column(String, nullable=True)
 
 
-

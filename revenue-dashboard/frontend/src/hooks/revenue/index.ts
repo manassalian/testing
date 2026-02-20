@@ -13,3 +13,5 @@ export * from './useProductItemRevenueInSubProduct';
 export * from './useRevenueStability';
 export * from './useItemRevenueTrend';
 export * from './useRevenueTrend';
+export { useDivisionRevenueMetrics } from './useDivisionRevenueMetrics';
+export { useDivisionMonthlyRevenue } from './useDivisionMonthlyRevenue';

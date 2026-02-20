@@ -39,7 +39,7 @@ import type {
  * ```
  */
 export async function fetchSupportCaseMetrics(
-  level: 'overall' | 'bu' | 'main_product' | 'sub_product' | 'product_item',
+  level: 'overall' | 'bu' | 'main_product' | 'sub_product' | 'product_item' | 'division',
   metricName?: 'status' | 'contact_channel' | 'case_type',
   filters?: CaseStatusFilter
 ): Promise<CaseMetricResponse[]> {

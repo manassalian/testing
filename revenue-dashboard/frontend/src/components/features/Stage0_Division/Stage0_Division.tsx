@@ -12,6 +12,7 @@ import { TabNavigation } from '@/components/common/layout/TabNavigation';
 const BUsList = lazy(() => import('@/components/common/charts/BUsList/BUsList'));
 const BUsByRevenue = lazy(() => import('@/components/common/charts/BUsByRevenue/BUsByRevenue'));
 const RegionDistribution = lazy(() => import('@/components/common/charts/RegionDistribution/RegionDistribution'));
+const MonthlyRevenueChart = lazy(() => import('@/components/common/charts/MonthlyRevenueChart/MonthlyRevenueChart'));
 const ProductsByChurnRisk = lazy(() => import('@/components/common/charts/ProductsByChurnRisk/ProductsByChurnRisk'));
 const ChurnDistribution = lazy(() => import('@/components/common/charts/ChurnDistribution/ChurnDistribution'));
 const MonthlyChurnRate = lazy(() => import('@/components/common/charts/MonthlyChurnRate/MonthlyChurnRate'));
@@ -129,14 +130,13 @@ const Stage0Division: React.FC<Stage0DivisionProps> = React.memo(({ divisionName
                                 <BentoGridItem
                                     size="6x3"
                                     title="Monthly Revenue"
-                                    description="Area/Line chart for division revenue trends"
+                                    description="Line chart for division revenue trends"
                                     showHeader
                                     noPadding
                                 >
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
-                                            <ChartLoader />
-                                            {/* TODO: Create RevenueTrend with divisionName support */}
+                                            <MonthlyRevenueChart divisionName={divisionName} height="100%" />
                                         </Suspense>
                                     </div>
                                 </BentoGridItem>

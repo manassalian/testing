@@ -164,11 +164,12 @@ export function useMonthlyTicketVolume(params: {
           Opened_YYYYMM: dateFilter  // [startMonth, endMonth] → Backend uses SQL BETWEEN
         };
 
-        // Fetch data grouped by BOTH month and status
+        // Fetch data grouped by month
+        // Note: Backend doesn't support extra_dimensions parameter
+        // Status breakdown is included by default with opened_yyyymm metric
         const apiData = await fetchSupportCaseMetrics(
           level,
           'opened_yyyymm',  // Primary dimension: group by month
-          ['status'],       // Extra dimension: also group by status
           monthlyFilters
         );
 

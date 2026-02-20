@@ -6,3 +6,4 @@ export * from './useProductItems';
 export * from './useAuthorizedBUs';
 export * from './useDistinctProducts';
 export * from './useProductPortfolio';
+export { useBUsInDivision } from './useBUsInDivision';
