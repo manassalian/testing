@@ -5,6 +5,7 @@ from enum import Enum
 class CaseMetricType(str, Enum):
     Status = "Status"
     CaseType = "CaseType"
+    Division="Division"
     ServiceBusinessUnit = "ServiceBusinessUnit"
     Opened_YYYYMM = "Opened_YYYYMM"
     Resolved_YYYYMM = "Resolved_YYYYMM"
@@ -23,6 +24,7 @@ class CaseStatusFilter(BaseModel):
 
     Status: Optional[List[str]] = None
     CaseType: Optional[List[str]] = None
+    Division:Optional[List[str]]=None
     ServiceBusinessUnit: Optional[List[str]] = None
     MainProductName: Optional[List[str]] = None
     SubProductName: Optional[List[str]] = None
@@ -44,6 +46,7 @@ class CaseMetricResponse(BaseModel):
     case_type:Optional[str]=None
     opened_yyyymm:Optional[int]=None
     resolved_yyyymm: Optional[int] = None
+    division:Optional[str]=None
     bu: Optional[str] = None
     main_product: Optional[str] = None
     sub_product: Optional[str] = None

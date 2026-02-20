@@ -132,6 +132,7 @@ SUBSCRIPTION_LEVEL_CONFIG = {
 
 CASE_LEVEL_MAP = {
     "overall": None,
+    "division": MVCaseData.Division,
     "bu": MVCaseData.ServiceBusinessUnit,
     "main_product": MVCaseData.MainProductName,
     "sub_product": MVCaseData.SubProductName,
@@ -160,7 +161,6 @@ CHURN_LEVEL_MAP = {
 CHURN_METRIC_MAP = {
     "country_code": SubscriptionRevenueLabeled.Customer_Country_Code,
 }
-
 
 
 

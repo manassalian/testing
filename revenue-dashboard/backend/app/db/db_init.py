@@ -250,114 +250,6 @@ async def create_user_account_table(engine: AsyncEngine):
         raise
 
 
-async def create_mv_subscription_revenue(engine: AsyncEngine):
-    try:
-        logger.info("mv_subscription_revenue Materialized View Creation In Progress")
-
-        async with engine.begin() as conn:
-
-            # Create Materialized View
-            await conn.execute(text("""
-                CREATE MATERIALIZED VIEW IF NOT EXISTS churn_analytics.mv_subscription_revenue AS
-                SELECT 
-                    fsr.date_key,
-                    fsr.bu_id,
-                    db.bu_name,
-                    fsr.product_key,
-                    dd.quarter,
-                    dp.product_name,
-                    dp.sub_product_name,
-                    dp.product_item_name,
-                    fsr.customer_key,
-                    dc.customer,
-                    dc.customer_name,
-                    dc.country_code,
-                    dg.country,
-                    fsr.revenue
-                FROM churn_analytics.fact_subscription_revenue fsr
-                LEFT JOIN churn_analytics.dim_bu db 
-                    ON fsr.bu_id = db.bu_id
-                LEFT JOIN churn_analytics.dim_product dp 
-                    ON fsr.product_key = dp.product_key
-                LEFT JOIN churn_analytics.dim_customer dc  
-                    ON fsr.customer_key = dc.customer_key
-                LEFT JOIN churn_analytics.dim_geography dg 
-                    ON dc.country_code = dg.country_code
-                LEFT JOIN churn_analytics.dim_date dd 
-                    ON fsr.date_key = dd.date_key;
-            """))
-
-            # Indexes
-            await conn.execute(text("""
-                CREATE INDEX IF NOT EXISTS idx_mv_date_customer 
-                ON churn_analytics.mv_subscription_revenue(date_key, customer_key);
-            """))
-
-            await conn.execute(text("""
-                CREATE INDEX IF NOT EXISTS idx_mv_bu_customer 
-                ON churn_analytics.mv_subscription_revenue(bu_id, customer_key);
-            """))
-
-            await conn.execute(text("""
-                CREATE INDEX IF NOT EXISTS idx_mv_product 
-                ON churn_analytics.mv_subscription_revenue(product_key);
-            """))
-
-            await conn.execute(text("""
-                CREATE INDEX IF NOT EXISTS idx_mv_subproduct 
-                ON churn_analytics.mv_subscription_revenue(sub_product_name);
-            """))
-
-            await conn.execute(text("""
-                CREATE INDEX IF NOT EXISTS idx_mv_item 
-                ON churn_analytics.mv_subscription_revenue(product_item_name);
-            """))
-
-        logger.info("mv_subscription_revenue Materialized View Created Or Already Exists")
-
-    except Exception as e:
-        logger.error("Error Creating mv_subscription_revenue Materialized View: %s", str(e))
-        raise
-
-
-async def create_mv_case_data(engine: AsyncEngine):
-    try:
-        logger.info("mv_case_data Materialized View Creation In Progress")
-        async with engine.begin() as conn:
-            # Create Materialized View
-            await conn.execute(text("""
-                CREATE MATERIALIZED VIEW IF NOT EXISTS churn_analytics.mv_case_data AS
-                SELECT 
-                    cd."Opened_YYYYMM",
-                    cd."Resolved_YYYYMM",
-                    cd."CaseNumber",
-                    cd."CaseType",
-                    cd."ServiceBusinessUnit",
-                    bp."MainProductName",
-                    bp."SubProductName",
-                    bp."ProductItemName",
-                    cd."SalesItemNumber",
-                    cd."SalesItemName",
-                    cd."Status",
-                    cd."ContactChannel",
-                    cd."MasterdataCode",
-                    cd."Account_Name"
-                FROM raw_layer.case_data cd
-                LEFT JOIN raw_layer.bridge_product_sale_item_number bp 
-                    ON cd."SalesItemNumber" = bp."MasterdataCode";
-            """))
-
-            # Create Unique Index (Required for CONCURRENT refresh)
-            await conn.execute(text("""
-                CREATE UNIQUE INDEX IF NOT EXISTS idx_mv_case_data_unique
-                ON churn_analytics.mv_case_data ("CaseNumber");
-            """))
-
-        logger.info("mv_case_data Materialized View Created Or Already Exists")
-    except Exception as e:
-        logger.error("Error Creating mv_case_data Materialized View: %s", str(e))
-        raise
-
 async def create_subscription_revenue_labeled_table(engine: AsyncEngine):
     try:
         logger.info("subscription_revenue_labeled Table Creation In Progress")
@@ -385,6 +277,7 @@ async def create_subscription_revenue_labeled_table(engine: AsyncEngine):
                     "Avg_Revenue" float8 NULL,
                     "Churn_Month" text NULL,
                     id bigserial NOT NULL,
+                    "Division" text NULL,
                     CONSTRAINT subscription_revenue_labeled_pkey PRIMARY KEY (id)
                 );
             """))
@@ -451,6 +344,7 @@ async def create_rf_churn_predictions_table(engine: AsyncEngine):
                     "Risk_Score_Category" VARCHAR(50) NULL,
                     "Prediction_Timestamp" TIMESTAMP DEFAULT CURRENT_TIMESTAMP NULL,
                     id SERIAL4 NOT NULL,
+                    "Division" text NULL,
                     CONSTRAINT rf_churn_predictions_pkey PRIMARY KEY (id)
                 );
             """))
@@ -488,5 +382,125 @@ async def create_rf_churn_predictions_table(engine: AsyncEngine):
         logger.error("Error Creating rf_churn_predictions Table: %s", str(e))
         raise
  
- 
 
+async def create_mv_subscription_revenue(engine: AsyncEngine):
+    try:
+        logger.info("mv_subscription_revenue Materialized View Creation In Progress")
+        async with engine.begin() as conn:
+            # Drop existing materialized view (drops indexes automatically)
+            await conn.execute(text("""
+                DROP MATERIALIZED VIEW IF EXISTS churn_analytics.mv_subscription_revenue;
+            """))
+            # Create materialized view
+            await conn.execute(text("""
+                CREATE MATERIALIZED VIEW churn_analytics.mv_subscription_revenue
+                TABLESPACE pg_default
+                AS 
+                SELECT 
+                    fsr.date_key,
+                    dd2.division_name,
+                    fsr.bu_id,
+                    db.bu_name,
+                    fsr.product_key,
+                    dd.quarter,
+                    dp.product_name,
+                    dp.sub_product_name,
+                    dp.product_item_name,
+                    fsr.customer_key,
+                    dc.customer,
+                    dc.customer_name,
+                    dc.country_code,
+                    dg.country,
+                    fsr.revenue
+                FROM churn_analytics.fact_subscription_revenue fsr
+                LEFT JOIN churn_analytics.dim_bu db 
+                    ON fsr.bu_id::text = db.bu_id::text
+                LEFT JOIN churn_analytics.dim_product dp 
+                    ON fsr.product_key = dp.product_key
+                LEFT JOIN churn_analytics.dim_customer dc 
+                    ON fsr.customer_key = dc.customer_key
+                LEFT JOIN churn_analytics.dim_geography dg 
+                    ON dc.country_code = dg.country_code
+                LEFT JOIN churn_analytics.dim_date dd 
+                    ON fsr.date_key = dd.date_key
+                LEFT JOIN churn_analytics.dim_division dd2 
+                    ON db.div_id::text = dd2.div_id::text
+                WITH DATA;
+            """))
+            # Recreate indexes
+            await conn.execute(text("""
+                CREATE INDEX idx_mv_bu_customer 
+                ON churn_analytics.mv_subscription_revenue (bu_id, customer_key);
+            """))
+            await conn.execute(text("""
+                CREATE INDEX idx_mv_date_customer 
+                ON churn_analytics.mv_subscription_revenue (date_key, customer_key);
+            """))
+            await conn.execute(text("""
+                CREATE INDEX idx_mv_division 
+                ON churn_analytics.mv_subscription_revenue (division_name);
+            """))
+            await conn.execute(text("""
+                CREATE INDEX idx_mv_item 
+                ON churn_analytics.mv_subscription_revenue (product_item_name);
+            """))
+            await conn.execute(text("""
+                CREATE INDEX idx_mv_product 
+                ON churn_analytics.mv_subscription_revenue (product_key);
+            """))
+            await conn.execute(text("""
+                CREATE INDEX idx_mv_subproduct 
+                ON churn_analytics.mv_subscription_revenue (sub_product_name);
+            """))
+        logger.info("mv_subscription_revenue Materialized View Created Successfully")
+    except Exception as e:
+        logger.error("Error Creating mv_subscription_revenue Materialized View: %s", str(e))
+        raise
+ 
+async def create_mv_case_data(engine: AsyncEngine):
+    try:
+        logger.info("mv_case_data Materialized View Creation In Progress")
+        async with engine.begin() as conn:
+            # Drop existing materialized view
+            await conn.execute(text("""
+                DROP MATERIALIZED VIEW IF EXISTS churn_analytics.mv_case_data;
+            """))
+            # Create materialized view
+            await conn.execute(text("""
+                CREATE MATERIALIZED VIEW churn_analytics.mv_case_data AS
+                SELECT 
+                    cd."Opened_YYYYMM",
+                    cd."Resolved_YYYYMM",
+                    cd."CaseNumber",
+                    cd."CaseType",
+                    dd.division_name AS "Divsion",
+                    cd."ServiceBusinessUnit",
+                    bp."MainProductName",
+                    bp."SubProductName",
+                    bp."ProductItemName",
+                    cd."SalesItemNumber",
+                    cd."SalesItemName",
+                    cd."Status",
+                    cd."ContactChannel",
+                    cd."MasterdataCode",
+                    cd."Account_Name"
+                FROM raw_layer.case_data cd
+                LEFT JOIN raw_layer.bridge_product_sale_item_number bp 
+                    ON cd."SalesItemNumber" = bp."MasterdataCode"
+                LEFT JOIN churn_analytics.dim_bu db 
+                    ON db.bu_name = bp."BU_UnitName"
+                LEFT JOIN churn_analytics.dim_division dd 
+                    ON db.div_id = dd.div_id
+                WITH DATA;
+            """))
+            # Create unique index
+            await conn.execute(text("""
+                CREATE UNIQUE INDEX idx_mv_case_data_unique
+                ON churn_analytics.mv_case_data ("CaseNumber");
+            """))
+        logger.info("mv_case_data Materialized View Created Successfully")
+    except Exception as e:
+        logger.error("Error Creating mv_case_data Materialized View: %s", str(e))
+        raise
+ 
+ 
