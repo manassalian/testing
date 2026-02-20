@@ -23,6 +23,7 @@ import { ChurnRateMetrics, ChurnDistributionData } from '@/types/churn';
 import ChurnMapper from '@/services/mapper/churn';
 
 interface ChurnDataParams {
+  divisionName?: string | null;
   buId?: string | null;
   productName?: string | null;
   subProductName?: string | null;
@@ -50,7 +51,7 @@ interface ChurnDataResult {
  * Single API call provides data for both KPI and distribution chart
  */
 export function useChurnData(params?: ChurnDataParams): ChurnDataResult {
-  const { buId, productName, subProductName, productItemName } = params || {};
+  const { divisionName, buId, productName, subProductName, productItemName } = params || {};
 
   // Get BU name from store (if buId provided)
   const buName = useSelectedBuStore(state => state.selectedBuName);
@@ -64,10 +65,11 @@ export function useChurnData(params?: ChurnDataParams): ChurnDataResult {
   else if (subProductName) level = 'sub_product';
   else if (productName) level = 'main_product';
   else if (buId) level = 'business_unit';
+  else if (divisionName) level = 'division';
 
   // ✅ OPTIMIZED: Single query key for both KPI and chart
   const { data, isLoading, error } = useAuthenticatedQuery({
-    queryKey: ['churn-data', level, buId, productName, subProductName, productItemName, dateRange.startMonth, dateRange.endMonth],
+    queryKey: ['churn-data', level, divisionName, buId, productName, subProductName, productItemName, dateRange.startMonth, dateRange.endMonth],
     queryFn: async () => {
       if (import.meta.env.DEV) {
         console.log('[useChurnData] 🔵 Fetching unified churn data for level:', level);
@@ -75,6 +77,10 @@ export function useChurnData(params?: ChurnDataParams): ChurnDataResult {
 
       // Build filters
       const filters: Record<string, any> = {};
+
+      if (divisionName) {
+        filters.Division = [divisionName];
+      }
 
       if (buId && buName) {
         filters.Business_Unit = [buName];

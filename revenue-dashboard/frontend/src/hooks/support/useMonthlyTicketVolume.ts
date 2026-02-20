@@ -49,13 +49,14 @@ function formatMonth(monthKey: number): string {
  * Determine API level and build filters based on parameters
  */
 function getLevelAndFilters(params: {
+  divisionName?: string | null;
   buId?: string | null;
   buName?: string | null;
   productName?: string | null;
   subProductName?: string | null;
   itemProductName?: string | null;
 }): { level: string; filters: CaseStatusFilter } {
-  const { buId, buName, productName, subProductName, itemProductName } = params;
+  const { divisionName, buId, buName, productName, subProductName, itemProductName } = params;
 
   if (itemProductName) {
     console.log('[useMonthlyTicketVolume] ✅ Using product_item level with filter:', itemProductName);
@@ -88,6 +89,13 @@ function getLevelAndFilters(params: {
     };
   }
 
+  if (divisionName) {
+    return {
+      level: 'division',
+      filters: { Division: [divisionName] }
+    };
+  }
+
   return {
     level: 'overall',
     filters: {}
@@ -99,12 +107,13 @@ function getLevelAndFilters(params: {
  * Filters by date range from store
  */
 export function useMonthlyTicketVolume(params: {
+  divisionName?: string | null;
   buId?: string | null;
   productName?: string | null;
   subProductName?: string | null;
   itemProductName?: string | null;
 } = {}): MonthlyTicketVolumeResult {
-  const { buId, productName, subProductName, itemProductName } = params;
+  const { divisionName, buId, productName, subProductName, itemProductName } = params;
 
   // Get BU name from store (if buId provided)
   const buName = useSelectedBuStore(state => state.selectedBuName);
@@ -121,7 +130,8 @@ export function useMonthlyTicketVolume(params: {
   const requiredStage = itemProductName ? 'product_item' :
     subProductName ? 'sub_product' :
       productName ? 'product' :
-        buId ? 'bu' : 'overall';
+        buId ? 'bu' :
+          divisionName ? 'division' : 'overall';
 
   // CRITICAL: If we are on BU stage, we MUST have a BU name to filter correctly
   const hasRequiredBuName = (requiredStage !== 'bu') || !!buName;
@@ -132,7 +142,7 @@ export function useMonthlyTicketVolume(params: {
 
   const { data, isLoading, error } = useAuthenticatedQuery({
     // FIXED: Added buName to queryKey to force refresh when store updates name
-    queryKey: ['monthly-ticket-volume-v3', dateRange.startMonth, dateRange.endMonth, buId, buName, productName, subProductName, itemProductName],
+    queryKey: ['monthly-ticket-volume-v3', dateRange.startMonth, dateRange.endMonth, divisionName, buId, buName, productName, subProductName, itemProductName],
     enabled: isEnabled,  // Only fetch when date range and BU name are valid
     staleTime: 5 * 60 * 1000,  // Cache for 5 minutes
     refetchOnWindowFocus: false,

@@ -29,7 +29,7 @@ import type {
  * ```
  */
 export async function getAllDivisions(): Promise<Division[]> {
-  const response = await apiFetch<ApiResponse<Division[]>>('/api/v1/dim/division');
+  const response = await apiFetch<ApiResponse<Division[]>>('/dim/division');
   return response.data || [];
 }
 
@@ -48,7 +48,7 @@ export async function getAllDivisions(): Promise<Division[]> {
  */
 export async function getDivisionById(divId: string): Promise<Division> {
   const response = await apiFetch<ApiResponse<Division>>(
-    `/api/v1/dim/division/${divId}`
+    `/dim/division/${divId}`
   );
   if (!response.data) {
     throw new Error(`Division ${divId} not found`);
@@ -76,7 +76,7 @@ export async function createDivision(
   divisionData: DivisionCreate
 ): Promise<{ div_id: string }> {
   const response = await apiFetch<ApiResponse<{ div_id: string }>>(
-    '/api/v1/dim/division',
+    '/dim/division',
     {
       method: 'POST',
       body: JSON.stringify(divisionData),
@@ -102,7 +102,7 @@ export async function createDivision(
  * ```
  */
 export async function deleteDivision(divId: string): Promise<void> {
-  await apiFetch<ApiResponse>(`/api/v1/dim/division/${divId}`, {
+  await apiFetch<ApiResponse>(`/dim/division/${divId}`, {
     method: 'DELETE',
   });
 }

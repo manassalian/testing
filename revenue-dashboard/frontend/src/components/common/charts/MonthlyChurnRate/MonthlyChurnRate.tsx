@@ -5,6 +5,7 @@ import { useSelectedBuStore } from '@/store/selectedBuStore';
 import { ChartLoader } from '@/components/common';
 
 interface MonthlyChurnRateProps {
+  divisionName?: string | null;
   buId?: string | null;
   productName?: string | null;
   subProductName?: string | null;
@@ -13,6 +14,7 @@ interface MonthlyChurnRateProps {
 }
 
 const MonthlyChurnRate: React.FC<MonthlyChurnRateProps> = ({
+  divisionName,
   buId,
   productName,
   subProductName,
@@ -23,7 +25,7 @@ const MonthlyChurnRate: React.FC<MonthlyChurnRateProps> = ({
   const selectedBuName = useSelectedBuStore(state => state.selectedBuName);
   const buName = buId ? selectedBuName : null;
 
-  const { data, isLoading, error } = useMonthlyChurnRate(buName, productName, subProductName, itemProductName);
+  const { data, isLoading, error } = useMonthlyChurnRate(buName, productName, subProductName, itemProductName, divisionName);
 
   if (isLoading) {
     return <ChartLoader />;

@@ -48,12 +48,13 @@ function formatMonthLabel(month: number): string {
  * Merges by month
  */
 export function useOpenedVsResolvedTimeline(params: {
+  divisionName?: string | null;
   buName?: string | null;
   productName?: string | null;
   subProductName?: string | null;
   itemProductName?: string | null;
 } = {}): OpenedVsResolvedTimelineResult {
-  const { buName, productName, subProductName, itemProductName } = params;
+  const { divisionName, buName, productName, subProductName, itemProductName } = params;
 
   // Always get BU name from store (don't trust the parameter as it might be an ID)
   const selectedBuName = useSelectedBuStore(state => state.selectedBuName);
@@ -71,6 +72,7 @@ export function useOpenedVsResolvedTimeline(params: {
     : subProductName ? 'sub_product'
     : productName ? 'main_product'
     : effectiveBuName ? 'bu'
+    : divisionName ? 'division'
     : 'overall';
 
   // Map level to activeStage value
@@ -78,6 +80,7 @@ export function useOpenedVsResolvedTimeline(params: {
     : subProductName ? 'sub_product'
     : productName ? 'product'
     : effectiveBuName ? 'bu'
+    : divisionName ? 'division'
     : 'overall';
 
   if (import.meta.env.DEV) {
@@ -90,7 +93,7 @@ export function useOpenedVsResolvedTimeline(params: {
   }
 
   const { data, isLoading, error } = useAuthenticatedQuery({
-    queryKey: ['opened-vs-resolved-timeline', level, effectiveBuName, productName, subProductName, itemProductName, dateRange.startMonth, dateRange.endMonth],
+    queryKey: ['opened-vs-resolved-timeline', level, divisionName, effectiveBuName, productName, subProductName, itemProductName, dateRange.startMonth, dateRange.endMonth],
     enabled: activeStage === requiredStage && isDateRangeValid(dateRange),
     staleTime: 5 * 60 * 1000,  // 5 minutes
     queryFn: async () => {
@@ -100,6 +103,9 @@ export function useOpenedVsResolvedTimeline(params: {
       const baseFilters: any = {};
 
       // Add level-specific filters
+      if (divisionName && level === 'division') {
+        baseFilters.Division = [divisionName];
+      }
       if (effectiveBuName && level === 'bu') {
         baseFilters.ServiceBusinessUnit = [effectiveBuName];
       }

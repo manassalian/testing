@@ -18,6 +18,8 @@ import { useDistinctProducts } from '@/hooks/useDistinctProducts';
 import { useAuth } from '@/contexts/AuthContext';
 import { LandingPage } from '@/components/features/Landing/LandingPage';
 import { useSelectedBuStore } from '@/store/selectedBuStore';
+import { useSelectedDivisionStore } from '@/store/selectedDivisionStore';
+import { useDivisions } from '@/hooks/hierarchy/useDivisions';
 import { slugify } from '@/utils/slugs';
 
 // DEBUG: Check data generation
@@ -25,6 +27,7 @@ import '@/mocks/data/dataStats';
 
 // --- Types ---
 type ScopeState = {
+    divisionId: string | null;
     buId: string | null;
     productId: string | null;
     subProductId: string | null;
@@ -42,18 +45,32 @@ const App: React.FC = () => {
     // --- URL State Derivation ---
     const activeView = location.pathname.startsWith('/investigation') ? 'drilldown' : 'portfolio';
 
-    // Route uses Slugs: /investigation/:buSlug/:productSlug/:itemSlug
+    // Route uses Slugs: /investigation/:divisionSlug?/:buSlug?/:productSlug?/:itemSlug?
     const insightsMatch = matchPath(
-        { path: "/investigation/:buSlug?/:productSlug?/:itemSlug?" },
+        { path: "/investigation/:divisionSlug?/:buSlug?/:productSlug?/:itemSlug?" },
         location.pathname
     );
 
-    const params = (insightsMatch?.params || {}) as { buSlug?: string; productSlug?: string; itemSlug?: string };
+    const params = (insightsMatch?.params || {}) as { divisionSlug?: string; buSlug?: string; productSlug?: string; itemSlug?: string };
+    const divisionSlug = params.divisionSlug || null;
     const buSlug = params.buSlug || null;
     const productSlug = params.productSlug || null;
     const itemSlug = params.itemSlug || null;
 
     // --- Resolve Slugs to IDs ---
+    // 0. Resolve Division ID from params.divisionSlug
+    const divisions = useDivisions();
+    const divisionOptions = useMemo(() => {
+        if (!divisions || divisions.length === 0) return [];
+        return divisions.map(div => ({ id: div.id, name: div.name }));
+    }, [divisions]);
+
+    const resolvedDivisionId = useMemo(() => {
+        if (!divisionSlug) return null;
+        const match = divisionOptions.find(d => slugify(d.name) === divisionSlug);
+        return match ? match.id : null;
+    }, [divisionSlug, divisionOptions]);
+
     // 1. Resolve BU ID from params.buSlug using Dimension API (faster)
     const { businessUnits: distinctBUs } = useDistinctBusinessUnits();
     const buOptions = useMemo(() => {
@@ -122,12 +139,13 @@ const App: React.FC = () => {
 
 
     const scope = useMemo<ScopeState>(() => ({
+        divisionId: resolvedDivisionId,
         buId: resolvedBuId,
         productId: resolvedProductId,
         subProductId: null, // Skipped in hierarchy
         itemId: resolvedItemId,
         customerId: null
-    }), [resolvedBuId, resolvedProductId, resolvedItemId]);
+    }), [resolvedDivisionId, resolvedBuId, resolvedProductId, resolvedItemId]);
 
     const [timeWindow, setTimeWindow] = useState('1y');
     const [searchQuery, setSearchQuery] = useState('');
@@ -147,6 +165,7 @@ const App: React.FC = () => {
     // Moved up for scope resolution logic
 
     // --- Derived Data ---
+    const currentDivision = useMemo(() => divisionOptions.find(d => d.id === scope.divisionId), [scope.divisionId, divisionOptions]);
     const currentBU = useMemo(() => buOptions.find(b => b.id === scope.buId), [scope.buId, buOptions]);
 
     // 1. Product Options for Sidebar (from Dimension API)
@@ -173,6 +192,19 @@ const App: React.FC = () => {
     // --- Store Sync ---
     const setSelectedBu = useSelectedBuStore(state => state.setSelectedBu);
     const clearSelectedBu = useSelectedBuStore(state => state.clearSelectedBu);
+    const setSelectedDivision = useSelectedDivisionStore(state => state.setSelectedDivision);
+    const clearSelectedDivision = useSelectedDivisionStore(state => state.clearSelectedDivision);
+
+    useEffect(() => {
+        if (scope.divisionId) {
+            const division = divisionOptions.find(d => d.id === scope.divisionId);
+            if (division) {
+                setSelectedDivision(scope.divisionId, division.name);
+            }
+        } else if (!scope.divisionId && activeView === 'drilldown') {
+            clearSelectedDivision();
+        }
+    }, [scope.divisionId, divisionOptions, setSelectedDivision, clearSelectedDivision, activeView]);
 
     useEffect(() => {
         if (scope.buId && currentBU) {
@@ -195,11 +227,24 @@ const App: React.FC = () => {
     const updateScope = (key: keyof ScopeState, val: string | null) => {
         // Construct new path based on key and val (IDs)
         // We need to convert IDs to SLUGS for the URL
+        let newDivisionSlug = divisionSlug;
         let newBuSlug = buSlug;
         let newProductSlug = productSlug;
         let newItemSlug = itemSlug;
 
-        if (key === 'buId') {
+        if (key === 'divisionId') {
+            if (val) {
+                const division = divisionOptions.find(d => d.id === val);
+                newDivisionSlug = division ? slugify(division.name) : null;
+            } else {
+                newDivisionSlug = null;
+            }
+            newBuSlug = null;
+            newProductSlug = null;
+            newItemSlug = null;
+            setSearchQuery('');
+        }
+        else if (key === 'buId') {
             if (val) {
                 const bu = buOptions.find(b => b.id === val);
                 newBuSlug = bu ? slugify(bu.name) : null;
@@ -229,6 +274,7 @@ const App: React.FC = () => {
         }
 
         let path = '/investigation';
+        if (newDivisionSlug) path += `/${newDivisionSlug}`;
         if (newBuSlug) path += `/${newBuSlug}`;
         if (newProductSlug) path += `/${newProductSlug}`;
         if (newItemSlug) path += `/${newItemSlug}`;
@@ -236,7 +282,7 @@ const App: React.FC = () => {
         navigate(path);
     };
 
-    const canGoBack = scope.itemId || scope.productId || scope.buId;
+    const canGoBack = scope.itemId || scope.productId || scope.buId || scope.divisionId;
 
     const goBack = () => {
         if (!canGoBack) return; // Prevent action if nowhere to go back to
@@ -244,6 +290,7 @@ const App: React.FC = () => {
         if (scope.itemId) updateScope('itemId', null);
         else if (scope.productId) updateScope('productId', null);
         else if (scope.buId) updateScope('buId', null);
+        else if (scope.divisionId) updateScope('divisionId', null);
     };
 
     if (loading) {
@@ -280,7 +327,8 @@ const App: React.FC = () => {
                     drillDownSelectors={
                         activeView === 'drilldown' ? (
                             <div className="ml-2 mt-1 space-y-3">
-                                <Selector label="Business Unit" value={scope.buId} options={buOptions} onChange={(v: any) => updateScope('buId', v)} />
+                                <Selector label="Division" value={scope.divisionId} options={divisionOptions} onChange={(v: any) => updateScope('divisionId', v)} />
+                                <Selector label="Business Unit" value={scope.buId} options={buOptions} onChange={(v: any) => updateScope('buId', v)} disabled={!scope.divisionId} />
                                 <Selector label="Product" value={scope.productId} options={productOptions} onChange={(v: any) => updateScope('productId', v)} disabled={!scope.buId} />
                                 {/* Sub-Product Selector Removed */}
                                 <Selector label="Product Item" value={scope.itemId} options={productItemOptions} onChange={(v: any) => updateScope('itemId', v)} disabled={!scope.productId} />
@@ -299,7 +347,7 @@ const App: React.FC = () => {
                                 <h1 className="text-xl font-black text-brand-900 tracking-tight">OVERALL PORTFOLIO</h1>
                             )}
 
-                            {activeView === 'drilldown' && scope.buId && (
+                            {activeView === 'drilldown' && (scope.divisionId || scope.buId) && (
                                 <>
                                     <button
                                         onClick={goBack}
@@ -312,13 +360,27 @@ const App: React.FC = () => {
                                     >
                                         <ArrowLeft size={18} />
                                     </button>
-                                    <button
-                                        onClick={() => { updateScope('productId', null); }}
-                                        className={`flex-shrink-0 max-w-[180px] truncate px-4 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-widest shadow-sm transition-all cursor-pointer border ${scope.productId ? 'bg-white text-brand-900 hover:text-brand-700 border-brand-100 hover:border-brand-200' : 'bg-brand-800 text-white border-brand-800 shadow-xl shadow-brand-100'}`}
-                                        title={currentBU?.name}
-                                    >
-                                        {currentBU?.name}
-                                    </button>
+                                    {scope.divisionId && (
+                                        <button
+                                            onClick={() => { updateScope('buId', null); }}
+                                            className={`flex-shrink-0 max-w-[180px] truncate px-4 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-widest shadow-sm transition-all cursor-pointer border ${scope.buId ? 'bg-white text-brand-900 hover:text-brand-700 border-brand-100 hover:border-brand-200' : 'bg-brand-800 text-white border-brand-800 shadow-xl shadow-brand-100'}`}
+                                            title={currentDivision?.name}
+                                        >
+                                            {currentDivision?.name}
+                                        </button>
+                                    )}
+                                    {scope.divisionId && scope.buId && (
+                                        <div className="flex items-center gap-3 animate-in fade-in slide-in-from-left duration-300 flex-shrink-0 min-w-0">
+                                            <ChevronRight size={16} className="text-slate-300 flex-shrink-0" />
+                                            <button
+                                                onClick={() => { updateScope('productId', null); }}
+                                                className={`flex-shrink-0 max-w-[180px] truncate px-4 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-widest shadow-sm transition-all cursor-pointer border ${scope.productId ? 'bg-white text-brand-900 hover:text-brand-700 border-brand-100 hover:border-brand-200' : 'bg-brand-700 text-white border-brand-700 shadow-xl shadow-brand-100'}`}
+                                                title={currentBU?.name}
+                                            >
+                                                {currentBU?.name}
+                                            </button>
+                                        </div>
+                                    )}
                                     {scope.productId && (
                                         <div className="flex items-center gap-3 animate-in fade-in slide-in-from-left duration-300 flex-shrink-0 min-w-0">
                                             <ChevronRight size={16} className="text-slate-300 flex-shrink-0" />

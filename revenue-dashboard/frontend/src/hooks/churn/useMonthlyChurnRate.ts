@@ -35,10 +35,11 @@ interface MonthlyChurnRateResult {
  * @param productName - Optional Product name for product-level filtering
  * @param subProductName - Optional Sub-Product name for sub-product-level filtering
  * @param itemProductName - Optional Product Item name for product-item-level filtering
+ * @param divisionName - Optional Division name for division-level filtering
  */
-export function useMonthlyChurnRate(buName?: string | null, productName?: string | null, subProductName?: string | null, itemProductName?: string | null): MonthlyChurnRateResult {
+export function useMonthlyChurnRate(buName?: string | null, productName?: string | null, subProductName?: string | null, itemProductName?: string | null, divisionName?: string | null): MonthlyChurnRateResult {
   if (import.meta.env.DEV) {
-    console.log('[useMonthlyChurnRate] Hook called with buName:', buName, 'productName:', productName, 'subProductName:', subProductName, 'itemProductName:', itemProductName);
+    console.log('[useMonthlyChurnRate] Hook called with divisionName:', divisionName, 'buName:', buName, 'productName:', productName, 'subProductName:', subProductName, 'itemProductName:', itemProductName);
   }
 
   // Always get BU name from store (don't trust the parameter as it might be an ID)
@@ -53,11 +54,11 @@ export function useMonthlyChurnRate(buName?: string | null, productName?: string
   // Get active stage to prevent fetching when not on correct stage
   const activeStage = useActiveStageStore(state => state.activeStage);
 
-  // Determine level based on parameters
-  const level = itemProductName ? 'product_item' : (subProductName ? 'sub_product' : (productName ? 'main_product' : (buName ? 'business_unit' : 'overall')));
+  // Determine level based on parameters (priority: item > sub > product > bu > division > overall)
+  const level = itemProductName ? 'product_item' : (subProductName ? 'sub_product' : (productName ? 'main_product' : (buName ? 'business_unit' : (divisionName ? 'division' : 'overall'))));
 
   // Map level to activeStage value
-  const requiredStage = itemProductName ? 'product_item' : (subProductName ? 'sub_product' : (productName ? 'product' : (buName ? 'bu' : 'overall')));
+  const requiredStage = itemProductName ? 'product_item' : (subProductName ? 'sub_product' : (productName ? 'product' : (buName ? 'bu' : (divisionName ? 'division' : 'overall'))));
 
   // Debug: Log enabled condition values
   if (import.meta.env.DEV) {
@@ -73,7 +74,7 @@ export function useMonthlyChurnRate(buName?: string | null, productName?: string
 
   const { data, isLoading, error } = useAuthenticatedQuery({
     // Include all level parameters in cache key for proper caching
-    queryKey: ['monthly-churn-rate-timeline', level, buName, productName, subProductName, itemProductName, effectiveBuName, dateRange.startMonth, dateRange.endMonth],
+    queryKey: ['monthly-churn-rate-timeline', level, divisionName, buName, productName, subProductName, itemProductName, effectiveBuName, dateRange.startMonth, dateRange.endMonth],
     queryFn: async () => {
       console.log('[useMonthlyChurnRate] 🚀 Fetching churn timeline data for level:', level);
       if (import.meta.env.DEV) {
@@ -92,6 +93,12 @@ export function useMonthlyChurnRate(buName?: string | null, productName?: string
         if (import.meta.env.DEV) {
           console.log('[useMonthlyChurnRate] 📅 Date range filters (BETWEEN):', { Month: filters.Month, Churn_Month: filters.Churn_Month });
         }
+      }
+
+      // Add Division filter if divisionName provided
+      if (divisionName) {
+        filters.Division = [divisionName];
+        console.log('[useMonthlyChurnRate] ✅ Added Division filter:', divisionName);
       }
 
       // Add BU filter if effectiveBuName provided (preserve across all drill-down levels)

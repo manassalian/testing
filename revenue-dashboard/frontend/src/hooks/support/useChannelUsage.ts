@@ -32,20 +32,20 @@ interface ChannelUsageResult {
  * Fetch channel usage distribution for BU, Product, Sub-Product, or Product Item level
  * Filters by BU/Product/SubProduct/ProductItem and date range from stores
  */
-export function useChannelUsage(buId?: string | null, productName?: string | null, subProductName?: string | null, itemProductName?: string | null): ChannelUsageResult {
+export function useChannelUsage(divisionName?: string | null, buId?: string | null, productName?: string | null, subProductName?: string | null, itemProductName?: string | null): ChannelUsageResult {
   const buName = useSelectedBuStore(state => state.selectedBuName);
   const dateRange = useDateRangeStore(state => state.dateRange);
 
-  console.log('[useChannelUsage] Hook called for buId:', buId, 'productName:', productName, 'subProductName:', subProductName, 'itemProductName:', itemProductName);
+  console.log('[useChannelUsage] Hook called for divisionName:', divisionName, 'buId:', buId, 'productName:', productName, 'subProductName:', subProductName, 'itemProductName:', itemProductName);
 
   // Get active stage to prevent fetching when not on correct stage
   const activeStage = useActiveStageStore(state => state.activeStage);
 
   // Determine level based on parameters
-  const level = itemProductName ? 'product_item' : (subProductName ? 'sub_product' : (productName ? 'main_product' : (buId ? 'bu' : 'overall')));
+  const level = itemProductName ? 'product_item' : (subProductName ? 'sub_product' : (productName ? 'main_product' : (buId ? 'bu' : (divisionName ? 'division' : 'overall'))));
 
   // Determine required stage based on parameters
-  const requiredStage = itemProductName ? 'product_item' : (subProductName ? 'sub_product' : (productName ? 'product' : (buId ? 'bu' : 'overall')));
+  const requiredStage = itemProductName ? 'product_item' : (subProductName ? 'sub_product' : (productName ? 'product' : (buId ? 'bu' : (divisionName ? 'division' : 'overall'))));
 
   // Debug: Log enabled condition values
   if (import.meta.env.DEV) {
@@ -60,7 +60,7 @@ export function useChannelUsage(buId?: string | null, productName?: string | nul
   }
 
   const { data, isLoading, error } = useAuthenticatedQuery({
-    queryKey: ['channel-usage', level, buName, productName, subProductName, itemProductName, dateRange.startMonth, dateRange.endMonth],
+    queryKey: ['channel-usage', level, divisionName, buName, productName, subProductName, itemProductName, dateRange.startMonth, dateRange.endMonth],
     // Only fetch when active stage matches required stage AND date range is valid
     enabled: activeStage === requiredStage && isDateRangeValid(dateRange),
     staleTime: 5 * 60 * 1000,  // 5 minutes
@@ -70,6 +70,9 @@ export function useChannelUsage(buId?: string | null, productName?: string | nul
       // Build filters
       const filters: any = toSupportFilter(dateRange);  // Date range filter
 
+      if (divisionName && level === 'division') {
+        filters.Division = [divisionName];
+      }
       if (buName && level === 'bu') {
         filters.ServiceBusinessUnit = [buName];
       }

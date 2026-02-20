@@ -38,20 +38,25 @@ function getRiskLevel(churnRate: number): 'high' | 'medium' | 'low' {
  *
  * React Query benefits:
  * - Automatic caching (5 min fresh)
- * - Automatic refetch when BU or date range changes
+ * - Automatic refetch when BU, division, or date range changes
  * - Loading/error states handled
  */
-export const useProductChurnRisk = (buId?: string | null) => {
+export const useProductChurnRisk = (buId?: string | null, divisionName?: string | null) => {
   const buName = useSelectedBuStore(state => state.selectedBuName);
   const dateRange = useDateRangeStore(state => state.dateRange);
   const { isAuthenticated, localToken } = useAuth();
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['product-churn-risk', buName, dateRange.startMonth, dateRange.endMonth, isAuthenticated],
+    queryKey: ['product-churn-risk', divisionName, buName, dateRange.startMonth, dateRange.endMonth, isAuthenticated],
     queryFn: async () => {
       console.log('[useProductChurnRisk] Fetching product churn data for BU:', buName);
 
       const filters: any = {};
+
+      // Filter by Division (if provided)
+      if (divisionName) {
+        filters.Division = [divisionName];
+      }
 
       // Filter by Business Unit
       if (buName) {
@@ -83,7 +88,7 @@ export const useProductChurnRisk = (buId?: string | null) => {
 
       return transformed;
     },
-    enabled: isAuthenticated && !!localToken && !!buName && isDateRangeValid(dateRange),
+    enabled: isAuthenticated && !!localToken && (!!buName || !!divisionName) && isDateRangeValid(dateRange),
     staleTime: 5 * 60 * 1000,  // 5 minutes
   });
 

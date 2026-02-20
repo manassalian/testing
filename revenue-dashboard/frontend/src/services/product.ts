@@ -42,7 +42,7 @@ export async function getProductsPaginated(
   limit: number = 50
 ): Promise<PaginatedResponse<Product>> {
   const response = await apiFetch<ApiResponse<PaginatedResponse<Product>>>(
-    `/api/v1/dim/product?offset=${offset}&limit=${limit}`
+    `/dim/product?offset=${offset}&limit=${limit}`
   );
   if (!response.data) {
     throw new Error('Failed to fetch products');
@@ -66,7 +66,7 @@ export async function getProductsPaginated(
  * ```
  */
 export async function getDistinctProducts(): Promise<ProductResponse[]> {
-  return apiFetch<ProductResponse[]>('/api/v1/dim/products');
+  return apiFetch<ProductResponse[]>('/dim/products');
 }
 
 /**
@@ -86,7 +86,7 @@ export async function getProductItems(
   productName: string
 ): Promise<ProductItem[]> {
   return apiFetch<ProductItem[]>(
-    `/api/v1/dim/product/items?product_name=${encodeURIComponent(productName)}`
+    `/dim/product/items?product_name=${encodeURIComponent(productName)}`
   );
 }
 
@@ -105,7 +105,7 @@ export async function getProductItems(
  */
 export async function getProductByKey(productKey: string): Promise<Product> {
   const response = await apiFetch<ApiResponse<Product>>(
-    `/api/v1/dim/product/${productKey}`
+    `/dim/product/${productKey}`
   );
   if (!response.data) {
     throw new Error(`Product ${productKey} not found`);
@@ -134,7 +134,7 @@ export async function createProduct(
   productData: ProductCreate
 ): Promise<{ product_key: string }> {
   const response = await apiFetch<ApiResponse<{ product_key: string }>>(
-    '/api/v1/dim/product',
+    '/dim/product',
     {
       method: 'POST',
       body: JSON.stringify(productData),
@@ -160,7 +160,7 @@ export async function createProduct(
  * ```
  */
 export async function deleteProduct(productKey: string): Promise<void> {
-  await apiFetch<ApiResponse>(`/api/v1/dim/product/${productKey}`, {
+  await apiFetch<ApiResponse>(`/dim/product/${productKey}`, {
     method: 'DELETE',
   });
 }
@@ -180,7 +180,7 @@ export async function deleteProduct(productKey: string): Promise<void> {
  */
 export async function getProductsByBU(buId: string): Promise<Product[]> {
   const response = await apiFetch<ApiResponse<Product[]>>(
-    `/api/v1/dim/product/bu/${buId}`
+    `/dim/product/bu/${buId}`
   );
   return response.data || [];
 }

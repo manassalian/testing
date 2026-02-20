@@ -17,6 +17,7 @@ import { ChartLoader } from '@/components/common';
  */
 
 interface OpenedVsResolvedTimelineProps {
+  divisionName?: string | null;
   buName?: string | null;
   productName?: string | null;
   subProductName?: string | null;
@@ -25,6 +26,7 @@ interface OpenedVsResolvedTimelineProps {
 }
 
 const OpenedVsResolvedTimeline: React.FC<OpenedVsResolvedTimelineProps> = ({
+  divisionName,
   buName,
   productName,
   subProductName,
@@ -32,6 +34,7 @@ const OpenedVsResolvedTimeline: React.FC<OpenedVsResolvedTimelineProps> = ({
   height = 250
 }) => {
   const { data, isLoading, error } = useOpenedVsResolvedTimeline({
+    divisionName,
     buName,
     productName,
     subProductName,

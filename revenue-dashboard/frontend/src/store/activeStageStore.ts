@@ -7,7 +7,7 @@
 
 import { create } from 'zustand';
 
-type StageLevel = 'overall' | 'bu' | 'product' | 'sub_product' | 'product_item';
+type StageLevel = 'overall' | 'division' | 'bu' | 'product' | 'sub_product' | 'product_item';
 
 interface ActiveStageState {
   activeStage: StageLevel | null;

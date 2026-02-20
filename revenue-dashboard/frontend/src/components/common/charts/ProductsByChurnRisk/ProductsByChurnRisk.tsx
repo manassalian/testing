@@ -17,6 +17,7 @@ interface ProductChurnData {
 }
 
 interface ProductsByChurnRiskProps {
+    divisionName?: string | null;
     buId?: string | null;
     height?: number | string;
 }
@@ -46,8 +47,8 @@ const CustomXAxisTick = (props: any) => {
     );
 };
 
-const ProductsByChurnRisk: React.FC<ProductsByChurnRiskProps> = ({ buId, height = '100%' }) => {
-    const { products, isLoading, error } = useProductChurnRisk(buId);
+const ProductsByChurnRisk: React.FC<ProductsByChurnRiskProps> = ({ divisionName, buId, height = '100%' }) => {
+    const { products, isLoading, error } = useProductChurnRisk(buId, divisionName);
 
     // Transform data - Take top 6 for layout
     const data: ProductChurnData[] = (products || []).slice(0, 6);

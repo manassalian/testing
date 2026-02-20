@@ -1,0 +1,98 @@
+import React, { useMemo } from 'react';
+import { DollarSign, TrendingUp, Users, Building2, Package, Ticket } from 'lucide-react';
+import { KPICardProps, KPILoader } from '@/components/common';
+import { useDivisionRevenueMetrics } from '../revenue/useDivisionRevenueMetrics';
+import { formatRevenue } from '@/utils/formatters';
+
+/**
+ * useDivisionKPIs - Division-level KPI data hook
+ * Returns KPI data for a specific Division using real API data
+ *
+ * Fetches from: POST /subscription_revenue/metrics?level=division
+ * With filter: {"division_name": ["Construction & Property Infrastructure"]}
+ *
+ * Shows:
+ * - Total Revenue
+ * - Average Revenue
+ * - Total Customers
+ * - Total Business Units
+ * - Total Products
+ * - Support Tickets (placeholder)
+ */
+
+interface UseDivisionKPIsProps {
+    divisionName?: string | null;
+}
+
+export const useDivisionKPIs = ({ divisionName }: UseDivisionKPIsProps): KPICardProps[] => {
+    // IMPORTANT: Call useMemo FIRST to maintain consistent hook order
+    // This must match the original implementation's hook call order
+
+    // Fetch division-specific revenue metrics (filtered by division_name)
+    // Always call this hook, even if divisionName is null (hook handles it internally)
+    const { totalRevenue, totalCustomers, totalProducts, totalBusinessUnits, averageRevenue, isLoading } = useDivisionRevenueMetrics(divisionName);
+
+    // Memoize the KPIs array
+    const kpis = useMemo(() => {
+        console.log('[useDivisionKPIs] Generating KPIs for division:', divisionName, 'Revenue:', totalRevenue, 'Customers:', totalCustomers);
+
+        return [
+            {
+                id: 'division-total-revenue',
+                label: 'Total Revenue',
+                value: isLoading ? <KPILoader /> : formatRevenue(totalRevenue),
+                trend: '+0% growth', // TODO: Calculate from historical data
+                trendUp: true,
+                icon: DollarSign,
+                color: 'emerald' as const,
+            },
+            {
+                id: 'division-avg-revenue',
+                label: 'Average Revenue',
+                value: isLoading ? <KPILoader /> : formatRevenue(averageRevenue, 2),
+                trend: 'per customer',
+                trendUp: true,
+                icon: TrendingUp,
+                color: 'indigo' as const,
+            },
+            {
+                id: 'division-total-customers',
+                label: 'Total Customers',
+                value: isLoading ? <KPILoader /> : totalCustomers.toLocaleString(),
+                trend: 'active customers',
+                trendUp: true,
+                icon: Users,
+                color: 'blue' as const,
+            },
+            {
+                id: 'division-total-bus',
+                label: 'Business Units',
+                value: isLoading ? <KPILoader /> : totalBusinessUnits.toString(),
+                trend: 'business units',
+                trendUp: true,
+                icon: Building2,
+                color: 'cyan' as const,
+            },
+            {
+                id: 'division-total-products',
+                label: 'Total Products',
+                value: isLoading ? <KPILoader /> : totalProducts.toString(),
+                trend: 'product offerings',
+                trendUp: true,
+                icon: Package,
+                color: 'violet' as const,
+            },
+            {
+                id: 'division-support-tickets',
+                label: 'Support Tickets',
+                value: isLoading ? <KPILoader /> : '0',  // TODO: Integrate support metrics
+                trend: '0% resolved',
+                trendUp: true,
+                icon: Ticket,
+                color: 'amber' as const,
+            },
+        ];
+    }, [divisionName, totalRevenue, totalCustomers, totalProducts, totalBusinessUnits, averageRevenue, isLoading]);
+
+    return kpis;
+};

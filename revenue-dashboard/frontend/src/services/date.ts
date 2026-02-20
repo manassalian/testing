@@ -27,5 +27,5 @@ import type { DateDimension } from './types/api';
  * ```
  */
 export async function getAllDates(): Promise<DateDimension[]> {
-  return apiFetch<DateDimension[]>('/api/v1/dim/dates');
+  return apiFetch<DateDimension[]>('/dim/dates');
 }

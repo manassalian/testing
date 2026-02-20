@@ -40,7 +40,7 @@ import type {
 export async function loginUser(
   credentials: LoginRequest
 ): Promise<AuthTokenResponse> {
-  return apiFetch<AuthTokenResponse>('/api/v1/user/login', {
+  return apiFetch<AuthTokenResponse>('/user/login', {
     method: 'POST',
     body: JSON.stringify(credentials),
   });

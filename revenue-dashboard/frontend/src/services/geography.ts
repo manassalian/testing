@@ -29,7 +29,7 @@ import type {
  * ```
  */
 export async function getAllGeographies(): Promise<Geography[]> {
-  const response = await apiFetch<ApiResponse<Geography[]>>('/api/v1/dim/geography');
+  const response = await apiFetch<ApiResponse<Geography[]>>('/dim/geography');
   return response.data || [];
 }
 
@@ -48,7 +48,7 @@ export async function getAllGeographies(): Promise<Geography[]> {
  */
 export async function getGeographyByCode(countryCode: string): Promise<Geography> {
   const response = await apiFetch<ApiResponse<Geography>>(
-    `/api/v1/dim/geography/${countryCode}`
+    `/dim/geography/${countryCode}`
   );
   if (!response.data) {
     throw new Error(`Geography ${countryCode} not found`);
@@ -75,7 +75,7 @@ export async function getGeographyByCode(countryCode: string): Promise<Geography
 export async function createGeography(
   geographyData: GeographyCreate
 ): Promise<Geography> {
-  const response = await apiFetch<ApiResponse<Geography>>('/api/v1/dim/geography', {
+  const response = await apiFetch<ApiResponse<Geography>>('/dim/geography', {
     method: 'POST',
     body: JSON.stringify(geographyData),
   });
@@ -99,7 +99,7 @@ export async function createGeography(
  * ```
  */
 export async function deleteGeography(countryCode: string): Promise<void> {
-  await apiFetch<ApiResponse>(`/api/v1/dim/geography/${countryCode}`, {
+  await apiFetch<ApiResponse>(`/dim/geography/${countryCode}`, {
     method: 'DELETE',
   });
 }

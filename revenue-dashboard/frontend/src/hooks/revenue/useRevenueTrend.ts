@@ -14,6 +14,7 @@ interface RevenueTrendResult {
  * TODO: Replace with real API call when backend is ready.
  */
 export const useRevenueTrend = (_params: {
+    divisionName?: string | null;
     buId?: string | null;
     productId?: string | null;
     subProductId?: string | null;

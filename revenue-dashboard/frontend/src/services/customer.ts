@@ -37,7 +37,7 @@ export async function getCustomersPaginated(
   limit: number = 50
 ): Promise<PaginatedResponse<Customer>> {
   const response = await apiFetch<ApiResponse<PaginatedResponse<Customer>>>(
-    `/api/v1/dim/customer?offset=${offset}&limit=${limit}`
+    `/dim/customer?offset=${offset}&limit=${limit}`
   );
   if (!response.data) {
     throw new Error('Failed to fetch customers');
@@ -60,7 +60,7 @@ export async function getCustomersPaginated(
  */
 export async function getCustomerByKey(customerKey: string): Promise<Customer> {
   const response = await apiFetch<ApiResponse<Customer>>(
-    `/api/v1/dim/customer/${customerKey}`
+    `/dim/customer/${customerKey}`
   );
   if (!response.data) {
     throw new Error(`Customer ${customerKey} not found`);
@@ -90,7 +90,7 @@ export async function createCustomer(
   customerData: CustomerCreate
 ): Promise<{ customer_id: string }> {
   const response = await apiFetch<ApiResponse<{ customer_id: string }>>(
-    '/api/v1/dim/customer',
+    '/dim/customer',
     {
       method: 'POST',
       body: JSON.stringify(customerData),
@@ -116,7 +116,7 @@ export async function createCustomer(
  * ```
  */
 export async function deleteCustomer(customerKey: string): Promise<void> {
-  await apiFetch<ApiResponse>(`/api/v1/dim/customer/${customerKey}`, {
+  await apiFetch<ApiResponse>(`/dim/customer/${customerKey}`, {
     method: 'DELETE',
   });
 }

@@ -28,7 +28,7 @@ import type {
  * 
  * @example
  * ```typescript
- * const metrics = await getRevenueMetrics(
+ * const metrics = await fetchRevenueMetrics(
  *   'bu',
  *   ['month', 'country'],
  *   ['total_revenue', 'average_revenue'],
@@ -39,8 +39,8 @@ import type {
  * );
  * ```
  */
-export async function getRevenueMetrics(
-  level: 'overall' | 'bu' | 'product' | 'sub_product' | 'product_item',
+export async function fetchRevenueMetrics(
+  level: 'overall' | 'division' | 'bu' | 'product' | 'sub_product' | 'product_item',
   extraDimensions: string[] = [],
   extraMetrics: string[] = [],
   filters?: SubscriptionRevenueFilter
@@ -51,7 +51,7 @@ export async function getRevenueMetrics(
   extraDimensions.forEach(dim => params.append('extra_dimensions', dim));
   extraMetrics.forEach(metric => params.append('extra_metrics', metric));
 
-  const url = `/api/v1/subscription_revenue/metrics?${params.toString()}`;
+  const url = `/subscription_revenue/metrics?${params.toString()}`;
 
   return apiFetch<RevenueMetricResponse[]>(url, {
     method: 'POST',

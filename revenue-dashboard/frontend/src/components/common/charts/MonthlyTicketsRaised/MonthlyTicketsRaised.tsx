@@ -4,6 +4,7 @@ import { useTicketTrends } from '@/hooks/useTicketTrends';
 import { ChartLoader } from '@/components/common';
 
 interface MonthlyTicketsRaisedProps {
+  divisionName?: string | null;
   buId?: string | null;
   productId?: string | null;
   subProductId?: string | null;
@@ -12,13 +13,14 @@ interface MonthlyTicketsRaisedProps {
 }
 
 const MonthlyTicketsRaised: React.FC<MonthlyTicketsRaisedProps> = ({
+  divisionName,
   buId,
   productId,
   subProductId,
   itemProductName,
   height = 300
 }) => {
-  const { data, isLoading } = useTicketTrends({ buId, productId, subProductId, itemProductName });
+  const { data, isLoading } = useTicketTrends({ divisionName, buId, productId, subProductId, itemProductName });
 
   if (isLoading) {
     return <ChartLoader />;

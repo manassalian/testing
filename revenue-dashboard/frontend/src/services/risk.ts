@@ -27,17 +27,17 @@ import type {
  * 
  * @example
  * ```typescript
- * const buckets = await getRiskBuckets({
+ * const buckets = await fetchRiskBucket({
  *   Business_Unit: ['Retail', 'SME'],
  *   Risk_Score_Category: ['High', 'Medium'],
  *   Month: [202501, 202512]
  * });
  * ```
  */
-export async function getRiskBuckets(
+export async function fetchRiskBucket(
   filters?: ChurnRiskFilter
 ): Promise<ChurnRiskResponse[]> {
-  return apiFetch<ChurnRiskResponse[]>('/api/v1/risk-analysis/risk-bucket', {
+  return apiFetch<ChurnRiskResponse[]>('/risk-analysis/risk-bucket', {
     method: 'POST',
     body: JSON.stringify(filters || {}),
   });
@@ -56,7 +56,7 @@ export async function getRiskBuckets(
  * 
  * @example
  * ```typescript
- * const predictions = await getRiskPredictions({
+ * const predictions = await fetchRiskPredictions({
  *   business_unit: ['Retail'],
  *   main_product_name: ['Internet'],
  *   offset: 0,
@@ -64,11 +64,11 @@ export async function getRiskBuckets(
  * });
  * ```
  */
-export async function getRiskPredictions(
+export async function fetchRiskPredictions(
   request: RiskPredictionFilterRequest
 ): Promise<RiskPredictionResponse> {
   return apiFetch<RiskPredictionResponse>(
-    '/api/v1/risk-analysis/risk-predictions/paginated',
+    '/risk-analysis/risk-predictions/paginated',
     {
       method: 'POST',
       body: JSON.stringify(request),

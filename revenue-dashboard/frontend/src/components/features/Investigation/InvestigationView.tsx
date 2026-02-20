@@ -3,7 +3,8 @@ import { useActiveStageStore } from '@/store/activeStageStore';
 
 // Lazy load all stages
 const OverallPortfolio = lazy(() => import('../OverallPortfolio/OverallPortfolio'));
-const BUCardsView = lazy(() => import('../DrillDown/BUCardsView'));
+const DivisionCardsView = lazy(() => import('../DrillDown/DivisionCardsView'));
+const Stage0Division = lazy(() => import('../Stage0_Division/Stage0_Division'));
 const Stage1BU = lazy(() => import('../Stage1_BU/Stage1_BU'));
 const Stage2Product = lazy(() => import('../Stage2_Product/Stage2_Product'));
 const Stage3SubProduct = lazy(() => import('../Stage3_SubProduct/Stage3_SubProduct'));
@@ -37,6 +38,7 @@ const Stage0LoadingSkeleton = () => (
 );
 
 interface InvestigationScope {
+    divisionId?: string | null;
     buId?: string | null;
     productId?: string | null;
     subProductId?: string | null;
@@ -73,10 +75,11 @@ const InvestigationView: React.FC<InvestigationViewProps> = ({ activeView, scope
     // Calculate currentStageId for drill-down mode
     const currentStageId = useMemo(() => {
         if (activeView === 'portfolio') return -1; // Special value for portfolio
-        if (!scope.buId) return 0;
-        if (!scope.productId) return 1; // BU Level (show products)
-        if (!scope.itemId) return 2;    // Product Level (now shows items directly)
-        return 4;                       // Product Item level
+        if (!scope.divisionId) return -2;          // Division cards view
+        if (!scope.buId) return 0;                 // Stage 0: Division dashboard
+        if (!scope.productId) return 1;            // Stage 1: BU Level (show products)
+        if (!scope.itemId) return 2;               // Stage 2: Product Level (now shows items directly)
+        return 4;                                  // Stage 4: Product Item level
     }, [activeView, scope]);
 
     // Set active stage based on activeView and currentStageId
@@ -88,10 +91,12 @@ const InvestigationView: React.FC<InvestigationViewProps> = ({ activeView, scope
 
         // Drill-down mode: set stage based on currentStageId
         const stageMap = {
-            0: null,                   // BU Cards
-            1: 'bu' as const,          // BU level
-            2: 'product' as const,     // Product level (shows items)
-            4: 'product_item' as const // Product Item level
+            '-2': null,                 // Division Cards
+            '-1': null,                 // Portfolio (shouldn't happen in drill-down)
+            0: 'division' as const,     // Stage 0: Division dashboard
+            1: 'bu' as const,           // Stage 1: BU level
+            2: 'product' as const,      // Stage 2: Product level (shows items)
+            4: 'product_item' as const  // Stage 4: Product Item level
         };
         setActiveStage(stageMap[currentStageId as keyof typeof stageMap] || null);
     }, [activeView, currentStageId, setActiveStage]);
@@ -109,10 +114,19 @@ const InvestigationView: React.FC<InvestigationViewProps> = ({ activeView, scope
 
     // Drill Down stage registry
     switch (currentStageId) {
+        case -2:
+            return (
+                <Suspense fallback={<Stage0LoadingSkeleton />}>
+                    <DivisionCardsView onDivisionSelect={(id: string) => actions.updateScope('divisionId', id)} />
+                </Suspense>
+            );
         case 0:
             return (
                 <Suspense fallback={<Stage0LoadingSkeleton />}>
-                    <BUCardsView onBUSelect={(id: string) => actions.updateScope('buId', id)} />
+                    <Stage0Division
+                        divisionName={scope.divisionId ?? null}
+                        onBUSelect={(id: string) => actions.updateScope('buId', id)}
+                    />
                 </Suspense>
             );
         case 1:

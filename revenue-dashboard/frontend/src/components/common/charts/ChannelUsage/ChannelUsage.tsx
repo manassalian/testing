@@ -11,6 +11,7 @@ import { ChartLoader } from '@/components/common';
  */
 
 interface ChannelUsageProps {
+    divisionName?: string | null;
     buId?: string | null;
     productName?: string | null;
     subProductName?: string | null;
@@ -30,8 +31,8 @@ const CHANNEL_COLORS: Record<string, string> = {
     'Other': '#94a3b8',       // Slate for other
 };
 
-const ChannelUsage: React.FC<ChannelUsageProps> = ({ buId, productName, subProductName, itemProductName, height = '100%' }) => {
-    const { data: channelData, totalTickets, isLoading, error } = useChannelUsage(buId, productName, subProductName, itemProductName);
+const ChannelUsage: React.FC<ChannelUsageProps> = ({ divisionName, buId, productName, subProductName, itemProductName, height = '100%' }) => {
+    const { data: channelData, totalTickets, isLoading, error } = useChannelUsage(divisionName, buId, productName, subProductName, itemProductName);
 
     // Transform to chart format and filter out zeros
     const data = channelData

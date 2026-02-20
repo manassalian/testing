@@ -4,6 +4,7 @@ import { useCaseStatusBreakdown } from '@/hooks';
 import { ChartLoader } from '@/components/common';
 
 interface CaseStatusDonutProps {
+  divisionName?: string | null;
   buName?: string | null;
   productName?: string | null;
   subProductName?: string | null;
@@ -28,12 +29,14 @@ const getStatusColor = (status: string): string => {
 };
 
 const CaseStatusDonut: React.FC<CaseStatusDonutProps> = ({
+  divisionName,
   buName,
   productName,
   subProductName,
   itemProductName
 }) => {
   const { data, isLoading, error } = useCaseStatusBreakdown({
+    divisionName,
     buName,
     productName,
     subProductName,

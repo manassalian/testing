@@ -27,7 +27,7 @@ import type {
  * 
  * @example
  * ```typescript
- * const metrics = await getChurnMetrics('bu', {
+ * const metrics = await fetchChurnMetrics('bu', {
  *   extra_dimensions: ['country_code'],
  *   filters: {
  *     Business_Unit: ['BU001'],
@@ -36,11 +36,11 @@ import type {
  * });
  * ```
  */
-export async function getChurnMetrics(
+export async function fetchChurnMetrics(
   level: 'overall' | 'business_unit' | 'main_product' | 'sub_product' | 'product_item',
   request?: ChurnRequest
 ): Promise<ChurnMetricResponse[]> {
-  const url = `/api/v1/analytics/churn?level=${level}`;
+  const url = `/analytics/churn?level=${level}`;
 
   return apiFetch<ChurnMetricResponse[]>(url, {
     method: 'POST',
@@ -61,17 +61,17 @@ export async function getChurnMetrics(
  * 
  * @example
  * ```typescript
- * const timeline = await getChurnRateTimeline('bu', {
+ * const timeline = await fetchChurnTimeline('bu', {
  *   Business_Unit: ['BU001'],
  *   Month: [202401, 202412]
  * });
  * ```
  */
-export async function getChurnRateTimeline(
+export async function fetchChurnTimeline(
   level: 'overall' | 'business_unit' | 'main_product' | 'sub_product' | 'product_item',
   filters?: ChurnFilter
 ): Promise<any> {
-  const url = `/api/v1/analytics/churn/rate/timeline?level=${level}`;
+  const url = `/analytics/churn/rate/timeline?level=${level}`;
 
   return apiFetch<any>(url, {
     method: 'POST',

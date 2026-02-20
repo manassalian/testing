@@ -28,7 +28,7 @@ import type {
  * 
  * @example
  * ```typescript
- * const metrics = await getCaseMetrics(
+ * const metrics = await fetchSupportCaseMetrics(
  *   'bu',
  *   'status',
  *   {
@@ -38,7 +38,7 @@ import type {
  * );
  * ```
  */
-export async function getCaseMetrics(
+export async function fetchSupportCaseMetrics(
   level: 'overall' | 'bu' | 'main_product' | 'sub_product' | 'product_item',
   metricName?: 'status' | 'contact_channel' | 'case_type',
   filters?: CaseStatusFilter
@@ -50,7 +50,7 @@ export async function getCaseMetrics(
     params.append('metric_name', metricName);
   }
 
-  const url = `/api/v1/support_case/metric-report?${params.toString()}`;
+  const url = `/support_case/metric-report?${params.toString()}`;
 
   return apiFetch<CaseMetricResponse[]>(url, {
     method: 'POST',

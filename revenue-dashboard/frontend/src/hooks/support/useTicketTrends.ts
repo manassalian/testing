@@ -28,16 +28,18 @@ export interface TicketTrendsResult {
  * Now uses real API data from support case endpoint
  */
 export const useTicketTrends = (params: {
+  divisionName?: string | null;
   buId?: string | null;
   productId?: string | null;
   subProductId?: string | null;
   itemProductName?: string | null;
 } = {}): TicketTrendsResult => {
-  const { buId, productId, subProductId, itemProductName } = params;
+  const { divisionName, buId, productId, subProductId, itemProductName } = params;
 
   // Fetch monthly ticket volume from API
   // Note: productId in component corresponds to productName in API
   const { data: monthlyData, totalTickets: apiTotalTickets, isLoading } = useMonthlyTicketVolume({
+    divisionName,
     buId,
     productName: productId,
     subProductName: subProductId,

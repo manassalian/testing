@@ -18,15 +18,16 @@ import { ChartLoader } from '@/components/common';
  */
 
 interface ChurnDistributionProps {
+  divisionName?: string | null;    // Optional Division Name for division-level filtering
   buId?: string | null;            // Optional BU ID for BU-level filtering
   productName?: string | null;     // Optional Product Name for product-level filtering
   subProductName?: string | null;  // Optional Sub-Product Name
   productItemName?: string | null; // Optional Product Item Name
 }
 
-const ChurnDistribution: React.FC<ChurnDistributionProps> = ({ buId, productName, subProductName, productItemName }) => {
+const ChurnDistribution: React.FC<ChurnDistributionProps> = ({ divisionName, buId, productName, subProductName, productItemName }) => {
   // ✅ OPTIMIZED: Single API call shared with churn rate KPI
-  const { distributionData, totalCustomers, isLoading, error } = useChurnData({ buId, productName, subProductName, productItemName });
+  const { distributionData, totalCustomers, isLoading, error } = useChurnData({ divisionName, buId, productName, subProductName, productItemName });
 
   // Filter out status with 0 customers to keep Legend synced with Pie
   const data = (distributionData || []).filter(item => item.customers > 0);

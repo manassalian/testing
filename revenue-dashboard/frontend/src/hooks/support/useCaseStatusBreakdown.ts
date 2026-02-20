@@ -32,12 +32,13 @@ interface CaseStatusBreakdownResult {
  * Filters by date range from store
  */
 export function useCaseStatusBreakdown(params: {
+  divisionName?: string | null;
   buName?: string | null;
   productName?: string | null;
   subProductName?: string | null;
   itemProductName?: string | null;
 } = {}): CaseStatusBreakdownResult {
-  const { buName, productName, subProductName, itemProductName } = params;
+  const { divisionName, buName, productName, subProductName, itemProductName } = params;
 
   // Always get BU name from store (don't trust the parameter as it might be an ID)
   const selectedBuName = useSelectedBuStore(state => state.selectedBuName);
@@ -54,10 +55,11 @@ export function useCaseStatusBreakdown(params: {
     : subProductName ? 'sub_product'
     : productName ? 'main_product'
     : effectiveBuName ? 'bu'
+    : divisionName ? 'division'
     : 'overall';
 
   const { data, isLoading, error } = useAuthenticatedQuery({
-    queryKey: ['case-status-breakdown', level, dateRange.startMonth, dateRange.endMonth, effectiveBuName, productName, subProductName, itemProductName],
+    queryKey: ['case-status-breakdown', level, dateRange.startMonth, dateRange.endMonth, divisionName, effectiveBuName, productName, subProductName, itemProductName],
     enabled: isDateRangeValid(dateRange),
     staleTime: 5 * 60 * 1000,  // 5 minutes
     queryFn: async () => {
@@ -69,6 +71,9 @@ export function useCaseStatusBreakdown(params: {
       };
 
       // Add level-specific filters
+      if (divisionName && level === 'division') {
+        filters.Division = [divisionName];
+      }
       if (effectiveBuName && level === 'bu') {
         filters.ServiceBusinessUnit = [effectiveBuName];
       }
