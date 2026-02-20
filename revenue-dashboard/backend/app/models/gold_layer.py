@@ -10,6 +10,7 @@ class SubscriptionRevenueMV(Base):
 
     # Columns from the materialized view
     date_key = Column(String, primary_key=True)
+    division_name = Column(String, primary_key=True)
     bu_id = Column(String, primary_key=True)
     bu_name = Column(String)
     product_key = Column(String, primary_key=True)
@@ -35,6 +36,7 @@ class MVCaseData(Base):
     Resolved_YYYYMM = Column(Integer)
     CaseNumber = Column(String, primary_key=True)
     CaseType = Column(String)
+    Divsion  = Column(String)
     ServiceBusinessUnit = Column(String)
     MainProductName = Column(String)
     SubProductName = Column(String)
