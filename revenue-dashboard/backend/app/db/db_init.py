@@ -355,7 +355,7 @@ async def create_mv_case_data(engine: AsyncEngine):
                     cd."Resolved_YYYYMM",
                     cd."CaseNumber",
                     cd."CaseType",
-                    dd.division_name AS "Divsion",
+                    dd.division_name AS "Division",
                     cd."ServiceBusinessUnit",
                     bp."MainProductName",
                     bp."SubProductName",
@@ -523,4 +523,5 @@ async def create_rf_churn_predictions_table(engine: AsyncEngine):
         raise
  
  
+
 
