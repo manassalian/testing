@@ -47,3 +47,4 @@ class MVCaseData(Base):
     ContactChannel = Column(String)
     MasterdataCode = Column(String)
     Account_Name = Column(String)
+
