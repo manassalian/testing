@@ -1,41 +1,59 @@
 /**
  * Support Case Service
- * API functions for support case metrics
+ * API functions for Support Case operations
+ * 
+ * Endpoints:
+ * - POST /api/v1/support_case/metric-report - Get aggregated case metrics
  */
 
-import { apiConfig, apiFetch } from './api/client';
-import type { CaseStatusFilter, CaseMetricResponse } from './types/support';
-
-export type { CaseStatusFilter, CaseMetricResponse };
+import { apiFetch } from './api/client';
+import type {
+  CaseMetricResponse,
+  CaseStatusFilter,
+} from './types/api';
 
 /**
- * Fetch support case metrics with level and grouping
- * POST /support_case/metric-report
+ * Get aggregated case metrics report
+ * 
+ * POST /api/v1/support_case/metric-report?level={level}&metric_name={metric_name}
+ * 
+ * Generates a case metrics report grouped by the specified aggregation level.
+ * Optionally, results can be further categorized by a specific metric name
+ * and filtered using request body criteria.
+ * 
+ * @param level - Aggregation level: 'overall' | 'bu' | 'main_product' | 'sub_product' | 'product_item'
+ * @param metricName - Optional metric category: 'status' | 'contact_channel' | 'case_type'
+ * @param filters - Optional filter criteria (request body)
+ * @returns Promise<CaseMetricResponse[]> - Array of aggregated case metrics
+ * 
+ * @example
+ * ```typescript
+ * const metrics = await getCaseMetrics(
+ *   'bu',
+ *   'status',
+ *   {
+ *     Status: ['Open', 'Resolved'],
+ *     Opened_YYYYMM: [202401, 202412]
+ *   }
+ * );
+ * ```
  */
-export async function fetchSupportCaseMetrics(
-  level: string,
-  metricName?: string | null,
-  extraDimensions?: string[],
+export async function getCaseMetrics(
+  level: 'overall' | 'bu' | 'main_product' | 'sub_product' | 'product_item',
+  metricName?: 'status' | 'contact_channel' | 'case_type',
   filters?: CaseStatusFilter
 ): Promise<CaseMetricResponse[]> {
-  console.log('[fetchSupportCaseMetrics] Called with:', { level, metricName, extraDimensions, filters });
-  console.log('[fetchSupportCaseMetrics] useMockData:', apiConfig.useMockData);
-  console.log('[fetchSupportCaseMetrics] baseUrl:', apiConfig.baseUrl);
-
-  const queryParams = new URLSearchParams();
-  queryParams.append('level', level);
+  // Build query parameters
+  const params = new URLSearchParams();
+  params.append('level', level);
   if (metricName) {
-    queryParams.append('metric_name', metricName);
-  }
-  if (extraDimensions && extraDimensions.length > 0) {
-    extraDimensions.forEach(dim => queryParams.append('extra_dimensions', dim));
+    params.append('metric_name', metricName);
   }
 
-  const url = `/support_case/metric-report?${queryParams.toString()}`;
-  console.log('[fetchSupportCaseMetrics] Calling API:', apiConfig.baseUrl + url);
+  const url = `/api/v1/support_case/metric-report?${params.toString()}`;
 
   return apiFetch<CaseMetricResponse[]>(url, {
     method: 'POST',
-    body: filters ? JSON.stringify(filters) : undefined,
+    body: JSON.stringify(filters || {}),
   });
 }

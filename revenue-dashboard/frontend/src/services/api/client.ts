@@ -93,3 +93,57 @@ export async function apiFetch<T>(
     throw new ApiError(`Network error: ${error}`, undefined, endpoint);
   }
 }
+
+/**
+ * Fetch wrapper for blob responses (e.g., CSV exports, file downloads)
+ * Similar to apiFetch but returns a Blob instead of JSON
+ */
+export async function apiFetchBlob(
+  endpoint: string,
+  options?: RequestInit
+): Promise<Blob> {
+  try {
+    // Get JWT token from localStorage (stored by AuthContext after Keycloak exchange)
+    const token = localStorage.getItem('auth_token');
+
+    const url = `${apiConfig.baseUrl}${endpoint}`;
+    console.log('[apiFetchBlob] Making request to:', url);
+    console.log('[apiFetchBlob] Method:', options?.method || 'GET');
+    console.log('[apiFetchBlob] Request body:', options?.body);
+    console.log('[apiFetchBlob] Token found:', !!token);
+    if (token) {
+      console.log('[apiFetchBlob] Token preview:', token.substring(0, 30) + '...');
+    } else {
+      console.warn('[apiFetchBlob] ⚠️ NO TOKEN FOUND - Request will fail with 401');
+    }
+
+    const response = await fetch(url, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+        ...options?.headers,
+      },
+    });
+
+    console.log('[apiFetchBlob] Response status:', response.status);
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('[apiFetchBlob] Error response:', errorText);
+      throw new ApiError(
+        `API request failed: ${response.statusText}`,
+        response.status,
+        endpoint
+      );
+    }
+
+    const blob = await response.blob();
+    console.log('[apiFetchBlob] Blob received, size:', blob.size, 'bytes');
+    return blob;
+  } catch (error) {
+    console.error('[apiFetchBlob] Error:', error);
+    if (error instanceof ApiError) throw error;
+    throw new ApiError(`Network error: ${error}`, undefined, endpoint);
+  }
+}

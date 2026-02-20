@@ -1,68 +1,77 @@
 /**
  * Risk Analysis Service
- * API functions for risk analysis
+ * API functions for Risk Analysis operations
+ * 
+ * Endpoints:
+ * - POST /api/v1/risk-analysis/risk-bucket - Get risk bucket aggregation
+ * - POST /api/v1/risk-analysis/risk-predictions/paginated - Get risk predictions with pagination
  */
 
-import { apiConfig, apiFetch } from './api/client';
+import { apiFetch } from './api/client';
 import type {
-  RiskBucketFilter,
-  RiskBucketResponse,
-  RiskPredictionFilter,
+  ChurnRiskResponse,
+  ChurnRiskFilter,
+  RiskPredictionFilterRequest,
   RiskPredictionResponse,
-} from './types/risk';
-
-export type {
-  RiskBucketFilter,
-  RiskBucketResponse,
-  RiskPredictionFilter,
-  RiskPredictionResponse,
-};
+} from './types/api';
 
 /**
- * Fetch risk bucket aggregation (High, Medium, Low customer counts)
- * POST /risk-analysis/risk-bucket
+ * Get churn risk bucket aggregation
+ * 
+ * POST /api/v1/risk-analysis/risk-bucket
+ * 
+ * Returns churn risk bucket aggregation based on dynamic filters.
+ * 
+ * @param filters - Optional filter criteria
+ * @returns Promise<ChurnRiskResponse[]> - Array of risk bucket aggregations
+ * 
+ * @example
+ * ```typescript
+ * const buckets = await getRiskBuckets({
+ *   Business_Unit: ['Retail', 'SME'],
+ *   Risk_Score_Category: ['High', 'Medium'],
+ *   Month: [202501, 202512]
+ * });
+ * ```
  */
-export async function fetchRiskBucket(
-  filters?: RiskBucketFilter
-): Promise<RiskBucketResponse[]> {
-  if (import.meta.env.DEV) {
-    console.log('[fetchRiskBucket] Called with filters:', filters);
-  }
-
-  const url = '/risk-analysis/risk-bucket';
-
-  if (import.meta.env.DEV) {
-    console.log('[fetchRiskBucket] 📡 API Call:', apiConfig.baseUrl + url);
-    console.log('[fetchRiskBucket] Request body:', filters);
-  }
-
-  const result = await apiFetch<RiskBucketResponse[]>(url, {
+export async function getRiskBuckets(
+  filters?: ChurnRiskFilter
+): Promise<ChurnRiskResponse[]> {
+  return apiFetch<ChurnRiskResponse[]>('/api/v1/risk-analysis/risk-bucket', {
     method: 'POST',
-    body: filters ? JSON.stringify(filters) : '{}',
+    body: JSON.stringify(filters || {}),
   });
-
-  if (import.meta.env.DEV) {
-    console.log('[fetchRiskBucket] ✅ Received:', result.length, 'risk buckets');
-  }
-
-  return result;
 }
 
 /**
- * Fetch paginated risk predictions with filters
- * POST /risk-analysis/risk-predictions/paginated
+ * Get risk predictions with pagination
+ * 
+ * POST /api/v1/risk-analysis/risk-predictions/paginated
+ * 
+ * Retrieves distinct churn prediction records with optional filters and pagination.
+ * Supports multiple filter values per field and returns distinct records.
+ * 
+ * @param request - Filter request with pagination parameters
+ * @returns Promise<RiskPredictionResponse> - Paginated risk predictions
+ * 
+ * @example
+ * ```typescript
+ * const predictions = await getRiskPredictions({
+ *   business_unit: ['Retail'],
+ *   main_product_name: ['Internet'],
+ *   offset: 0,
+ *   limit: 20
+ * });
+ * ```
  */
-export async function fetchRiskPredictions(filters: RiskPredictionFilter): Promise<RiskPredictionResponse> {
-  console.log('[fetchRiskPredictions] Fetching risk predictions with filters:', filters);
-
-  const response = await apiFetch<RiskPredictionResponse>(
-    '/risk-analysis/risk-predictions/paginated',
+export async function getRiskPredictions(
+  request: RiskPredictionFilterRequest
+): Promise<RiskPredictionResponse> {
+  return apiFetch<RiskPredictionResponse>(
+    '/api/v1/risk-analysis/risk-predictions/paginated',
     {
       method: 'POST',
-      body: JSON.stringify(filters)
+      body: JSON.stringify(request),
     }
   );
-
-  console.log('[fetchRiskPredictions] ✅ Received:', response.total, 'total records,', response.items.length, 'items');
-  return response;
 }

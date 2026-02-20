@@ -1,85 +1,80 @@
 /**
  * Churn Analysis Service
- * API functions for churn analytics
+ * API functions for Churn Analysis operations
+ * 
+ * Endpoints:
+ * - POST /api/v1/analytics/churn - Get churn metrics
+ * - POST /api/v1/analytics/churn/rate/timeline - Get churn rate timeline
  */
 
-import { apiConfig, apiFetch } from './api/client';
-import type { ChurnFilter, ChurnMetricResponse, ChurnTimelineResponse } from './types/churn';
-
-export type { ChurnFilter, ChurnMetricResponse, ChurnTimelineResponse };
+import { apiFetch } from './api/client';
+import type {
+  ChurnMetricResponse,
+  ChurnRequest,
+  ChurnFilter,
+} from './types/api';
 
 /**
- * Fetch churn metrics with dynamic grouping
- * POST /analytics/churn?level={level}
+ * Get churn metrics aggregated by level
+ * 
+ * POST /api/v1/analytics/churn?level={level}
+ * 
+ * Computes churn statistics for customers, allowing dynamic aggregation and filtering.
+ * 
+ * @param level - Aggregation level: 'overall' | 'business_unit' | 'main_product' | 'sub_product' | 'product_item'
+ * @param request - Optional request body with extra_dimensions and filters
+ * @returns Promise<ChurnMetricResponse[]> - Array of churn metrics
+ * 
+ * @example
+ * ```typescript
+ * const metrics = await getChurnMetrics('bu', {
+ *   extra_dimensions: ['country_code'],
+ *   filters: {
+ *     Business_Unit: ['BU001'],
+ *     Month: [202401, 202412]
+ *   }
+ * });
+ * ```
  */
-export async function fetchChurnMetrics(
-  level: string,
-  extraDimensions?: string[],
-  filters?: ChurnFilter
+export async function getChurnMetrics(
+  level: 'overall' | 'business_unit' | 'main_product' | 'sub_product' | 'product_item',
+  request?: ChurnRequest
 ): Promise<ChurnMetricResponse[]> {
-  if (import.meta.env.DEV) {
-    console.log('[fetchChurnMetrics] Called with:', { level, extraDimensions, filters });
-  }
+  const url = `/api/v1/analytics/churn?level=${level}`;
 
-  const queryParams = new URLSearchParams();
-  queryParams.append('level', level);
-
-  const url = `/analytics/churn?${queryParams.toString()}`;
-
-  const requestBody: any = {
-    extra_dimensions: extraDimensions || [],
-    filters: filters || null,
-  };
-
-  if (import.meta.env.DEV) {
-    console.log('[fetchChurnMetrics] 📡 API Call:', apiConfig.baseUrl + url);
-    console.log('[fetchChurnMetrics] Request body:', requestBody);
-  }
-
-  const result = await apiFetch<ChurnMetricResponse[]>(url, {
+  return apiFetch<ChurnMetricResponse[]>(url, {
     method: 'POST',
-    body: JSON.stringify(requestBody),
+    body: JSON.stringify(request || {}),
   });
-
-  if (import.meta.env.DEV) {
-    console.log('[fetchChurnMetrics] ✅ Received:', result.length, 'records');
-  }
-
-  return result;
 }
 
 /**
- * Fetch monthly churn rate timeline
- * POST /analytics/churn/rate/timeline?level={level}
+ * Get churn rate timeline
+ * 
+ * POST /api/v1/analytics/churn/rate/timeline?level={level}
+ * 
+ * Returns a chronological view of churn rates, optionally filtered by various attributes.
+ * 
+ * @param level - Aggregation level: 'overall' | 'business_unit' | 'main_product' | 'sub_product' | 'product_item'
+ * @param filters - Optional filter criteria
+ * @returns Promise<any> - Chronological churn rate data
+ * 
+ * @example
+ * ```typescript
+ * const timeline = await getChurnRateTimeline('bu', {
+ *   Business_Unit: ['BU001'],
+ *   Month: [202401, 202412]
+ * });
+ * ```
  */
-export async function fetchChurnTimeline(
-  level: string,
+export async function getChurnRateTimeline(
+  level: 'overall' | 'business_unit' | 'main_product' | 'sub_product' | 'product_item',
   filters?: ChurnFilter
-): Promise<ChurnTimelineResponse[]> {
-  if (import.meta.env.DEV) {
-    console.log('[fetchChurnTimeline] Called with:', { level, filters });
-  }
+): Promise<any> {
+  const url = `/api/v1/analytics/churn/rate/timeline?level=${level}`;
 
-  const queryParams = new URLSearchParams();
-  queryParams.append('level', level);
-
-  const url = `/analytics/churn/rate/timeline?${queryParams.toString()}`;
-
-  const body = filters ? JSON.stringify(filters) : '{}';
-
-  if (import.meta.env.DEV) {
-    console.log('[fetchChurnTimeline] 📡 API Call:', apiConfig.baseUrl + url);
-    console.log('[fetchChurnTimeline] Body:', body);
-  }
-
-  const result = await apiFetch<ChurnTimelineResponse[]>(url, {
+  return apiFetch<any>(url, {
     method: 'POST',
-    body: body,
+    body: JSON.stringify(filters || {}),
   });
-
-  if (import.meta.env.DEV) {
-    console.log('[fetchChurnTimeline] ✅ Received:', result.length, 'months');
-  }
-
-  return result;
 }

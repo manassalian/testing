@@ -6,8 +6,34 @@
 import { apiConfig, ApiError } from './api/client';
 
 /**
- * Export table data as CSV
- * POST /export/export_table
+* Export tabular data as CSV file
+ * 
+ * POST /api/v1/export/export_table
+ * 
+ * Generates a CSV file from the provided JSON data and returns it as a downloadable file.
+ * 
+ * @param data - Data to export (dictionary or list of dictionaries)
+ * @param fileName - Name of the output CSV file (e.g., "report.csv")
+ * @param randomStr - Optional identifier for tracking/logging
+ * @returns Promise<Blob> - CSV file blob
+ * 
+ * @example
+ * ```typescript
+ * const csvBlob = await exportToCSV(
+ *   [
+ *     { name: 'John', age: 30 },
+ *     { name: 'Jane', age: 25 }
+ *   ],
+ *   'users.csv'
+ * );
+ * // Create download link
+ * const url = URL.createObjectURL(csvBlob);
+ * const a = document.createElement('a');
+ * a.href = url;
+ * a.download = 'users.csv';
+ * a.click();
+ * URL.revokeObjectURL(url);
+ * ```
  */
 export async function exportTableData(
   data: Record<string, any>[] | Record<string, any>,
