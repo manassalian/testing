@@ -7,6 +7,7 @@ import { useSubProductMonthlyRevenue } from '@/hooks/useSubProductMonthlyRevenue
 import { useProductItemMonthlyRevenue } from '@/hooks/useProductItemMonthlyRevenue';
 import { useBUMonthlyRevenue } from '@/hooks/useBUMonthlyRevenue';
 import { useOverallMonthlyRevenue } from '@/hooks/useOverallMonthlyRevenue';
+import { useDivisionMonthlyRevenue } from '@/hooks/revenue/useDivisionMonthlyRevenue';
 import { formatRevenue } from '@/utils/formatters';
 
 /**
@@ -25,6 +26,7 @@ import { formatRevenue } from '@/utils/formatters';
  */
 
 interface RevenueTrendProps {
+    divisionName?: string | null;
     buId?: string | null;
     productName?: string;
     subProductName?: string;
@@ -32,28 +34,31 @@ interface RevenueTrendProps {
     height?: number | string;
 }
 
-const RevenueTrend: React.FC<RevenueTrendProps> = ({ buId, productName, subProductName, itemProductName, height = 250 }) => {
+const RevenueTrend: React.FC<RevenueTrendProps> = ({ divisionName, buId, productName, subProductName, itemProductName, height = 250 }) => {
     console.log('[RevenueTrend] 🚀 COMPONENT RENDERING');
-    console.log('[RevenueTrend] Props received:', { buId, productName, subProductName, itemProductName, height });
+    console.log('[RevenueTrend] Props received:', { divisionName, buId, productName, subProductName, itemProductName, height });
 
-    // Determine which level based on props (priority: item > sub > product > bu > overall)
+    // Determine which level based on props (priority: item > sub > product > bu > division > overall)
     const isProductItem = !!itemProductName;
     const isSubProduct = !isProductItem && !!subProductName;
     const isProduct = !isProductItem && !isSubProduct && !!productName;
     const isBU = !isProductItem && !isSubProduct && !isProduct && !!buId;
-    const isOverall = !isProductItem && !isSubProduct && !isProduct && !isBU;
+    const isDivision = !isProductItem && !isSubProduct && !isProduct && !isBU && !!divisionName;
+    const isOverall = !isProductItem && !isSubProduct && !isProduct && !isBU && !isDivision;
 
     console.log('[RevenueTrend] 🎯 Level determination:', {
         isProductItem,
         isSubProduct,
         isProduct,
         isBU,
+        isDivision,
         isOverall,
-        selectedLevel: isProductItem ? 'product_item' : (isSubProduct ? 'sub_product' : (isProduct ? 'product' : (isBU ? 'bu' : 'overall')))
+        selectedLevel: isProductItem ? 'product_item' : (isSubProduct ? 'sub_product' : (isProduct ? 'product' : (isBU ? 'bu' : (isDivision ? 'division' : 'overall'))))
     });
 
     // Fetch data from appropriate hook
     const { data: overallMonthlyData, isLoading: isOverallLoading } = useOverallMonthlyRevenue();
+    const { data: divisionMonthlyData, isLoading: isDivisionLoading } = useDivisionMonthlyRevenue(divisionName);
     const { data: buMonthlyData, isLoading: isBULoading } = useBUMonthlyRevenue(buId);
     const { data: productMonthlyData, isLoading: isProductLoading } = useProductMonthlyRevenue(productName);
     const { data: subProductMonthlyData, isLoading: isSubProductLoading } = useSubProductMonthlyRevenue(subProductName);
@@ -63,12 +68,14 @@ const RevenueTrend: React.FC<RevenueTrendProps> = ({ buId, productName, subProdu
     const monthlyData = isProductItem ? productItemMonthlyData :
         (isSubProduct ? subProductMonthlyData :
             (isProduct ? productMonthlyData :
-                (isBU ? buMonthlyData : overallMonthlyData)));
+                (isBU ? buMonthlyData :
+                    (isDivision ? divisionMonthlyData : overallMonthlyData))));
 
     const isLoading = isProductItem ? isProductItemLoading :
         (isSubProduct ? isSubProductLoading :
             (isProduct ? isProductLoading :
-                (isBU ? isBULoading : isOverallLoading)));
+                (isBU ? isBULoading :
+                    (isDivision ? isDivisionLoading : isOverallLoading))));
 
     console.log('[RevenueTrend] 📊 Selected data:', {
         dataLength: monthlyData?.length || 0,
@@ -79,6 +86,7 @@ const RevenueTrend: React.FC<RevenueTrendProps> = ({ buId, productName, subProdu
             subProduct: { length: subProductMonthlyData?.length || 0, loading: isSubProductLoading },
             product: { length: productMonthlyData?.length || 0, loading: isProductLoading },
             bu: { length: buMonthlyData?.length || 0, loading: isBULoading },
+            division: { length: divisionMonthlyData?.length || 0, loading: isDivisionLoading },
             overall: { length: overallMonthlyData?.length || 0, loading: isOverallLoading }
         }
     });
@@ -152,13 +160,7 @@ const RevenueTrend: React.FC<RevenueTrendProps> = ({ buId, productName, subProdu
                             strokeWidth={1}
                         />
 
-                        {/* Average line */}
-                        <ReferenceLine
-                            y={avgRevenue}
-                            stroke="#94a3b8"
-                            strokeDasharray="4 4"
-                            strokeWidth={1.5}
-                        />
+                        {/* Average line removed - show only total revenue */}
 
                         <XAxis
                             dataKey="month"

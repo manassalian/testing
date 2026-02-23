@@ -105,7 +105,7 @@ export function useChurnData(params?: ChurnDataParams): ChurnDataResult {
 
       // Fetch data once
       const apiData = Object.keys(filters).length > 0
-        ? await fetchChurnMetrics(level, [], filters)
+        ? await fetchChurnMetrics(level, { filters })
         : await fetchChurnMetrics(level);
 
       if (import.meta.env.DEV) {

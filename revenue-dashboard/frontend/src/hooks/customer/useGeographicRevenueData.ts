@@ -174,8 +174,7 @@ export function useGeographicRevenueData(buId?: string | null, productName?: str
       // Fetch churn data (for customer count)
       const churnData = await fetchChurnMetrics(
         churnLevel,  // Use mapped level
-        ['country_code'],  // Extra dimension: country_code (not country)
-        churnFilters
+        { extra_dimensions: ['country_code'], filters: churnFilters }  // Request with dimensions and filters
       );
 
       console.log('[useGeographicRevenueData] ✅ Received revenue data:', revenueData?.length, 'records');

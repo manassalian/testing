@@ -60,8 +60,7 @@ export function useProductItemChurnRates(productName?: string | null | undefined
       // Fetch product-item-level churn metrics with product_item dimension
       const apiData = await fetchChurnMetrics(
         'product_item',  // Level: product_item aggregation
-        ['product_item'],  // Extra dimensions to group by product item
-        filters  // Apply filters
+        { extra_dimensions: ['product_item'], filters }  // Request with dimensions and filters
       );
 
       console.log('[useProductItemChurnRates] Received data:', apiData);

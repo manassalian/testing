@@ -12,14 +12,16 @@ import { TabNavigation } from '@/components/common/layout/TabNavigation';
 const BUsList = lazy(() => import('@/components/common/charts/BUsList/BUsList'));
 const BUsByRevenue = lazy(() => import('@/components/common/charts/BUsByRevenue/BUsByRevenue'));
 const RegionDistribution = lazy(() => import('@/components/common/charts/RegionDistribution/RegionDistribution'));
-const MonthlyRevenueChart = lazy(() => import('@/components/common/charts/MonthlyRevenueChart/MonthlyRevenueChart'));
+const RevenueTrend = lazy(() => import('@/components/common/charts/RevenueTrend/RevenueTrend'));
 const ProductsByChurnRisk = lazy(() => import('@/components/common/charts/ProductsByChurnRisk/ProductsByChurnRisk'));
+const BUsByChurnRate = lazy(() => import('@/components/common/charts/BUsByChurnRate/BUsByChurnRate'));
 const ChurnDistribution = lazy(() => import('@/components/common/charts/ChurnDistribution/ChurnDistribution'));
 const MonthlyChurnRate = lazy(() => import('@/components/common/charts/MonthlyChurnRate/MonthlyChurnRate'));
 const MonthlyTicketsRaised = lazy(() => import('@/components/common/charts/MonthlyTicketsRaised/MonthlyTicketsRaised'));
 const ChannelUsage = lazy(() => import('@/components/common/charts/ChannelUsage/ChannelUsage'));
 const CaseStatusDonut = lazy(() => import('@/components/common/charts/CaseStatusDonut/CaseStatusDonut'));
 const OpenedVsResolvedTimeline = lazy(() => import('@/components/common/charts/OpenedVsResolvedTimeline/OpenedVsResolvedTimeline'));
+const BacklogTrend = lazy(() => import('@/components/common/charts/BacklogTrend/BacklogTrend'));
 
 import { ChartLoader } from '@/components/common';
 
@@ -130,13 +132,13 @@ const Stage0Division: React.FC<Stage0DivisionProps> = React.memo(({ divisionName
                                 <BentoGridItem
                                     size="6x3"
                                     title="Monthly Revenue"
-                                    description="Line chart for division revenue trends"
+                                    description="Area/Line chart for division revenue trends"
                                     showHeader
                                     noPadding
                                 >
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
-                                            <MonthlyRevenueChart divisionName={divisionName} height="100%" />
+                                            <RevenueTrend divisionName={divisionName} height="100%" />
                                         </Suspense>
                                     </div>
                                 </BentoGridItem>
@@ -148,17 +150,17 @@ const Stage0Division: React.FC<Stage0DivisionProps> = React.memo(({ divisionName
                     {loadedTabs.has('churn') && (
                         <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'churn' ? 'hidden' : ''}`}>
                             <BentoGrid gap="md">
-                                {/* Row 1: Top Products by Churn Rate (12x3) */}
+                                {/* Row 1: Business Units by Churn Rate (12x3) */}
                                 <BentoGridItem
                                     size="12x3"
-                                    title="Top Products by Churn Rate"
-                                    description="Risk-ranked product list"
+                                    title="Business Units by Churn Rate"
+                                    description="Risk-ranked business units"
                                     showHeader
                                     noPadding
                                 >
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
-                                            <ProductsByChurnRisk divisionName={divisionName} height="100%" />
+                                            <BUsByChurnRate divisionName={divisionName} height="100%" />
                                         </Suspense>
                                     </div>
                                 </BentoGridItem>
@@ -191,7 +193,8 @@ const Stage0Division: React.FC<Stage0DivisionProps> = React.memo(({ divisionName
                                         </Suspense>
                                     </div>
                                 </BentoGridItem>
-                            </BentoGrid>
+
+                               </BentoGrid>
                         </div>
                     )}
 
@@ -253,6 +256,20 @@ const Stage0Division: React.FC<Stage0DivisionProps> = React.memo(({ divisionName
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
                                             <OpenedVsResolvedTimeline divisionName={divisionName} height="100%" />
+                                        </Suspense>
+                                    </div>
+                                </BentoGridItem>
+                                 {/* Row 3: Backlog Trend (12x3) */}
+                                <BentoGridItem
+                                    size="12x3"
+                                    title="Support Ticket Backlog Trend"
+                                    description="Opened vs Resolved vs Cumulative Backlog"
+                                    showHeader
+                                    noPadding
+                                >
+                                    <div className="h-full w-full p-4">
+                                        <Suspense fallback={<ChartLoader />}>
+                                            <BacklogTrend divisionName={divisionName} height="100%" />
                                         </Suspense>
                                     </div>
                                 </BentoGridItem>

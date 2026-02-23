@@ -70,7 +70,7 @@ export const useProductChurnRisk = (buId?: string | null, divisionName?: string 
 
       console.log('[useProductChurnRisk] Filters:', filters);
 
-      const result = await fetchChurnMetrics('main_product', undefined, filters);
+      const result = await fetchChurnMetrics('main_product', { filters });
 
       console.log('[useProductChurnRisk] ✅ Received:', result.length, 'products');
 

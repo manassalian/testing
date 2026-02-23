@@ -136,17 +136,7 @@ const MonthlyRevenueChart: React.FC<MonthlyRevenueChartProps> = ({
             isAnimationActive={true}
           />
 
-          {/* Average Revenue Line */}
-          <Line
-            type="monotone"
-            dataKey="averageRevenue"
-            stroke="#8b5cf6"
-            strokeWidth={2}
-            dot={{ fill: '#8b5cf6', r: 4 }}
-            activeDot={{ r: 6 }}
-            name="Average Revenue"
-            isAnimationActive={true}
-          />
+          {/* Average Revenue Line removed - show only total revenue */}
         </ComposedChart>
       </ResponsiveContainer>
     </div>
