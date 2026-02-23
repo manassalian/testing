@@ -1,6 +1,5 @@
 export * from './useOverallSupportMetrics';
 export * from './useBUSupportMetrics';
-export * from './useMainProductSupportMetrics';
 export * from './useSubProductSupportMetrics';
 export * from './useProductSupportMetrics';
 export * from './useProductItemSupportMetrics';
@@ -11,6 +10,5 @@ export * from './useMonthlyTicketVolume';
 export * from './useTicketTrends';
 export * from './useOpenVsClosedTickets';
 export * from './useSupportEngagement';
-export * from './useSupportCaseMetrics';
 export * from './useBacklogTrend';
 export { useDivisionSupportMetrics } from './useDivisionSupportMetrics';

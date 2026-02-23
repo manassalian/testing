@@ -17,7 +17,7 @@ import { fetchSupportCaseMetrics } from '@/services/api/backendApi';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDateRangeStore } from '@/store/dateRangeStore';
 import { useSelectedBuStore } from '@/store/selectedBuStore';
-import { isDateRangeValid } from '@/utils/dateRange';
+import { isDateRangeValid, toSupportFilter } from '@/utils/dateRange';
 
 interface SupportMetrics {
   totalTickets: number;
@@ -55,18 +55,12 @@ export function useBUSupportMetrics(): SupportMetrics {
 
       // Build filters with BU and date range
       const filters: any = {
-        ServiceBusinessUnit: [buName]
+        ServiceBusinessUnit: [buName],
+        ...toSupportFilter(dateRange)  // Adds Opened_YYYYMM: [startMonth, endMonth]
       };
 
-      // Add date range filter if valid
-      if (isDateRangeValid(dateRange)) {
-        // Support case API expects Opened_YYYYMM for date filtering
-        filters.Opened_YYYYMM = [dateRange.startMonth, dateRange.endMonth];
-        console.log('[useBUSupportMetrics] Adding date filter:', filters.Opened_YYYYMM);
-      }
-
       console.log('[useBUSupportMetrics] 🔵 SENDING REQUEST with filters:', JSON.stringify(filters));
-      const apiData = await fetchSupportCaseMetrics('bu', null, [], filters);
+      const apiData = await fetchSupportCaseMetrics('bu', null, filters);
       console.log('[useBUSupportMetrics] ✅ Received data:', apiData);
 
       // Find the matching BU in response

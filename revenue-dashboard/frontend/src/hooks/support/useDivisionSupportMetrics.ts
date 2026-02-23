@@ -15,7 +15,7 @@ import { useMemo } from 'react';
 import { useAuthenticatedQuery } from '../useAuthenticatedQuery';
 import { fetchSupportCaseMetrics } from '@/services/support';
 import { useDateRangeStore } from '@/store/dateRangeStore';
-import { isDateRangeValid } from '@/utils/dateRange';
+import { isDateRangeValid, toSupportFilter } from '@/utils/dateRange';
 
 export interface DivisionSupportMetrics {
   totalTickets: number;
@@ -52,7 +52,7 @@ export function useDivisionSupportMetrics(divisionName: string | null | undefine
       // Build filters for support API
       const filters: any = {
         Division: [divisionName],
-        Opened_YYYYMM: [dateRange.startMonth, dateRange.endMonth]
+        ...toSupportFilter(dateRange)  // Converts to Opened_YYYYMM: [startMonth, endMonth]
       };
 
       // Fetch case status metrics
