@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Enterprise Analytics Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body{
+font-family: 'Segoe UI', Arial;
+margin:0;
+background:#f4f6f9;
+}
+header{
+background:#111827;
+color:white;
+padding:18px 30px;
+font-size:20px;
+font-weight:600;
+}
+.container{padding:25px;}
+
+.filter{
+margin-bottom:20px;
+}
+
+select{
+padding:8px 12px;
+border-radius:6px;
+border:1px solid #ccc;
+}
+
+.kpi-section{
+display:grid;
+grid-template-columns:repeat(7,1fr);
+gap:15px;
+margin-bottom:25px;
+}
+
+.kpi-card{
+background:white;
+padding:15px;
+border-radius:10px;
+box-shadow:0 3px 8px rgba(0,0,0,0.08);
+}
+
+.kpi-title{
+font-size:12px;
+color:#6b7280;
+}
+
+.kpi-value{
+font-size:18px;
+font-weight:bold;
+margin-top:6px;
+}
+
+.tabs{
+display:flex;
+gap:15px;
+margin-bottom:20px;
+}
+
+.tab{
+padding:8px 16px;
+background:#e5e7eb;
+border-radius:6px;
+cursor:pointer;
+font-weight:500;
+}
+
+.tab.active{
+background:#2563eb;
+color:white;
+}
+
+.tab-content{display:none;}
+.tab-content.active{display:block;}
+
+.chart-grid{
+display:grid;
+grid-template-columns:2fr 1fr;
+gap:25px;
+margin-bottom:25px;
+}
+
+.chart-card{
+background:white;
+padding:20px;
+border-radius:10px;
+box-shadow:0 3px 8px rgba(0,0,0,0.08);
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+margin-top:10px;
+}
+
+th,td{
+padding:10px;
+border-bottom:1px solid #eee;
+text-align:left;
+font-size:13px;
+}
+
+th{background:#f3f4f6;}
+
+.high{color:#dc2626;font-weight:bold;}
+.medium{color:#d97706;font-weight:bold;}
+.low{color:#16a34a;font-weight:bold;}
+</style>
+</head>
+<body>
+
+<header>Enterprise Revenue | Case | Churn Dashboard</header>
+
+<div class="container">
+
+<div class="filter">
+<label>Select Account: </label>
+<select id="accountFilter" onchange="updateDashboard()">
+<option value="ACC1">ACC1 - ABC Corp</option>
+<option value="ACC2">ACC2 - XYZ Ltd</option>
+</select>
+</div>
+
+<!-- OVERALL KPI -->
+<div class="kpi-section">
+<div class="kpi-card"><div class="kpi-title">Total Revenue</div><div id="totalRevenue" class="kpi-value"></div></div>
+<div class="kpi-card"><div class="kpi-title">Avg Revenue</div><div id="avgRevenue" class="kpi-value"></div></div>
+<div class="kpi-card"><div class="kpi-title">Latest MoM %</div><div id="momPercent" class="kpi-value"></div></div>
+<div class="kpi-card"><div class="kpi-title">Total Cases</div><div id="totalCases" class="kpi-value"></div></div>
+<div class="kpi-card"><div class="kpi-title">Open Cases</div><div id="openCases" class="kpi-value"></div></div>
+<div class="kpi-card"><div class="kpi-title">Resolved Cases</div><div id="resolvedCases" class="kpi-value"></div></div>
+<div class="kpi-card"><div class="kpi-title">High Risk Products</div><div id="highRiskProductsOverall" class="kpi-value"></div></div>
+</div>
+
+<div class="tabs">
+<div class="tab active" onclick="showTab(event,'revenue')">Revenue</div>
+<div class="tab" onclick="showTab(event,'case')">Case Analytics</div>
+<div class="tab" onclick="showTab(event,'churn')">Churn Analytics</div>
+</div>
+
+<!-- REVENUE TAB -->
+<div id="revenue" class="tab-content active">
+<div class="chart-grid">
+<div class="chart-card">
+<h3>Monthly Revenue Trend</h3>
+<canvas id="revenueChart"></canvas>
+</div>
+<div class="chart-card">
+<h3>MoM % Change</h3>
+<canvas id="momChart"></canvas>
+</div>
+</div>
+</div>
+
+<!-- CASE TAB -->
+<div id="case" class="tab-content">
+<div class="chart-grid">
+<div class="chart-card">
+<h3>Open vs Resolved Trend</h3>
+<canvas id="caseTrendChart"></canvas>
+</div>
+<div class="chart-card">
+<h3>Case Status Distribution</h3>
+<canvas id="caseDonutChart"></canvas>
+</div>
+</div>
+</div>
+
+<!-- CHURN TAB -->
+<div id="churn" class="tab-content">
+
+<div class="chart-grid">
+<div class="chart-card">
+<h3>Product-wise Churn Probability</h3>
+<canvas id="productChurnChart"></canvas>
+</div>
+<div class="chart-card">
+<h3>Risk Distribution</h3>
+<canvas id="riskDistributionChart"></canvas>
+</div>
+</div>
+
+<div class="chart-card">
+<h3>Product Risk Details</h3>
+<table>
+<thead>
+<tr>
+<th>Product Item</th>
+<th>Churn Probability</th>
+<th>Risk Flag</th>
+<th>Revenue</th>
+</tr>
+</thead>
+<tbody id="productRiskTable"></tbody>
+</table>
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+/* ================= DATA ================= */
+
+const revenueData={
+ACC1:[
+{month:"2025-04",revenue:100000,mom:null},
+{month:"2025-05",revenue:120000,mom:20},
+{month:"2025-06",revenue:130000,mom:8},
+{month:"2025-07",revenue:150000,mom:15}
+],
+ACC2:[
+{month:"2025-04",revenue:150000,mom:null},
+{month:"2025-05",revenue:170000,mom:13},
+{month:"2025-06",revenue:160000,mom:-5},
+{month:"2025-07",revenue:190000,mom:18}
+]
+};
+
+const caseData={
+ACC1:{trend:[{month:"202504",open:20,resolved:15},{month:"202505",open:25,resolved:18},{month:"202506",open:18,resolved:22},{month:"202507",open:30,resolved:25}],status:{Open:30,Resolved:25}},
+ACC2:{trend:[{month:"202504",open:10,resolved:8},{month:"202505",open:15,resolved:12},{month:"202506",open:20,resolved:18},{month:"202507",open:22,resolved:20}],status:{Open:22,Resolved:20}}
+};
+
+const churnData={
+ACC1:[
+{product:"Product A",prob:0.82,risk:"High",revenue:40000},
+{product:"Product B",prob:0.65,risk:"Medium",revenue:35000},
+{product:"Product C",prob:0.30,risk:"Low",revenue:25000}
+],
+ACC2:[
+{product:"Product X",prob:0.75,risk:"High",revenue:50000},
+{product:"Product Y",prob:0.40,risk:"Medium",revenue:30000},
+{product:"Product Z",prob:0.20,risk:"Low",revenue:20000}
+]
+};
+
+let revenueChart,momChart,caseTrendChart,caseDonutChart,productChurnChart,riskDistributionChart;
+
+function updateDashboard(){
+let acc=document.getElementById("accountFilter").value;
+
+/* Revenue KPIs */
+let revArr=revenueData[acc];
+let totalRev=revArr.reduce((s,r)=>s+r.revenue,0);
+let avgRev=Math.round(totalRev/revArr.length);
+let latestMoM=revArr[revArr.length-1].mom||0;
+document.getElementById("totalRevenue").innerText="₹"+totalRev.toLocaleString();
+document.getElementById("avgRevenue").innerText="₹"+avgRev.toLocaleString();
+document.getElementById("momPercent").innerText=latestMoM+"%";
+
+/* Case KPIs */
+let caseTrend=caseData[acc].trend;
+let totalCases=caseTrend.reduce((s,c)=>s+c.open+c.resolved,0);
+let latest=caseTrend[caseTrend.length-1];
+document.getElementById("totalCases").innerText=totalCases;
+document.getElementById("openCases").innerText=latest.open;
+document.getElementById("resolvedCases").innerText=latest.resolved;
+
+/* Churn KPI */
+let churnArr=churnData[acc];
+let highRiskCount=churnArr.filter(c=>c.risk==="High").length;
+document.getElementById("highRiskProductsOverall").innerText=highRiskCount;
+
+/* Destroy charts */
+[revenueChart,momChart,caseTrendChart,caseDonutChart,productChurnChart,riskDistributionChart].forEach(c=>{if(c)c.destroy()});
+
+/* Revenue Charts */
+revenueChart=new Chart(document.getElementById("revenueChart"),{
+type:'line',
+data:{labels:revArr.map(r=>r.month),datasets:[{label:'Revenue',data:revArr.map(r=>r.revenue),borderColor:'#2563eb'}]}
+});
+momChart=new Chart(document.getElementById("momChart"),{
+type:'bar',
+data:{labels:revArr.map(r=>r.month),datasets:[{label:'MoM %',data:revArr.map(r=>r.mom),backgroundColor:'#10b981'}]}
+});
+
+/* Case Charts */
+caseTrendChart=new Chart(document.getElementById("caseTrendChart"),{
+type:'line',
+data:{labels:caseTrend.map(c=>c.month),
+datasets:[
+{label:'Open',data:caseTrend.map(c=>c.open),borderColor:'#dc2626'},
+{label:'Resolved',data:caseTrend.map(c=>c.resolved),borderColor:'#16a34a'}
+]}
+});
+caseDonutChart=new Chart(document.getElementById("caseDonutChart"),{
+type:'doughnut',
+data:{labels:['Open','Resolved'],
+datasets:[{data:[caseData[acc].status.Open,caseData[acc].status.Resolved],
+backgroundColor:['#dc2626','#16a34a']}]}
+});
+
+/* Churn Charts */
+productChurnChart=new Chart(document.getElementById("productChurnChart"),{
+type:'bar',
+data:{labels:churnArr.map(c=>c.product),
+datasets:[{label:'Churn Probability %',
+data:churnArr.map(c=>c.prob*100),
+backgroundColor:'#f97316'}]}
+});
+
+let riskCount={High:0,Medium:0,Low:0};
+churnArr.forEach(c=>riskCount[c.risk]++);
+riskDistributionChart=new Chart(document.getElementById("riskDistributionChart"),{
+type:'doughnut',
+data:{labels:['High','Medium','Low'],
+datasets:[{data:[riskCount.High,riskCount.Medium,riskCount.Low],
+backgroundColor:['#dc2626','#d97706','#16a34a']}]}
+});
+
+/* Table */
+document.getElementById("productRiskTable").innerHTML=
+churnArr.map(c=>`
+<tr>
+<td>${c.product}</td>
+<td>${(c.prob*100).toFixed(1)}%</td>
+<td class="${c.risk.toLowerCase()}">${c.risk}</td>
+<td>₹${c.revenue.toLocaleString()}</td>
+</tr>`).join("");
+}
+
+function showTab(evt,name){
+document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+document.querySelectorAll(".tab-content").forEach(c=>c.classList.remove("active"));
+evt.currentTarget.classList.add("active");
+document.getElementById(name).classList.add("active");
+}
+
+updateDashboard();
+
+</script>
+
+</body>
+</html> 

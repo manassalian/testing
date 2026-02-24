@@ -260,7 +260,7 @@ const Stage0Division: React.FC<Stage0DivisionProps> = React.memo(({ divisionName
                                     </div>
                                 </BentoGridItem>
                                  {/* Row 3: Backlog Trend (12x3) */}
-                                <BentoGridItem
+                                {/* <BentoGridItem
                                     size="12x3"
                                     title="Support Ticket Backlog Trend"
                                     description="Opened vs Resolved vs Cumulative Backlog"
@@ -272,7 +272,7 @@ const Stage0Division: React.FC<Stage0DivisionProps> = React.memo(({ divisionName
                                             <BacklogTrend divisionName={divisionName} height="100%" />
                                         </Suspense>
                                     </div>
-                                </BentoGridItem>
+                                </BentoGridItem> */}
                             </BentoGrid>
                         </div>
                     )}

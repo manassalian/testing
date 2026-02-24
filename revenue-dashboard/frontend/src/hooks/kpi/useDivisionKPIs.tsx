@@ -2,14 +2,16 @@ import React, { useMemo } from 'react';
 import { DollarSign, TrendingUp, Users, Building2, Package, Ticket } from 'lucide-react';
 import { KPICardProps, KPILoader } from '@/components/common';
 import { useDivisionRevenueMetrics } from '../revenue/useDivisionRevenueMetrics';
+import { useDivisionSupportMetrics } from '../support/useDivisionSupportMetrics';
 import { formatRevenue } from '@/utils/formatters';
 
 /**
  * useDivisionKPIs - Division-level KPI data hook
  * Returns KPI data for a specific Division using real API data
  *
- * Fetches from: POST /subscription_revenue/metrics?level=division
- * With filter: {"division_name": ["Construction & Property Infrastructure"]}
+ * Fetches from:
+ * - POST /subscription_revenue/metrics?level=division (revenue metrics)
+ * - POST /support_case/metric-report?level=division (support metrics)
  *
  * Shows:
  * - Total Revenue
@@ -17,7 +19,7 @@ import { formatRevenue } from '@/utils/formatters';
  * - Total Customers
  * - Total Business Units
  * - Total Products
- * - Support Tickets (placeholder)
+ * - Support Tickets (with resolution rate)
  */
 
 interface UseDivisionKPIsProps {
@@ -31,6 +33,9 @@ export const useDivisionKPIs = ({ divisionName }: UseDivisionKPIsProps): KPICard
     // Fetch division-specific revenue metrics (filtered by division_name)
     // Always call this hook, even if divisionName is null (hook handles it internally)
     const { totalRevenue, totalCustomers, totalProducts, totalBusinessUnits, averageRevenue, isLoading } = useDivisionRevenueMetrics(divisionName);
+
+    // Fetch division-specific support metrics (for support tickets KPI)
+    const { totalTickets, resolutionRate, isLoading: supportLoading } = useDivisionSupportMetrics(divisionName);
 
     // Memoize the KPIs array
     const kpis = useMemo(() => {
@@ -85,14 +90,14 @@ export const useDivisionKPIs = ({ divisionName }: UseDivisionKPIsProps): KPICard
             {
                 id: 'division-support-tickets',
                 label: 'Support Tickets',
-                value: isLoading ? <KPILoader /> : '0',  // TODO: Integrate support metrics
-                trend: '0% resolved',
-                trendUp: true,
+                value: supportLoading ? <KPILoader /> : totalTickets.toLocaleString(),
+                trend: `${resolutionRate}% resolved`,
+                trendUp: resolutionRate > 0,
                 icon: Ticket,
                 color: 'amber' as const,
             },
         ];
-    }, [divisionName, totalRevenue, totalCustomers, totalProducts, totalBusinessUnits, averageRevenue, isLoading]);
+    }, [divisionName, totalRevenue, totalCustomers, totalProducts, totalBusinessUnits, averageRevenue, isLoading, totalTickets, resolutionRate, supportLoading]);
 
     return kpis;
 };

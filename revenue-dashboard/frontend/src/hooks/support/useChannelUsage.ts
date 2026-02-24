@@ -99,7 +99,6 @@ export function useChannelUsage(divisionName?: string | null, buId?: string | nu
       const apiData = await fetchSupportCaseMetrics(
         level,
         'contact_channel',  // Group by contact channel
-        undefined,          // No extra dimensions
         filters
       );
 

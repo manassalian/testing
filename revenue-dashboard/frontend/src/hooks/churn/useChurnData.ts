@@ -103,10 +103,9 @@ export function useChurnData(params?: ChurnDataParams): ChurnDataResult {
         filters.Churn_Month = [dateRange.startMonth, dateRange.endMonth];
       }
 
-      // Fetch data once
-      const apiData = Object.keys(filters).length > 0
-        ? await fetchChurnMetrics(level, { filters })
-        : await fetchChurnMetrics(level);
+      // ✅ FIXED: Always pass filters (including date range)
+      // This ensures date filtering is applied consistently
+      const apiData = await fetchChurnMetrics(level, { filters });
 
       if (import.meta.env.DEV) {
         console.log('[useChurnData] ✅ Received data:', apiData);

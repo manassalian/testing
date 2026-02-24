@@ -135,7 +135,6 @@ export function useOpenedVsResolvedTimeline(params: {
       const openedData = await fetchSupportCaseMetrics(
         level,
         'opened_yyyymm',  // Group by opened month
-        undefined,
         openedFilters
       );
 
@@ -153,7 +152,6 @@ export function useOpenedVsResolvedTimeline(params: {
       const resolvedData = await fetchSupportCaseMetrics(
         level,
         'resolved_yyyymm',  // Group by resolved month
-        undefined,
         resolvedFilters
       );
 

@@ -28,27 +28,15 @@ interface SupportMetrics {
  * Calls: POST /support_case/metric-report?level=overall
  */
 export function useOverallSupportMetrics(): SupportMetrics {
-  console.log('[useOverallSupportMetrics] Hook called');
-
-  // Get date range from store
   const dateRange = useDateRangeStore(state => state.dateRange);
 
-  // React Query - fetches and caches data
   const { data, isLoading, error } = useAuthenticatedQuery({
-    queryKey: ['overall-support-metrics', dateRange.startMonth, dateRange.endMonth],  // Cache key includes date range
+    queryKey: ['overall-support-metrics', dateRange.startMonth, dateRange.endMonth],
     queryFn: async () => {
-      // Convert date range to API filter format
       const filters = toSupportFilter(dateRange);
-      // filters = { Opened_YYYYMM: [202408, 202501] } → Backend uses SQL BETWEEN
+      const apiData = await fetchSupportCaseMetrics('overall', undefined, filters);
 
-      console.log('[useOverallSupportMetrics] Fetching with filters:', filters);
-
-      const apiData = await fetchSupportCaseMetrics('overall', null, undefined, filters);
-      console.log('[useOverallSupportMetrics] Received data:', apiData);
-
-      // Response format: [{ total_support_tickets, resolved_tickets, resolution_rate_percent }]
       if (!apiData || apiData.length === 0) {
-        console.warn('[useOverallSupportMetrics] No data returned');
         return {
           totalTickets: 0,
           resolvedTickets: 0,
@@ -63,7 +51,6 @@ export function useOverallSupportMetrics(): SupportMetrics {
         resolutionRate: overall.resolution_rate_percent || 0,
       };
     },
-    // Only fetch when date range is valid
     enabled: isDateRangeValid(dateRange),
   });
 

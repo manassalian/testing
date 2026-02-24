@@ -72,17 +72,50 @@ export function useDivisionMonthlyRevenue(divisionName: string | null | undefine
   // Transform and process data
   const transformedData = useMemo(() => {
     if (!apiData || apiData.length === 0) {
+      console.warn('[useDivisionMonthlyRevenue] No data to transform:', { apiData });
       return [];
     }
 
-    return apiData
-      .map(item => ({
-        month: item.month || 0,
-        revenue: (item.total_revenue || 0) / 1000000, // Convert to millions
-        averageRevenue: item.average_revenue || 0
-      }))
+    console.log('[useDivisionMonthlyRevenue] Transforming data:', {
+      itemCount: apiData.length,
+      firstItem: apiData[0],
+      divisionName
+    });
+
+    const transformed = apiData
+      .map((item, idx) => {
+        const month = item.date_key || 0;
+        // ✅ FIXED: Backend already returns revenue in millions
+        // No division needed - use value directly
+        const revenue = item.total_revenue || 0;
+        const avgRev = item.average_revenue || 0;
+
+        if (idx === 0) {
+          console.log('[useDivisionMonthlyRevenue] First item transform:', {
+            raw_total_revenue: item.total_revenue,
+            revenue_after_transform: revenue,
+            raw_average_revenue: item.average_revenue,
+            month,
+            note: 'Backend already returns revenue in millions - no division applied'
+          });
+        }
+
+        return {
+          month,
+          revenue,
+          averageRevenue: avgRev
+        };
+      })
       .sort((a, b) => a.month - b.month);
-  }, [apiData]);
+
+    console.log('[useDivisionMonthlyRevenue] Transformed data:', {
+      count: transformed.length,
+      firstItem: transformed[0],
+      lastItem: transformed[transformed.length - 1]
+    });
+
+    return transformed;
+  }, [apiData, divisionName]);
 
   return {
     data: transformedData,

@@ -14,18 +14,18 @@ import type {
 
 /**
  * Get aggregated case metrics report
- * 
+ *
  * POST /api/v1/support_case/metric-report?level={level}&metric_name={metric_name}
- * 
+ *
  * Generates a case metrics report grouped by the specified aggregation level.
  * Optionally, results can be further categorized by a specific metric name
  * and filtered using request body criteria.
- * 
+ *
  * @param level - Aggregation level: 'overall' | 'bu' | 'main_product' | 'sub_product' | 'product_item'
- * @param metricName - Optional metric category: 'status' | 'contact_channel' | 'case_type'
+ * @param metricName - Optional metric category: 'status' | 'contact_channel' | 'case_type' | 'opened_yyyymm' | 'resolved_yyyymm'
  * @param filters - Optional filter criteria (request body)
  * @returns Promise<CaseMetricResponse[]> - Array of aggregated case metrics
- * 
+ *
  * @example
  * ```typescript
  * const metrics = await fetchSupportCaseMetrics(
@@ -40,10 +40,9 @@ import type {
  */
 export async function fetchSupportCaseMetrics(
   level: 'overall' | 'bu' | 'main_product' | 'sub_product' | 'product_item' | 'division',
-  metricName?: 'status' | 'contact_channel' | 'case_type',
+  metricName?: 'status' | 'contact_channel' | 'case_type' | 'opened_yyyymm' | 'resolved_yyyymm',
   filters?: CaseStatusFilter
 ): Promise<CaseMetricResponse[]> {
-  // Build query parameters
   const params = new URLSearchParams();
   params.append('level', level);
   if (metricName) {
@@ -52,8 +51,10 @@ export async function fetchSupportCaseMetrics(
 
   const url = `/support_case/metric-report?${params.toString()}`;
 
-  return apiFetch<CaseMetricResponse[]>(url, {
+  const response = await apiFetch<CaseMetricResponse[]>(url, {
     method: 'POST',
     body: JSON.stringify(filters || {}),
   });
+
+  return response;
 }

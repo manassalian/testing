@@ -86,13 +86,12 @@ export function useChurnTimeline(params?: {
         ],
         queryFn: async () => {
             if (import.meta.env.DEV) {
-                console.log('[useChurnTimeline] 🔵 Fetching timeline for level:', level);
+                console.log('[useChurnTimeline] 🔵 Fetching timeline for level:', level, 'with filters:', filters);
             }
 
-            const hasFilters = Object.keys(filters).length > 0;
-            const result = hasFilters
-                ? await fetchChurnTimeline(level, filters)
-                : await fetchChurnTimeline(level);
+            // ✅ FIXED: Always pass filters (including date range)
+            // This ensures date filtering is applied consistently
+            const result = await fetchChurnTimeline(level, filters);
 
             if (import.meta.env.DEV) {
                 console.log('[useChurnTimeline] ✅ Received data:', result);

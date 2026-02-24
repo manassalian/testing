@@ -55,7 +55,7 @@ function getLevelAndFilters(params: {
   productName?: string | null;
   subProductName?: string | null;
   itemProductName?: string | null;
-}): { level: string; filters: CaseStatusFilter } {
+}): { level: 'overall' | 'bu' | 'main_product' | 'sub_product' | 'product_item' | 'division'; filters: CaseStatusFilter } {
   const { divisionName, buId, buName, productName, subProductName, itemProductName } = params;
 
   if (itemProductName) {

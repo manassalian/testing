@@ -33,13 +33,11 @@ export interface DivisionSupportMetrics {
  * @returns Support metrics with loading state
  */
 export function useDivisionSupportMetrics(divisionName: string | null | undefined): DivisionSupportMetrics {
-  // Get date range from store
   const dateRange = useDateRangeStore(state => state.dateRange);
 
-  // React Query - fetches support status data
-  const { data: statusData, isLoading: statusLoading, error: statusError } = useAuthenticatedQuery({
+  const { data: metricsData, isLoading, error } = useAuthenticatedQuery({
     queryKey: [
-      'division-support-status',
+      'division-support-metrics',
       divisionName,
       dateRange.startMonth,
       dateRange.endMonth
@@ -49,67 +47,49 @@ export function useDivisionSupportMetrics(divisionName: string | null | undefine
         throw new Error('Division name is required');
       }
 
-      // Build filters for support API
       const filters: any = {
         Division: [divisionName],
-        ...toSupportFilter(dateRange)  // Converts to Opened_YYYYMM: [startMonth, endMonth]
+        ...toSupportFilter(dateRange),
       };
 
-      // Fetch case status metrics
-      const statusResponse = await fetchSupportCaseMetrics(
+      const apiResponse = await fetchSupportCaseMetrics(
         'division',
-        'status',
+        undefined,
         filters
       );
 
-      return statusResponse;
+      return apiResponse;
     },
     enabled: !!divisionName && isDateRangeValid(dateRange),
   });
 
-  // Transform and process data
   const metrics = useMemo(() => {
-    if (!statusData || !Array.isArray(statusData)) {
+    if (!metricsData || metricsData.length === 0) {
       return {
         totalTickets: 0,
         openCases: 0,
         resolvedCases: 0,
         resolutionRate: 0,
-        isLoading: statusLoading,
-        error: statusError as Error | null
+        isLoading,
+        error: error as Error | null
       };
     }
 
-    // Aggregate status counts
-    let totalTickets = 0;
-    let openCases = 0;
-    let resolvedCases = 0;
-
-    statusData.forEach(item => {
-      const count = item.total_support_tickets || 0;
-      totalTickets += count;
-
-      const status = (item.status || '').toLowerCase();
-      if (status === 'open' || status === 'queued' || status === 'pending') {
-        openCases += count;
-      } else if (status === 'resolved' || status === 'closed' || status === 'completed') {
-        resolvedCases += count;
-      }
-    });
-
-    const resolutionRate = totalTickets > 0
-      ? Math.round((resolvedCases / totalTickets) * 100)
-      : 0;
+    const data = metricsData[0];
+    const totalTickets = data.total_support_tickets || 0;
+    const resolvedCases = data.resolved_tickets || 0;
+    const resolutionRate = Math.round(data.resolution_rate_percent || 0);
+    const openCases = Math.max(0, totalTickets - resolvedCases);
 
     return {
       totalTickets,
       openCases,
       resolvedCases,
       resolutionRate,
-      isLoading: statusLoading,
-      error: statusError as Error | null
+      isLoading,
+      error: error as Error | null
     };
-  }, [statusData, statusLoading, statusError]);
+  }, [metricsData, isLoading, error]);
 
   return metrics;
 }

@@ -80,11 +80,9 @@ export function useGeographicDivisionRevenue(divisionName: string | null | undef
         throw new Error('Division name is required');
       }
 
-      // Build filters for revenue API
       const revenueFilters: any = toRevenueFilter(dateRange);
       revenueFilters.division_name = [divisionName];
 
-      // Build filters for churn API
       const churnFilters: any = {};
       if (dateRange.startMonth && dateRange.endMonth) {
         const dateRangeArray = [dateRange.startMonth, dateRange.endMonth];
@@ -93,10 +91,6 @@ export function useGeographicDivisionRevenue(divisionName: string | null | undef
       }
       churnFilters.Division = [divisionName];
 
-      console.log('[useGeographicDivisionRevenue] 🔍 Revenue filters:', JSON.stringify(revenueFilters, null, 2));
-      console.log('[useGeographicDivisionRevenue] 🔍 Churn filters:', JSON.stringify(churnFilters, null, 2));
-
-      // Fetch revenue data (with country dimension)
       const revenueData = await fetchRevenueMetrics(
         'division',
         ['country'],
@@ -104,46 +98,20 @@ export function useGeographicDivisionRevenue(divisionName: string | null | undef
         revenueFilters
       );
 
-      console.log('[useGeographicDivisionRevenue] ✅ Revenue API response:', revenueData?.length, 'records');
-      console.log('[useGeographicDivisionRevenue] Revenue sample:', revenueData?.[0]);
-
-      // Fetch churn data (for customer count) - with country_code dimension
       const churnData = await fetchChurnMetrics(
-        'overall', // Use overall level for country aggregation
+        'division',
         {
           extra_dimensions: ['country_code'],
           filters: churnFilters
         }
       );
 
-      console.log('[useGeographicDivisionRevenue] ✅ Churn API response:', churnData?.length, 'records');
-      console.log('[useGeographicDivisionRevenue] Churn sample:', churnData?.[0]);
-
-      // Combine revenue and churn data by country_code
-      console.log('[useGeographicDivisionRevenue] Combining data...');
-      console.log('  Revenue records have country_code:', revenueData?.[0]?.country_code !== undefined);
-      console.log('  Churn records have country_code:', churnData?.[0]?.country_code !== undefined);
-
       const combinedData = revenueData.map(revenueItem => {
-        // Find matching churn data for this country
         const churnItem = churnData.find(c => c.country_code === revenueItem.country_code);
-
-        const combined = {
+        return {
           ...revenueItem,
-          total_customer: churnItem?.total_customers || 0  // Get customer count from churn API
+          total_customer: churnItem?.total_customers || 0,
         };
-
-        if (!churnItem) {
-          console.warn(`[useGeographicDivisionRevenue] No churn data for country ${revenueItem.country_code}`);
-        }
-
-        return combined;
-      });
-
-      console.log('[useGeographicDivisionRevenue] ✅ Combined data:', {
-        totalRecords: combinedData.length,
-        recordsWithChurnData: combinedData.filter(r => r.total_customer > 0).length,
-        sample: combinedData[0]
       });
 
       return combinedData;
@@ -151,17 +119,8 @@ export function useGeographicDivisionRevenue(divisionName: string | null | undef
     enabled: !!divisionName && isDateRangeValid(dateRange),
   });
 
-  // Transform and process data
   const transformedData = useMemo(() => {
-    console.log('[useGeographicDivisionRevenue] Transforming data:', {
-      divisionName,
-      apiDataLength: apiData?.length,
-      isLoading,
-      error: error?.message
-    });
-
     if (!apiData || apiData.length === 0) {
-      console.warn('[useGeographicDivisionRevenue] No API data available');
       return {
         topCountries: [],
         otherCountries: [],
@@ -174,21 +133,16 @@ export function useGeographicDivisionRevenue(divisionName: string | null | undef
       };
     }
 
-    console.log('[useGeographicDivisionRevenue] Processing', apiData.length, 'records');
-
-    // Transform API response to CountryData format
-    // Group and aggregate by country_code (handle duplicates)
     const countryMap = new Map<string, { code: string; name: string; customers: number; revenue: number }>();
 
     apiData
-      .filter(item => item.country_code) // Only include records with country_code
+      .filter(item => item.country_code)
       .forEach(item => {
         const code = item.country_code?.toUpperCase() || 'UNKNOWN';
         const name = countryNames[code] || item.country || code;
         const customers = item.total_customer || 0;
-        const revenue = (item.total_revenue || 0) / 1000000; // Convert to Millions
+        const revenue = (item.total_revenue || 0) / 1000000;
 
-        // Aggregate if country already exists
         if (countryMap.has(code)) {
           const existing = countryMap.get(code)!;
           existing.customers += customers;
@@ -198,27 +152,20 @@ export function useGeographicDivisionRevenue(divisionName: string | null | undef
         }
       });
 
-    console.log('[useGeographicDivisionRevenue] Aggregated to', countryMap.size, 'countries');
-
-    // Convert to array and sort by revenue descending
     const countryDataList: CountryData[] = Array.from(countryMap.values())
       .map(item => ({
         ...item,
-        rank: 0, // Will be assigned below
-        color: '' // Will be assigned below
+        rank: 0,
+        color: ''
       }))
-      .sort((a, b) => b.revenue - a.revenue); // Sort by revenue descending
+      .sort((a, b) => b.revenue - a.revenue);
 
-    // Assign ranks and colors to top 5
     const topCountries = countryDataList.slice(0, 5).map((c, idx) => ({
       ...c,
       rank: idx + 1,
       color: (colors as any)[`rank${idx + 1}`]
     }));
 
-    console.log('[useGeographicDivisionRevenue] Top countries:', topCountries.map(c => `${c.code}($${c.revenue}M)`).join(', '));
-
-    // Assign color to others and sort alphabetically
     const otherCountries = countryDataList.slice(5).map(c => ({
       ...c,
       color: colors.others
@@ -226,7 +173,7 @@ export function useGeographicDivisionRevenue(divisionName: string | null | undef
 
     const allCountries = [...topCountries, ...otherCountries];
 
-    const result = {
+    return {
       topCountries,
       otherCountries,
       allCountries,
@@ -236,15 +183,6 @@ export function useGeographicDivisionRevenue(divisionName: string | null | undef
       error,
       getCountryByCode: (code: string) => allCountries.find(c => c.code === code)
     };
-
-    console.log('[useGeographicDivisionRevenue] Transformation complete:', {
-      topCountries: result.topCountries.length,
-      otherCountries: result.otherCountries.length,
-      totalCustomers: result.totalCustomers,
-      totalRevenue: result.totalRevenue.toFixed(2)
-    });
-
-    return result;
   }, [apiData, isLoading, error]);
 
   return transformedData;

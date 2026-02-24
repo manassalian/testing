@@ -40,17 +40,11 @@ export function useCaseStatusBreakdown(params: {
 } = {}): CaseStatusBreakdownResult {
   const { divisionName, buName, productName, subProductName, itemProductName } = params;
 
-  // Always get BU name from store (don't trust the parameter as it might be an ID)
   const selectedBuName = useSelectedBuStore(state => state.selectedBuName);
-  // Use BU name from store if buName parameter is truthy (indicating BU level is active)
   const effectiveBuName = buName ? selectedBuName : null;
 
-  console.log('[useCaseStatusBreakdown] Hook called with:', params, 'effectiveBuName:', effectiveBuName);
-
-  // Get date range from store
   const dateRange = useDateRangeStore(state => state.dateRange);
 
-  // Determine level and filters
   const level = itemProductName ? 'product_item'
     : subProductName ? 'sub_product'
     : productName ? 'main_product'
@@ -61,16 +55,12 @@ export function useCaseStatusBreakdown(params: {
   const { data, isLoading, error } = useAuthenticatedQuery({
     queryKey: ['case-status-breakdown', level, dateRange.startMonth, dateRange.endMonth, divisionName, effectiveBuName, productName, subProductName, itemProductName],
     enabled: isDateRangeValid(dateRange),
-    staleTime: 5 * 60 * 1000,  // 5 minutes
+    staleTime: 5 * 60 * 1000,
     queryFn: async () => {
-      console.log('[useCaseStatusBreakdown] 🚀 Fetching status breakdown for level:', level);
-
-      // Build filters
       const filters: any = {
-        ...toSupportFilter(dateRange),  // Date range filter
+        ...toSupportFilter(dateRange),
       };
 
-      // Add level-specific filters
       if (divisionName && level === 'division') {
         filters.Division = [divisionName];
       }
@@ -87,34 +77,20 @@ export function useCaseStatusBreakdown(params: {
         filters.ProductItemName = [itemProductName];
       }
 
-      console.log('[useCaseStatusBreakdown] Filters:', filters);
+      const apiData = await fetchSupportCaseMetrics(level, 'status', filters);
 
-      // Fetch with metric_name=status to group by status
-      const apiData = await fetchSupportCaseMetrics(
-        level,
-        'status',  // Group by status
-        undefined,  // No extra dimensions
-        filters
-      );
-
-      console.log('[useCaseStatusBreakdown] Received data:', apiData);
-
-      // Transform to CaseStatusData format
       const statusData: CaseStatusData[] = apiData.map(item => ({
         status: item.status || 'Unknown',
         tickets: item.total_support_tickets || 0,
       }));
 
-      // Calculate total and percentages
       const totalTickets = statusData.reduce((sum, item) => sum + item.tickets, 0);
       statusData.forEach(item => {
         item.percentage = totalTickets > 0 ? (item.tickets / totalTickets) * 100 : 0;
       });
 
-      // Sort by ticket count descending
       statusData.sort((a, b) => b.tickets - a.tickets);
 
-      console.log('[useCaseStatusBreakdown] ✅ Processed', statusData.length, 'status categories');
       return { statusData, totalTickets };
     },
   });
