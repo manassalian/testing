@@ -1,51 +1,124 @@
-import React, { useState } from 'react';
-import { Search, Filter, Download, Columns } from 'lucide-react';
-import { CustomerTable, CustomerType } from '@/components/features/CustomerIntelligence/CustomerTable';
-import { useCustomerIntelligence } from '@/hooks/useCustomerIntelligence';
-import SelectionSelector from '@/components/common/widgets/Selector/SelectionSelector';
+import React, { useState, useMemo } from 'react';
+import { Search, Download } from 'lucide-react';
+import { CustomerTable, CustomerRevenueRow } from '@/components/features/CustomerIntelligence/CustomerTable';
+import { useCustomerAnalysisData } from '@/hooks/useCustomerAnalysis';
 
 export const CustomerIntelligenceView: React.FC = () => {
     // --- Filter States ---
     const [searchQuery, setSearchQuery] = useState('');
-    const [productFilter, setProductFilter] = useState('All Products');
-    const [productItemFilter, setProductItemFilter] = useState('All Items');
-    const [revenueMin, setRevenueMin] = useState<string>('');
-    const [revenueMax, setRevenueMax] = useState<string>('');
-    const [churnRiskFilter, setChurnRiskFilter] = useState<'all' | 'low' | 'medium' | 'high'>('all');
+    const [buFilter, setBUFilter] = useState('');
+    const [productFilter, setProductFilter] = useState('');
+    const [productItemFilter, setProductItemFilter] = useState('');
 
     // --- Pagination States ---
     const [page, setPage] = useState(1);
-    const [limit, setLimit] = useState(8);
+    const [limit, setLimit] = useState(50);
 
-    const resetFilters = () => {
-        setSearchQuery('');
-        setProductFilter('All Products');
-        setProductItemFilter('All Items');
-        setRevenueMin('');
-        setRevenueMax('');
-        setChurnRiskFilter('all');
-        setPage(1);
-    };
+    console.log('[CustomerIntelligenceView] PAGE STATE CHANGED TO:', page);
 
     // --- API Hook Integration ---
     const {
-        products,
-        productItems,
-        data,
-        totalCustomers,
-        totalRevenue,
-        riskCounts,
-        isLoading
-    } = useCustomerIntelligence({
-        searchQuery,
-        productFilter,
-        productItemFilter,
-        revenueMin,
-        revenueMax,
-        churnRiskFilter,
+        customers,
+        pagination,
+        isLoading,
+        error,
+        prefetchNext
+    } = useCustomerAnalysisData({
         page,
-        limit
+        limit,
+        product: productFilter || undefined,           // ✅ NEW: Pass to API
+        product_item: productItemFilter || undefined   // ✅ NEW: Pass to API
     });
+
+    console.log('[CustomerIntelligenceView] Pagination:', {
+        page,
+        limit,
+        totalRecords: pagination.totalRecords,
+        totalPages: pagination.totalPages,
+        hasNext: pagination.hasNext,
+        customersCount: customers.length
+    });
+
+    console.log('[CustomerIntelligenceView] CUSTOMERS DATA:', {
+        customersLength: customers.length,
+        customers: customers,
+        isLoading: isLoading,
+        error: error
+    });
+
+    // Extract filter options locally from customer data
+    const businessUnits = useMemo(() => {
+        const units = new Set<string>();
+        customers.forEach(c => {
+            // Assuming customer data has bu info - adjust if needed
+        });
+        return Array.from(units);
+    }, [customers]);
+
+    const products = useMemo(() => {
+        const prods = new Set<string>();
+        customers.forEach(c => {
+            c.products.forEach(p => prods.add(p));
+        });
+        return Array.from(prods).sort();
+    }, [customers]);
+
+    const productItems = useMemo(() => {
+        const items = new Set<string>();
+        customers.forEach(c => {
+            c.product_items.forEach(i => items.add(i));
+        });
+        return Array.from(items).sort();
+    }, [customers]);
+
+    // Prefetch next page
+    React.useEffect(() => {
+        if (pagination.hasNext) {
+            prefetchNext();
+        }
+    }, [pagination.hasNext, prefetchNext]);
+
+    // ✅ FIXED: Only reset search filter (search is local-only now)
+    // Product/item filters are handled by API and persist across pages
+    React.useEffect(() => {
+        setSearchQuery('');
+        // ❌ Removed: setProductFilter('');
+        // ❌ Removed: setProductItemFilter('');
+    }, [page]);
+
+    // ✅ UPDATED: Filter data locally (search only - product filters handled by API)
+    const filteredData = useMemo(() => {
+        let filtered = [...customers];
+
+        // Only apply search filter locally (product filters are now handled by API)
+        if (searchQuery) {
+            const query = searchQuery.toLowerCase();
+            filtered = filtered.filter(c =>
+                c.customer_name.toLowerCase().includes(query) ||
+                c.customer.toLowerCase().includes(query)
+            );
+        }
+
+        console.log('[CustomerIntelligenceView] FILTERED DATA (LOCAL SEARCH ONLY):', {
+            customersCount: customers.length,
+            filteredCount: filtered.length,
+            searchQuery,
+            apiFilters: { productFilter, productItemFilter }
+        });
+
+        return filtered;
+    }, [customers, searchQuery]);
+
+    // Calculate stats from filtered data
+    const stats = useMemo(() => {
+        const totalRevenue = filteredData.reduce((sum, c) => sum + c.total_revenue, 0);
+        const avgRevenue = filteredData.length > 0 ? totalRevenue / filteredData.length : 0;
+        return {
+            totalRevenue,
+            avgRevenue,
+            customerCount: filteredData.length
+        };
+    }, [filteredData]);
 
     const formatCurrency = (val: number) => {
         if (val >= 1000000) return `$${(val / 1000000).toFixed(2)}M`;
@@ -67,25 +140,21 @@ export const CustomerIntelligenceView: React.FC = () => {
 
                     <div className="flex gap-6">
                         <div className="text-right">
-                            <div className="text-xl font-bold text-slate-900 tracking-tight leading-none mb-0.5">{totalCustomers}</div>
+                            <div className="text-xl font-bold text-slate-900 tracking-tight leading-none mb-0.5">{stats.customerCount}</div>
                             <div className="text-[9px] text-slate-500 uppercase tracking-widest font-semibold">Total Customers</div>
                         </div>
                         <div className="text-right">
-                            <div className="text-xl font-bold text-brand-600 tracking-tight leading-none mb-0.5">{formatCurrency(totalRevenue)}</div>
+                            <div className="text-xl font-bold text-brand-600 tracking-tight leading-none mb-0.5">{formatCurrency(stats.totalRevenue)}</div>
                             <div className="text-[9px] text-slate-500 uppercase tracking-widest font-semibold">Total Revenue</div>
                         </div>
                         <div className="text-right">
-                            <div className="text-xl font-bold text-amber-500 tracking-tight leading-none mb-0.5">{riskCounts.medium}</div>
-                            <div className="text-[9px] text-slate-500 uppercase tracking-widest font-semibold">Medium Risk</div>
-                        </div>
-                        <div className="text-right">
-                            <div className="text-xl font-bold text-rose-500 tracking-tight leading-none mb-0.5">{riskCounts.high}</div>
-                            <div className="text-[9px] text-slate-500 uppercase tracking-widest font-semibold">High Risk</div>
+                            <div className="text-xl font-bold text-emerald-600 tracking-tight leading-none mb-0.5">{formatCurrency(stats.avgRevenue)}</div>
+                            <div className="text-[9px] text-slate-500 uppercase tracking-widest font-semibold">Avg Revenue</div>
                         </div>
                     </div>
                 </div>
 
-                {/* Controls (Row 1) */}
+                {/* Search */}
                 <div className="flex xl:flex-row flex-col gap-4 items-end mb-4 flex-wrap">
                     <div className="flex-1 min-w-[300px]">
                         <div className="flex items-center gap-3 bg-white border-2 border-slate-100 rounded-xl px-3 h-10 focus-within:border-brand-700 focus-within:ring-4 focus-within:ring-brand-700/10 transition-all shadow-sm hover:border-brand-200 hover:shadow-md cursor-text" onClick={() => (document.getElementById('customer-search-input') as HTMLInputElement)?.focus()}>
@@ -105,104 +174,28 @@ export const CustomerIntelligenceView: React.FC = () => {
                         </div>
                     </div>
 
-                    <div className="flex-1 min-w-[200px]">
-                        <SelectionSelector
-                            label="Product"
-                            value={productFilter === 'All Products' ? null : productFilter}
-                            options={[
-                                { id: 'All Products', name: 'ALL PRODUCTS' },
-                                ...products.map(p => ({ id: p, name: p.toUpperCase() }))
-                            ]}
-                            onChange={(val) => { setProductFilter(val); setPage(1); }}
-                        />
-                    </div>
-
-                    <div className="flex-1 min-w-[200px]">
-                        <SelectionSelector
-                            label="Product Items"
-                            value={productItemFilter === 'All Items' ? null : productItemFilter}
-                            options={[
-                                { id: 'All Items', name: 'ALL ITEMS' },
-                                ...productItems.map(i => ({ id: i, name: i.toUpperCase() }))
-                            ]}
-                            onChange={(val) => { setProductItemFilter(val); setPage(1); }}
-                        />
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                        <button
-                            onClick={() => {
-                                // Action driven by state
-                            }}
-                            className="flex items-center gap-1.5 px-4 h-10 rounded-xl border-2 border-brand-700 bg-brand-700 text-white text-[12px] font-extrabold uppercase tracking-tight hover:bg-brand-800 hover:border-brand-800 transition-all shadow-md hover:-translate-y-0.5"
-                        >
-                            <Filter size={14} />
-                            Apply
-                        </button>
-
-                        <button
-                            onClick={resetFilters}
-                            className="flex items-center gap-1.5 px-4 h-10 rounded-xl border-2 border-rose-100 bg-white text-rose-600 text-[12px] font-extrabold uppercase tracking-tight hover:border-rose-300 hover:bg-rose-50 transition-all shadow-sm"
-                        >
-                            Reset
-                        </button>
-                    </div>
-                </div>
-
-                {/* Controls (Row 2) */}
-                <div className="flex items-center gap-4 mb-5 flex-wrap">
-                    <div className="flex items-center gap-3 bg-white border-2 border-slate-100 rounded-xl px-3 h-10 shadow-sm transition-all hover:border-brand-200">
-                        <span className="text-[12px] font-extrabold text-slate-500 uppercase tracking-tight whitespace-nowrap shrink-0">Revenue Range</span>
-                        <div className="w-px h-4 bg-slate-200 shrink-0" />
-                        <div className="flex items-center gap-2">
-                            <div className="relative">
-                                <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-mono">$</span>
-                                <input
-                                    type="number"
-                                    placeholder="MIN"
-                                    value={revenueMin}
-                                    onChange={(e) => { setRevenueMin(e.target.value); setPage(1); }}
-                                    className="bg-slate-50 border border-slate-100 rounded-lg pl-5 pr-2 py-0.5 text-brand-800 text-[12px] font-extrabold w-[150px] outline-none focus:border-brand-500 transition-colors font-mono h-[26px]"
-                                />
-                            </div>
-                            <span className="text-[10px] text-slate-400 font-bold opacity-50">—</span>
-                            <div className="relative">
-                                <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-mono">$</span>
-                                <input
-                                    type="number"
-                                    placeholder="MAX"
-                                    value={revenueMax}
-                                    onChange={(e) => { setRevenueMax(e.target.value); setPage(1); }}
-                                    className="bg-slate-50 border border-slate-100 rounded-lg pl-5 pr-2 py-0.5 text-brand-800 text-[12px] font-extrabold w-[150px] outline-none focus:border-brand-500 transition-colors font-mono h-[26px]"
-                                />
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="flex items-center gap-3 bg-white border-2 border-slate-100 rounded-xl px-3 h-10 shadow-sm transition-all hover:border-brand-200 flex-1 max-w-lg">
-                        <span className="text-[12px] font-extrabold text-slate-500 uppercase tracking-tight whitespace-nowrap shrink-0">Churn Risk Level</span>
-                        <div className="w-px h-4 bg-slate-200 shrink-0" />
-                        <div className="flex items-center gap-1 w-full">
-                            {(['all', 'low', 'medium', 'high'] as const).map((risk) => (
-                                <button
-                                    key={risk}
-                                    onClick={() => { setChurnRiskFilter(risk); setPage(1); }}
-                                    className={`flex-1 h-[26px] rounded-lg text-[10px] uppercase font-extrabold tracking-tight transition-all ${churnRiskFilter === risk
-                                        ? 'bg-brand-700 text-white shadow-sm'
-                                        : 'text-slate-500 hover:bg-slate-50 hover:text-brand-800'
-                                        }`}
-                                >
-                                    {risk}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-
                     <button
                         onClick={() => {
-                            console.log("Downloading CSV...", data);
+                            const csvContent = [
+                                ['Account ID', 'Account Name', 'Products', 'Product Items', 'Total Revenue', 'Avg Revenue'],
+                                ...filteredData.map(c => [
+                                    c.customer,
+                                    c.customer_name,
+                                    c.products.join('; '),
+                                    c.product_items.join('; '),
+                                    c.total_revenue,
+                                    c.average_revenue
+                                ])
+                            ].map(row => row.map(cell => `"${cell}"`).join(',')).join('\n');
+
+                            const blob = new Blob([csvContent], { type: 'text/csv' });
+                            const url = window.URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = `customer-intelligence-${new Date().toISOString().split('T')[0]}.csv`;
+                            a.click();
                         }}
-                        className="group relative flex items-center gap-2 px-5 h-10 text-[11px] font-black rounded-xl transition-all duration-300 border bg-brand-200 border-brand-300 text-brand-900 hover:bg-brand-600 hover:text-white hover:border-brand-600 shadow-sm hover:shadow-brand-100 ml-auto active:scale-95"
+                        className="group relative flex items-center gap-2 px-5 h-10 text-[11px] font-black rounded-xl transition-all duration-300 border bg-brand-200 border-brand-300 text-brand-900 hover:bg-brand-600 hover:text-white hover:border-brand-600 shadow-sm hover:shadow-brand-100 active:scale-95"
                     >
                         <Download className="group-hover:translate-y-0.5 transition-transform" size={14} />
                         <span className="uppercase tracking-wider">Export</span>
@@ -210,21 +203,40 @@ export const CustomerIntelligenceView: React.FC = () => {
                     </button>
                 </div>
 
-                {/* Table Component */}
-                <CustomerTable
-                    searchQuery={searchQuery}
-                    productFilter={productFilter}
-                    productItemFilter={productItemFilter}
-                    revenueMin={revenueMin}
-                    revenueMax={revenueMax}
-                    churnRiskFilter={churnRiskFilter}
-                    data={data}
-                    totalItems={totalCustomers}
-                    page={page}
-                    limit={limit}
-                    onPageChange={setPage}
-                    onLimitChange={(newLimit: number) => { setLimit(newLimit); setPage(1); }}
-                />
+                {/* Table Component with Loading State */}
+                <div className="relative flex-1 flex flex-col">
+                    {/* Loading Overlay */}
+                    {isLoading && (
+                        <div className="absolute inset-0 bg-white/50 backdrop-blur-sm flex items-center justify-center rounded-lg z-50">
+                            <div className="flex flex-col items-center gap-3">
+                                <div className="relative w-10 h-10">
+                                    <div className="absolute inset-0 rounded-full border-2 border-slate-200"></div>
+                                    <div className="absolute inset-0 rounded-full border-2 border-transparent border-t-brand-600 border-r-brand-600 animate-spin"></div>
+                                </div>
+                                <span className="text-sm font-medium text-slate-600">Loading customers...</span>
+                            </div>
+                        </div>
+                    )}
+
+                    <CustomerTable
+                        searchQuery={searchQuery}
+                        buFilter={buFilter}
+                        productFilter={productFilter}
+                        productItemFilter={productItemFilter}
+                        data={filteredData}
+                        totalItems={pagination.totalRecords}
+                        page={page}
+                        limit={limit}
+                        onPageChange={setPage}
+                        onLimitChange={(newLimit: number) => { setLimit(newLimit); setPage(1); }}
+                        onBUFilterChange={setBUFilter}
+                        onProductFilterChange={(p) => { setProductFilter(p); setPage(1); }}
+                        onProductItemFilterChange={(i) => { setProductItemFilter(i); setPage(1); }}
+                        businessUnits={businessUnits}
+                        availableProducts={products}
+                        availableProductItems={productItems}
+                    />
+                </div>
 
             </div>
         </div>

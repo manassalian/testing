@@ -84,3 +84,23 @@ export async function fetchProductsByBU(buId: string): Promise<ProductDimension[
 
   return response.data || [];
 }
+
+
+/**
+ * Fetch all active divisions
+ * GET /dim/active
+ * Used for customer analysis division filtering
+ */
+export interface Division {
+  div_id: string;
+  division_name: string;
+}
+
+export async function fetchActiveDivisions(): Promise<Division[]> {
+  console.log('[fetchActiveDivisions] Fetching active divisions...');
+
+  const response = await apiFetch<Division[]>('/dim/active');
+  console.log('[fetchActiveDivisions] ✅ Received', response?.length || 0, 'divisions');
+
+  return response || [];
+}
