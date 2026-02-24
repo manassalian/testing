@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Body, Depends, Path
 import logging
+from typing import List
 from sqlalchemy.ext.asyncio import AsyncSession
 from .deps import CurrentUser, get_db
 from ....services.dim_division import DimDivisionService
@@ -13,6 +14,22 @@ from ....schemas.dim_bu import ResponseModel
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/dim", tags=["Divisions"])
+
+
+@router.get(
+    "/active",
+    response_model=List[DimDivisionBase],
+    summary="Get active divisions"
+)
+async def get_active_divisions(
+    current_user: CurrentUser,db: AsyncSession = Depends(get_db)
+):
+    """
+    Returns distinct divisions that:
+    - Have BUs present in fact_customer_product_bu
+    - Have non-null division_name
+    """
+    return await DimDivisionService.get_active_divisions(db)
 
 
 @router.get("/division", response_model=ResponseModel, response_model_exclude_none=True

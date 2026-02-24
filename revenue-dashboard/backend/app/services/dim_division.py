@@ -1,4 +1,5 @@
 import logging
+from re import error
 from typing import List, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,6 +13,22 @@ class DimDivisionService:
     """
     Service layer for DimDivision operations using staticmethods.
     """
+
+    @staticmethod
+    async def get_active_divisions(
+        db: AsyncSession
+    ) -> List[DimDivisionBase]:
+        """
+        Business logic layer for fetching active divisions
+        """
+        try:
+            divisions = await DimDivisionRepository.get_active_divisions(db)
+
+            return divisions
+        except Exception as e:
+            raise error
+
+
 
     @staticmethod
     async def get_all_divisions(db: AsyncSession) -> List[DimDivisionBase]:
