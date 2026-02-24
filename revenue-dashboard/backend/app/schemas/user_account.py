@@ -53,8 +53,8 @@ class Login(BaseModel):
 
 class Token(BaseModel):
     access_token: str
-    bu_id:str
-    bu_name:str
-    div_id:str
-    div_name:str
+    bu_id: Optional[str] = None
+    bu_name: Optional[str] = None
+    div_id: Optional[str] = None
+    div_name: Optional[str] = None
     token_type: str = "bearer"

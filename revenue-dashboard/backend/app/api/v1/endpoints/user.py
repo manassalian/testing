@@ -98,13 +98,17 @@ async def login_users(
             user_email=email,
         )
 
-        if not bu_mapping:
-            raise HTTPException(
-                status_code=404,
-                detail="BU mapping not found for user",
+        if bu_mapping:
+            return Token(
+                access_token=access_token,
+                bu_id=bu_mapping.bu_id,
+                bu_name=bu_mapping.bu_name,
+                div_id=bu_mapping.div_id,
+                div_name=bu_mapping.div_name
             )
-
-        return Token(access_token=access_token,bu_id=bu_mapping.bu_id,bu_name=bu_mapping.bu_name,div_id=bu_mapping.div_id,div_name=bu_mapping.div_name)
+        else:
+            logger.warning(f"No BU mapping found for user: {email}")
+            return Token(access_token=access_token)
 
     except HTTPException:
         raise
@@ -245,10 +249,9 @@ async def get_bu_for_current_user(
         )
 
         if not bu_mapping:
-            raise HTTPException(
-                status_code=404,
-                detail="BU mapping not found for user",
-            )
+            logger.warning(f"No BU mapping found for user: {user_email}")
+            # Return None or empty response instead of raising exception
+            return None
 
         return bu_mapping
 
