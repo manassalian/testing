@@ -156,7 +156,7 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm flex-1 flex flex-col">
             {/* Toolbar */}
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 bg-slate-50/50">
-                <span className="text-[11px] text-slate-500 font-mono">
+                <span className="text-[11px] text-slate-500">
                     Showing <strong className="text-slate-900 font-bold">{data.length}</strong> of <strong className="text-slate-900 font-bold">{totalItems}</strong> customers
                 </span>
                 <div className="flex gap-2">
@@ -228,7 +228,7 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
                                             onClick={(e) => toggleRow(customer.id, e)}
                                         >
                                             <td className="px-4 py-3.5 align-middle">
-                                                <div className="font-mono text-[11px] font-semibold text-slate-500 tracking-wide">
+                                                <div className="text-[11px] font-semibold text-slate-500 tracking-wide">
                                                     <span className="text-brand-400 opacity-70">#</span>{customer.id.replace('#', '')}
                                                 </div>
                                             </td>
@@ -326,7 +326,7 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
 
                                         </div>
                                         <div className="text-right shrink-0">
-                                            <div className="font-mono text-[11px] font-semibold text-slate-500 tracking-wide">
+                                            <div className="text-[11px] font-semibold text-slate-500 tracking-wide">
                                                 <span className="text-brand-400 opacity-70">#</span>{customer.id.replace('#', '')}
                                             </div>
                                         </div>
@@ -414,27 +414,27 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
             {/* Pagination Footer */}
             {data.length > 0 && (
                 <div className="flex items-center justify-between px-5 py-3.5 border-t border-slate-200 bg-slate-50/50">
-                    <div className="text-[13px] text-slate-500 font-mono">
+                    <div className="text-[13px] text-slate-500">
                         Showing rows {(page - 1) * limit + 1}–{Math.min(page * limit, totalItems)} of {totalItems}
                     </div>
                     <div className="flex gap-1">
                         <button
                             onClick={() => onPageChange(Math.max(1, page - 1))}
                             disabled={page === 1}
-                            className="w-7 h-7 rounded border border-slate-200 flex items-center justify-center text-slate-500 font-mono text-[13px] hover:border-brand-500 hover:text-brand-600 hover:bg-brand-50 transition-colors bg-white shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="w-7 h-7 rounded border border-slate-200 flex items-center justify-center text-slate-500 text-[13px] hover:border-brand-500 hover:text-brand-600 hover:bg-brand-50 transition-colors bg-white shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             ‹
                         </button>
-                        <button className="w-7 h-7 rounded border border-brand-500 flex items-center justify-center text-brand-700 bg-brand-50 font-mono text-[13px] font-bold shadow-sm">{page}</button>
+                        <button className="w-7 h-7 rounded border border-brand-500 flex items-center justify-center text-brand-700 bg-brand-50 text-[13px] font-bold shadow-sm">{page}</button>
                         <button
                             onClick={() => onPageChange(page + 1)}
                             disabled={page * limit >= totalItems}
-                            className="w-7 h-7 rounded border border-slate-200 flex items-center justify-center text-slate-500 font-mono text-[13px] hover:border-brand-500 hover:text-brand-600 hover:bg-brand-50 transition-colors bg-white shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="w-7 h-7 rounded border border-slate-200 flex items-center justify-center text-slate-500 text-[13px] hover:border-brand-500 hover:text-brand-600 hover:bg-brand-50 transition-colors bg-white shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             ›
                         </button>
                     </div>
-                    <div className="flex items-center gap-2 text-[13px] text-slate-500 font-mono">
+                    <div className="flex items-center gap-2 text-[13px] text-slate-500">
                         Rows per page:
                         <select
                             value={limit}

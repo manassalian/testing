@@ -311,7 +311,7 @@ const App: React.FC = () => {
     }
 
     return (
-        <div className="fixed inset-0 bg-slate-50 overflow-hidden text-slate-900 font-sans antialiased selection:bg-indigo-50">
+        <div className="fixed inset-0 bg-slate-50 overflow-hidden text-slate-900 antialiased selection:bg-indigo-50">
             <div
                 className="flex origin-top-left transition-all duration-500"
                 style={{

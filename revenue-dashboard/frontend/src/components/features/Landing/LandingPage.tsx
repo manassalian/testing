@@ -14,7 +14,7 @@ export const LandingPage: React.FC = () => {
 
     return (
         <div
-            className="relative min-h-screen w-full overflow-x-hidden overflow-y-auto isolate font-sans selection:bg-indigo-50 selection:text-indigo-900"
+            className="relative min-h-screen w-full overflow-x-hidden overflow-y-auto isolate selection:bg-indigo-50 selection:text-indigo-900"
             style={{ backgroundColor: '#f4f5fc' }}
         >
             {/* Base Layer: Infrastructure */}

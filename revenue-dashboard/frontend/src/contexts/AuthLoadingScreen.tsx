@@ -115,7 +115,7 @@ const AuthLoadingScreen: React.FC = () => {
     }, []);
 
     return (
-        <div className="fixed inset-0 z-[9999] flex flex-col items-center justify-center font-sans" style={{ backgroundColor: '#f4f5fc' }}>
+        <div className="fixed inset-0 z-[9999] flex flex-col items-center justify-center text-brand-950" style={{ backgroundColor: '#f4f5fc' }}>
             <canvas ref={canvasRef} className="absolute inset-0 z-0 pointer-events-none" />
 
             <div className="relative z-10 flex flex-col items-center gap-5 saturate-150">
