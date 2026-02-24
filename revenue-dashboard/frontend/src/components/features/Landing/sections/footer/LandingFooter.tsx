@@ -7,7 +7,7 @@ export const LandingFooter: React.FC = () => {
                 {/* Brand / Copyright */}
                 <div className="flex flex-col md:flex-row items-center md:items-baseline gap-2 md:gap-4">
                     <span className="text-[13px] font-black tracking-widest text-slate-900 uppercase">
-                        Insights
+                        EG Insights
                     </span>
                     <span className="text-slate-600 text-sm">
                         &copy; {new Date().getFullYear()} All rights reserved.

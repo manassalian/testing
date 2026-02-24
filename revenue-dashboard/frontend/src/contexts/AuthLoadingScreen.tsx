@@ -132,7 +132,7 @@ const AuthLoadingScreen: React.FC = () => {
                     />
 
                     <span className="text-3xl md:text-4xl font-bold text-brand-950 tracking-tighter">
-                        INSIGHTS
+                        EG INSIGHTS
                     </span>
                 </div>
             </div>

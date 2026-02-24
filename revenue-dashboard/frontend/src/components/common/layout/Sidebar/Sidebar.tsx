@@ -138,7 +138,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeView, onViewChange, drillDownSe
                                 {/* Logo Text */}
                                 <div className="overflow-hidden whitespace-nowrap transition-all duration-300 ease-in-out flex flex-col justify-center h-10 sm:h-14 ml-3 sm:ml-5">
                                     <span className="text-base font-bold text-slate-900 tracking-tight transition-colors group-hover/logo:text-brand-700">
-                                        Insights
+                                        EG Insights
                                     </span>
                                 </div>
                             </button>

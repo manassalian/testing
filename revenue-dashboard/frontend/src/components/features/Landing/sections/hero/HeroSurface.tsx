@@ -17,7 +17,7 @@ export const HeroSurface: React.FC<{ cardRef: React.RefObject<HTMLDivElement | n
 
                 {/* Subline */}
                 <p className="max-w-2xl text-lg md:text-xl font-medium text-slate-600 leading-relaxed mb-8">
-                    Insights is an unified enterprise dashboard tracking revenue, churn exposure, and support impact across every organizational layer.
+                    EG Insights is an unified enterprise dashboard tracking revenue, churn exposure, and support impact across every organizational layer.
                 </p>
 
                 {/* Hierarchical Scope */}
