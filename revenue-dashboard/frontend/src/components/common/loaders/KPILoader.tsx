@@ -1,35 +1,42 @@
 import React from 'react';
 
-const KPILoader: React.FC = () => {
-    return (
-        <div className="flex items-center justify-center p-2">
-            <style dangerouslySetInnerHTML={{
-                __html: `
-                @keyframes kpi-spin {
-                    0% { transform: rotate(0deg); }
-                    100% { transform: rotate(360deg); }
-                }
-                .kpi-spinner {
-                    animation: kpi-spin 1s linear infinite;
-                }
-                `
-            }} />
-            <div className="relative w-6 h-6 kpi-spinner">
-                {[...Array(8)].map((_, i) => (
-                    <div
-                        key={i}
-                        className="absolute w-1 h-1 bg-indigo-500 rounded-full"
-                        style={{
-                            top: '50%',
-                            left: '50%',
-                            transform: `rotate(${i * 45}deg) translate(8px) `,
-                            opacity: 1 - (i * 0.1)
-                        }}
-                    />
-                ))}
-            </div>
-        </div>
-    );
-};
+/**
+ * KPILoader — a clean arc-spinner that rotates on a fixed center axis.
+ * Uses the brand indigo palette: solid arc head fading to transparent tail.
+ */
+const KPILoader: React.FC = () => (
+    <div className="flex items-center justify-center p-2">
+        <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            className="animate-spin"
+            style={{ animationDuration: '900ms', animationTimingFunction: 'linear' }}
+        >
+            {/* Track — faint indigo ring */}
+            <circle
+                cx="12" cy="12" r="9"
+                stroke="rgba(99,102,241,0.12)"
+                strokeWidth="2.5"
+            />
+            {/* Arc — indigo head with transparent tail via stroke-dasharray */}
+            <circle
+                cx="12" cy="12" r="9"
+                stroke="url(#kpi-arc-grad)"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeDasharray="20 36.5"
+                strokeDashoffset="0"
+            />
+            <defs>
+                <linearGradient id="kpi-arc-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="rgba(99,102,241,0)" />
+                    <stop offset="100%" stopColor="rgba(99,102,241,1)" />
+                </linearGradient>
+            </defs>
+        </svg>
+    </div>
+);
 
 export default KPILoader;

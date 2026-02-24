@@ -1,50 +1,76 @@
-import React from 'react';
-import { useAuth } from '@/contexts/AuthContext';
+import React, { useRef } from 'react';
+import { AnimatedGrid } from './infrastructure/AnimatedGrid';
+import { HeroSurface } from './sections/hero/HeroSurface';
+import { StrategicOutcomes } from './sections/strategic-outcomes/StrategicOutcomes';
+import { CoreCapabilitiesPlane } from './sections/capabilities/CoreCapabilitiesPlane';
+import { GovernanceAccess } from './sections/governance/GovernanceAccess';
+import { LandingHeader } from './sections/header/LandingHeader';
+import { LandingFooter } from './sections/footer/LandingFooter';
+
 
 export const LandingPage: React.FC = () => {
-    const { login, loginAsGuest } = useAuth();
+    const cardRef = useRef<HTMLDivElement>(null);
+    const govRef = useRef<HTMLElement>(null);
 
     return (
-        <div className="min-h-screen bg-white flex flex-col items-center justify-center p-6 font-sans selection:bg-indigo-50 selection:text-indigo-900">
-            {/* Minimalist Container */}
-            <div className="w-full max-w-[320px] flex flex-col items-center space-y-16 animate-in fade-in slide-in-from-bottom-4 duration-700">
-
-                {/* Logo & Name Section */}
-                <div className="flex flex-col items-center gap-6">
-                    <div className="w-20 h-20 bg-white rounded-[28px] flex items-center justify-center shadow-2xl shadow-indigo-100/50 p-4">
-                        <img src="/assets/logo.png" alt="Insights Logo" className="w-full h-full object-contain" />
-                    </div>
-                    <div className="text-center">
-                        <h1 className="text-4xl font-[900] text-slate-900 tracking-tighter uppercase italic">Insights</h1>
-                        <div className="h-1 w-12 bg-indigo-500 mx-auto mt-2 rounded-full opacity-20" />
-                    </div>
-                </div>
-
-                {/* Vertical Action Stack */}
-                <div className="w-full flex flex-col items-center gap-3">
-                    <button
-                        onClick={() => {
-                            console.log('Login button clicked in LandingPage');
-                            login();
-                        }}
-                        className="w-full py-4 bg-slate-900 text-white rounded-2xl font-black text-sm uppercase tracking-widest hover:bg-slate-800 transition-all shadow-lg hover:shadow-xl active:scale-95"
-                    >
-                        Login
-                    </button>
-
-                    <button
-                        onClick={loginAsGuest}
-                        className="w-full py-4 bg-white text-slate-500 rounded-2xl font-black text-[10px] uppercase tracking-[0.2em] border border-slate-100 hover:bg-slate-50 transition-all active:scale-95"
-                    >
-                        Guest Mode
-                    </button>
-                </div>
+        <div
+            className="relative min-h-screen w-full overflow-x-hidden overflow-y-auto isolate font-sans selection:bg-indigo-50 selection:text-indigo-900"
+            style={{ backgroundColor: '#f4f5fc' }}
+        >
+            {/* Base Layer: Infrastructure */}
+            <div className="fixed inset-0 z-0 pointer-events-none">
+                <AnimatedGrid cardRef={cardRef} />
             </div>
 
-            {/* Subtle Version/Status Indicator */}
-            <div className="fixed bottom-8 flex items-center gap-2 opacity-20">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                <span className="text-[10px] font-black uppercase tracking-widest text-slate-900">System Active</span>
+
+
+            {/* Z=0: Subtle Base Mask (Existing) */}
+            <div
+                className="fixed inset-0 z-0 pointer-events-none"
+                style={{
+                    background: 'radial-gradient(ellipse 60% 55% at 50% 50%, transparent 20%, rgba(244,245,252,0.6) 100%)',
+                }}
+            />
+
+            {/* Scroll Context (Z=10+) */}
+            <div className="relative z-10 w-full flex flex-col items-center">
+
+                {/* Top System Header */}
+                <LandingHeader />
+
+                {/* Layer 1: Exposing the Grid */}
+                <section id="home" className="relative w-full min-h-[90vh] flex flex-col items-center justify-start pt-48 pb-20 scale-90 md:scale-95 transform-gpu origin-top">
+                    <HeroSurface cardRef={cardRef} />
+                </section>
+
+                {/* Layer 2: Open Surface over Grid */}
+                <section className="relative w-full max-w-4xl mx-auto mt-20 pb-24 px-6 lg:px-0">
+                    <StrategicOutcomes />
+                </section>
+
+                {/* Layer 3: Main Architectural Plane */}
+                <section className="relative w-full z-20 pb-12">
+                    <CoreCapabilitiesPlane />
+                </section>
+
+                {/* Layer 4: Governance & Access Anchor */}
+                <section id="governance" ref={govRef} className="relative w-full z-30 bg-brand-950 scroll-mt-[72px]">
+                    {/* Inverted Layer: Top-level Governance Mask (Behind text, over bg) */}
+                    <div className="absolute inset-0 z-0 pointer-events-none mix-blend-screen overflow-hidden">
+                        <div className="fixed inset-0">
+                            <AnimatedGrid cardRef={cardRef} maskRef={govRef} inverted />
+                        </div>
+                    </div>
+                    <GovernanceAccess />
+                </section>
+
+                {/* Footer Section */}
+                <LandingFooter />
+
+
+
+
+
             </div>
         </div>
     );

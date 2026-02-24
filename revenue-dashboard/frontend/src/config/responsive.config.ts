@@ -143,20 +143,20 @@ export const RESPONSIVE_CONFIG = {
       fontWeight: 600,
       fill: '#64748b',
       strokeWidth: 2,
-      fontFamily: 'Poppins, sans-serif',
+      fontFamily: 'Satoshi, sans-serif',
     },
     tooltip: {
       fontSize: '14px',
       padding: '12px 16px',
       borderRadius: '12px',
-      fontFamily: 'Poppins, sans-serif',
+      fontFamily: 'Satoshi, sans-serif',
     },
     legend: {
       fontSize: '14px',
       fontWeight: 600,
       paddingTop: '15px',
       iconSize: 10,
-      fontFamily: 'Poppins, sans-serif',
+      fontFamily: 'Satoshi, sans-serif',
     },
   },
 

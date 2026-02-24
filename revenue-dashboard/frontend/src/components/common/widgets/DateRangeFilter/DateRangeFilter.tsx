@@ -133,7 +133,7 @@ const DateRangeFilter: React.FC = () => {
   }
 
   return (
-    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 p-4 bg-white border border-brand-100/60 rounded-xl mb-6 shadow-sm">
+    <div className="flex flex-col sm:flex-row items-start sm:items-end gap-4 p-4 bg-white border border-brand-100/60 rounded-xl mb-6 shadow-sm">
       {/* Date Selectors */}
       <div className="flex-1 min-w-[200px]">
         <Selector
@@ -153,15 +153,14 @@ const DateRangeFilter: React.FC = () => {
         />
       </div>
 
-      {/* Action Buttons */}
-      <div className="flex flex-col gap-2">
+      <div className="flex items-center h-10">
         {/* Apply & Cancel Buttons (show when changes pending) */}
         {hasPendingChanges ? (
-          <div className="flex gap-2">
+          <div className="flex gap-2 h-full">
             <button
               onClick={handleApply}
               disabled={!tempStartMonth || !tempEndMonth}
-              className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap shadow-sm"
+              className="flex items-center gap-2 px-4 h-full text-[13px] font-extrabold uppercase tracking-tight text-white bg-brand-600 hover:bg-brand-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-xl transition-all whitespace-nowrap"
               title="Apply date range and refresh data"
             >
               <Check size={16} />
@@ -169,7 +168,7 @@ const DateRangeFilter: React.FC = () => {
             </button>
             <button
               onClick={handleCancel}
-              className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-slate-600 hover:text-slate-800 hover:bg-slate-100 border border-slate-300 rounded-lg transition-colors whitespace-nowrap"
+              className="flex items-center gap-2 px-4 h-full text-[13px] font-extrabold uppercase tracking-tight text-brand-600 hover:text-brand-700 hover:bg-brand-50 border-2 border-brand-200 rounded-xl transition-all whitespace-nowrap"
               title="Cancel changes"
             >
               <X size={16} />
@@ -190,7 +189,7 @@ const DateRangeFilter: React.FC = () => {
                 }
               }
             }}
-            className="px-4 py-2 text-sm font-semibold text-brand-600 hover:text-brand-700 hover:bg-brand-50 border border-brand-200 rounded-lg transition-colors whitespace-nowrap"
+            className="px-6 h-full text-[13px] font-extrabold uppercase tracking-tight text-brand-600 hover:text-brand-700 bg-white border-2 border-brand-200 hover:bg-brand-50 rounded-xl transition-all whitespace-nowrap flex items-center justify-center hover:shadow-sm"
           >
             Reset to Last 6 Months
           </button>

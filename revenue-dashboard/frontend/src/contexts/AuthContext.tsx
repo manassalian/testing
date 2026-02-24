@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import { keycloakManager } from '@/services/auth/KeycloakManager';
 import { apiConfig } from '@/services/api/client';
 import toast from 'react-hot-toast';
+import AuthLoadingScreen from '@/contexts/AuthLoadingScreen';
 
 interface AuthContextType {
     isAuthenticated: boolean;
@@ -55,26 +56,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 // Handle 401 Unauthorized - Session expired
                 if (response.status === 401) {
                     console.error('Session expired - Token exchange failed with 401');
-                    
+
                     // Clear local state
                     setLocalToken(null);
                     setKeycloakToken(null);
                     setIsAuthenticated(false);
                     setUser(null);
                     localStorage.removeItem('auth_token');
-                    
+
                     // Show user-friendly message
                     toast.error('Your session has expired. Please log in again.', {
                         duration: 4000,
                         position: 'top-center',
                     });
-                    
+
                     // Redirect to login
                     await keycloakManager.logout();
-                    
+
                     return;
                 }
-                
+
                 console.error('Failed to exchange token', response.statusText);
                 return;
             }
@@ -176,26 +177,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // Splash screen ONLY for SSO redirects
     if (loading && isSSORedirect) {
-        return (
-            <div className="fixed inset-0 bg-white z-[9999] flex flex-col items-center justify-center gap-6">
-                <style dangerouslySetInnerHTML={{
-                    __html: `
-                    @keyframes custom-bounce {
-                        0%, 100% { transform: translateY(0); }
-                        50% { transform: translateY(-10px); }
-                    }
-                    .dot-bounce {
-                        animation: custom-bounce 0.6s infinite ease-in-out;
-                    }
-                `}} />
-                <div className="flex gap-2.5">
-                    <div className="w-3 h-3 bg-indigo-600 rounded-full dot-bounce" style={{ animationDelay: '0s' }} />
-                    <div className="w-3 h-3 bg-indigo-600 rounded-full dot-bounce" style={{ animationDelay: '0.1s' }} />
-                    <div className="w-3 h-3 bg-indigo-600 rounded-full dot-bounce" style={{ animationDelay: '0.2s' }} />
-                </div>
-                <span className="text-[11px] font-black uppercase tracking-[0.3em] text-slate-400">Authenticating</span>
-            </div>
-        );
+        return <AuthLoadingScreen />;
     }
 
     return (

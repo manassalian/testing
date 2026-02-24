@@ -9,6 +9,7 @@ import { Navigate, useLocation, useNavigate, matchPath } from 'react-router-dom'
 // --- Component Imports ---
 import { InvestigationView } from '@components/features/Investigation';
 import { Stage5Customer } from '@components/features/Stage5_Customer';
+import { CustomerIntelligenceView } from '@/components/features/CustomerIntelligence/CustomerIntelligenceView';
 import Selector from '@/components/common/widgets/Selector/Selector';
 import Sidebar from '@/components/common/layout/Sidebar';
 import { enrichItemData } from '@/components/storage/widgets/ItemInsights';
@@ -43,7 +44,7 @@ const App: React.FC = () => {
     const navigate = useNavigate();
 
     // --- URL State Derivation ---
-    const activeView = location.pathname.startsWith('/investigation') ? 'drilldown' : 'portfolio';
+    const activeView = location.pathname.startsWith('/investigation') ? 'drilldown' : location.pathname.startsWith('/customer') ? 'customer' : 'portfolio';
 
     // Route uses Slugs: /investigation/:divisionSlug?/:buSlug?/:productSlug?/:itemSlug?
     const insightsMatch = matchPath(
@@ -215,9 +216,12 @@ const App: React.FC = () => {
     }, [scope.buId, currentBU, activeView, setSelectedBu, clearSelectedBu]);
 
     // --- Actions ---
-    const handleViewChange = (view: 'portfolio' | 'drilldown') => {
+    const handleViewChange = (view: 'portfolio' | 'drilldown' | 'customer') => {
         if (view === 'portfolio') {
             navigate('/portfolio');
+            setSearchQuery('');
+        } else if (view === 'customer') {
+            navigate('/customer');
             setSearchQuery('');
         } else {
             navigate('/investigation');
@@ -344,7 +348,7 @@ const App: React.FC = () => {
                         <div className="flex items-center gap-3 min-w-0 overflow-x-auto flex-1 no-scrollbar">
                             {/* NEW: Overall Portfolio Header */}
                             {activeView === 'portfolio' && (
-                                <h1 className="text-xl font-black text-brand-900 tracking-tight">OVERALL PORTFOLIO</h1>
+                                <h1 className="text-2xl font-black text-brand-900 tracking-tight">OVERALL PORTFOLIO</h1>
                             )}
 
                             {activeView === 'drilldown' && (scope.divisionId || scope.buId) && (
@@ -444,24 +448,28 @@ const App: React.FC = () => {
                     </header>
 
                     <div className="flex-1 overflow-y-auto custom-scrollbar relative">
-                        <InvestigationView
-                            activeView={activeView}
-                            scope={scope}
-                            data={{
-                                productsInBU: enrichedProducts,
-                                timeWindow,
-                                searchQuery,
-                                adaptiveViewType,
-                                subItems,
-                                productItems: productItemsWithMetrics,
-                                enrichedItemMetrics
-                            }}
-                            actions={{
-                                updateScope: updateScope as any,
-                                setSearchQuery,
-                                onCustomerSelect: setSelectedCustomer
-                            }}
-                        />
+                        {activeView === 'customer' ? (
+                            <CustomerIntelligenceView />
+                        ) : (
+                            <InvestigationView
+                                activeView={activeView as 'portfolio' | 'drilldown'}
+                                scope={scope}
+                                data={{
+                                    productsInBU: enrichedProducts,
+                                    timeWindow,
+                                    searchQuery,
+                                    adaptiveViewType,
+                                    subItems,
+                                    productItems: productItemsWithMetrics,
+                                    enrichedItemMetrics
+                                }}
+                                actions={{
+                                    updateScope: updateScope as any,
+                                    setSearchQuery,
+                                    onCustomerSelect: setSelectedCustomer
+                                }}
+                            />
+                        )}
                     </div>
                 </main>
             </div>
