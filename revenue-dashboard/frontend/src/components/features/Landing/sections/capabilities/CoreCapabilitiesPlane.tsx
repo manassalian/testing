@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 
 type TabId = 'drilldown' | 'entity' | 'risk' | 'predictive';
 
@@ -7,6 +8,180 @@ interface SystemEngine {
     label: string;
     description: React.ReactNode;
     visual: React.ReactNode;
+}
+
+const CursorVisual: React.FC<{ top: number | string; left: number | string }> = ({ top, left }) => (
+    <motion.div
+        className="absolute z-50 pointer-events-none drop-shadow-sm text-slate-800"
+        animate={{ top, left }}
+        transition={{ duration: 0.35, ease: 'easeInOut' }}
+        style={{ originX: 0, originY: 0 }}
+    >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="white" strokeWidth="1">
+            <path d="M5.5 3.21V20.8c0 .45.54.67.85.35l4.86-4.86c.14-.14.33-.22.53-.22h6.76c.45 0 .67-.54.35-.85L6.35 2.85c-.23-.23-.85-.06-.85.36Z" />
+        </svg>
+    </motion.div>
+);
+
+const DrilldownAnimation = () => {
+    const [step, setStep] = useState(0);
+    useEffect(() => {
+        const i = setInterval(() => setStep(s => (s + 1) % 8), 1200);
+        return () => clearInterval(i);
+    }, []);
+
+    const levels = ['w-[40%]', 'w-[50%]', 'w-[60%]', 'w-[70%]', 'w-[85%]'];
+    const cPos = [
+        { t: 250, l: '80%' }, { t: 45, l: '35%' }, { t: 90, l: '40%' },
+        { t: 135, l: '45%' }, { t: 180, l: '50%' }, { t: 225, l: '55%' },
+        { t: 260, l: '80%' }, { t: 260, l: '80%' }
+    ];
+
+    return (
+        <div className="w-full h-full min-h-[300px] flex flex-col items-start justify-start p-8 gap-3 bg-white border border-slate-200/50 rounded-lg relative overflow-hidden">
+            {levels.map((w, index) => (
+                <AnimatePresence key={index}>
+                    {step > index && (
+                        <motion.div
+                            initial={{ opacity: 0, y: -4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.3, ease: 'easeInOut' }}
+                            className={`h-9 ${w} bg-white border border-slate-200 rounded flex items-center px-4 gap-2 shadow-sm`}
+                        >
+                            <div className="h-1.5 w-1.5 rounded-full bg-slate-300" />
+                            <div className="h-1.5 w-1/3 bg-slate-100 rounded-full" />
+                            <div className="h-1.5 w-8 bg-slate-100 rounded-full ml-auto" />
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+            ))}
+            <CursorVisual top={cPos[step].t} left={cPos[step].l} />
+        </div>
+    );
+};
+
+const IntelligenceAnimation = () => {
+    const [step, setStep] = useState(0);
+    useEffect(() => {
+        const i = setInterval(() => setStep(s => (s + 1) % 9), 1500);
+        return () => clearInterval(i);
+    }, []);
+
+    const cPos = [
+        { t: 250, l: '90%' }, { t: 36, l: '15%' }, { t: 60, l: '16%' },
+        { t: 160, l: '50%' }, { t: 160, l: '50%' }, { t: 250, l: '90%' },
+        { t: 250, l: '90%' }, { t: 250, l: '90%' }, { t: 250, l: '90%' }
+    ];
+
+    return (
+        <div className="w-full h-full min-h-[300px] flex flex-col bg-slate-50 border border-slate-200/50 relative overflow-hidden p-5">
+            <AnimatePresence mode="wait">
+                {step < 5 ? (
+                    <motion.div key="table" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3, ease: 'easeInOut' }} className="w-full h-full flex flex-col gap-3">
+                        <div className="flex gap-2 w-full relative z-20">
+                            <div className={`h-7 w-24 border border-slate-200 rounded flex items-center px-2 bg-white ${step === 2 ? 'ring-1 ring-brand-500' : ''}`}>
+                                <div className="h-1 w-10 bg-slate-200 rounded-full" />
+                                <div className="h-1 w-1.5 bg-slate-300 ml-auto" />
+                            </div>
+                            <div className="h-7 w-20 border border-slate-200 rounded flex items-center px-2 bg-white">
+                                <div className="h-1 w-8 bg-slate-200 rounded-full" />
+                            </div>
+                            <AnimatePresence>
+                                {step === 2 && (
+                                    <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute top-8 left-0 w-24 bg-white border border-slate-200 rounded shadow-sm p-1 flex flex-col gap-1">
+                                        <div className="h-5 w-full bg-slate-50 rounded flex items-center px-1"><div className="h-1 w-1/2 bg-slate-300 rounded" /></div>
+                                        <div className="h-5 w-full bg-white rounded flex items-center px-1"><div className="h-1 w-1/2 bg-slate-200 rounded" /></div>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+                        </div>
+                        <div className="flex justify-between w-full px-3 border-b border-slate-200 pb-2 mt-1">
+                            <div className="h-1 w-8 bg-slate-300 rounded-full" />
+                            <div className="flex gap-1 items-center"><div className="h-1 w-12 bg-slate-300 rounded-full" /><div className="h-1 w-1 bg-slate-400" /></div>
+                            <div className="h-1 w-10 bg-slate-300 rounded-full" />
+                            <div className="h-1 w-8 bg-slate-300 rounded-full" />
+                        </div>
+                        <div className="flex flex-col gap-1.5 relative z-10">
+                            {[1, 2, 3, 4].map(r => (
+                                <motion.div key={r} className={`flex justify-between w-full px-3 py-2.5 bg-white border border-slate-100 rounded ${r === 3 && step >= 3 ? 'bg-slate-100' : ''}`} animate={step === 3 ? { opacity: [0.5, 1] } : {}} transition={{ duration: 0.3 }}>
+                                    <div className="h-1.5 w-8 bg-slate-200 rounded-full" />
+                                    <div className="h-1.5 w-16 bg-slate-200 rounded-full" />
+                                    <div className="h-1.5 w-12 bg-slate-200 rounded-full" />
+                                    <div className="h-1.5 w-6 bg-slate-200 rounded-full" />
+                                </motion.div>
+                            ))}
+                        </div>
+                    </motion.div>
+                ) : (
+                    <motion.div key="detail" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3, ease: 'easeInOut' }} className="w-full h-full flex flex-col gap-4">
+                        <div className="flex gap-3 items-center border-b border-slate-200 pb-3">
+                            <div className="w-10 h-10 rounded bg-slate-200" />
+                            <div className="flex flex-col gap-2">
+                                <div className="h-2 w-24 bg-slate-800 rounded-full" />
+                                <div className="h-1.5 w-16 bg-slate-300 rounded-full" />
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="h-24 bg-white border border-slate-200 rounded p-3 flex flex-col gap-3">
+                                <div className="h-1.5 w-16 bg-slate-200 rounded-full" />
+                                <div className="h-full w-full flex items-end gap-2 px-1 pb-1">
+                                    <div className="w-full h-[40%] bg-slate-100 rounded-t" />
+                                    <div className="w-full h-[60%] bg-slate-200 rounded-t" />
+                                    <div className="w-full h-[90%] bg-brand-200 rounded-t" />
+                                </div>
+                            </div>
+                            <div className="h-24 bg-white border border-slate-200 rounded p-3 flex flex-col gap-3 items-center justify-center">
+                                <div className="w-12 h-12 rounded-full border-[4px] border-brand-500 border-r-slate-100" />
+                            </div>
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+            <CursorVisual top={cPos[step].t} left={cPos[step].l} />
+        </div>
+    );
+};
+
+const RiskAnimation = () => {
+    const [step, setStep] = useState(0);
+    useEffect(() => {
+        const i = setInterval(() => setStep(s => (s + 1) % 6), 1500);
+        return () => clearInterval(i);
+    }, []);
+
+    const cPos = [
+        { t: 250, l: '90%' }, { t: 205, l: '35%' }, { t: 205, l: '75%' },
+        { t: 250, l: '90%' }, { t: 250, l: '90%' }, { t: 250, l: '90%' }
+    ];
+
+    return (
+        <div className="w-full h-full min-h-[300px] flex flex-col p-6 bg-slate-50 border border-slate-200/50 relative overflow-hidden gap-8">
+            <div className="grid grid-cols-4 gap-4 h-32">
+                {[
+                    { c: 'bg-rose-500' }, { c: 'bg-amber-500' }, { c: 'bg-emerald-500' }, { c: 'bg-slate-700' }
+                ].map((b, i) => (
+                    <div key={i} className="flex flex-col items-center justify-end gap-3 bg-white border border-slate-200 rounded p-2">
+                        <motion.div className={`w-full ${b.c} rounded-sm opacity-90`} animate={{ height: step >= 2 ? (i === 0 ? '70%' : i === 1 ? '45%' : i === 2 ? '10%' : '80%') : (i === 0 ? '45%' : i === 1 ? '60%' : i === 2 ? '25%' : '40%') }} transition={{ duration: 0.35, ease: 'easeInOut' }} style={{ minHeight: '10%' }} />
+                        <div className="h-1 w-6 bg-slate-200 rounded" />
+                    </div>
+                ))}
+            </div>
+
+            <div className="w-full bg-white border border-slate-200 rounded p-5 flex flex-col gap-4 mt-auto relative">
+                <div className="flex justify-between">
+                    <div className="h-1.5 w-20 bg-slate-300 rounded" />
+                    <div className="h-1.5 w-8 bg-slate-200 rounded" />
+                </div>
+                <div className="w-full h-1 bg-slate-100 rounded-full relative">
+                    <motion.div className="absolute h-full bg-slate-700 rounded-full" animate={{ width: step >= 2 ? '75%' : '35%' }} transition={{ duration: 0.35, ease: 'easeInOut' }} />
+                    <motion.div className="absolute top-1/2 -translate-y-1/2 w-4 h-4 bg-white border-2 border-slate-700 rounded-full" animate={{ left: step >= 2 ? '75%' : '35%', x: '-50%' }} transition={{ duration: 0.35, ease: 'easeInOut' }} />
+                </div>
+            </div>
+
+            <CursorVisual top={cPos[step].t} left={cPos[step].l} />
+        </div>
+    );
 }
 
 const ENGINES: SystemEngine[] = [
@@ -23,37 +198,7 @@ const ENGINES: SystemEngine[] = [
                 </p>
             </div>
         ),
-        visual: (
-            <div className="w-full h-full min-h-[300px] flex items-center justify-center bg-slate-100/50 border border-slate-200/50 p-8">
-                <svg width="100%" height="100%" viewBox="0 0 400 300" className="w-full max-w-md" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    {/* Structure/Breadcrumb Lines */}
-                    <path d="M40 50 L40 250" stroke="#cbd5e1" strokeWidth="2" strokeDasharray="4 4" />
-
-                    {/* Level 1: Division */}
-                    <rect x="25" y="40" width="30" height="20" rx="2" className="fill-brand-900" />
-                    <rect x="70" y="30" width="280" height="40" rx="0" className="fill-white stroke-slate-200" />
-                    <line x1="90" y1="50" x2="160" y2="50" stroke="#94a3b8" strokeWidth="4" />
-
-                    {/* Level 2: BU */}
-                    <rect x="25" y="100" width="30" height="20" rx="2" className="fill-slate-500" />
-                    <line x1="40" y1="110" x2="70" y2="110" stroke="#cbd5e1" strokeWidth="2" />
-                    <rect x="70" y="90" width="250" height="40" rx="0" className="fill-white stroke-slate-200" />
-                    <line x1="90" y1="110" x2="150" y2="110" stroke="#cbd5e1" strokeWidth="4" />
-
-                    {/* Level 3: Product */}
-                    <rect x="25" y="160" width="30" height="20" rx="2" className="fill-slate-400" />
-                    <line x1="40" y1="170" x2="70" y2="170" stroke="#cbd5e1" strokeWidth="2" />
-                    <rect x="70" y="150" width="220" height="40" rx="0" className="fill-white stroke-slate-200" />
-                    <line x1="90" y1="170" x2="140" y2="170" stroke="#cbd5e1" strokeWidth="4" />
-
-                    {/* Level 4: Customer */}
-                    <rect x="25" y="220" width="30" height="20" rx="2" className="fill-brand-700" />
-                    <line x1="40" y1="230" x2="70" y2="230" stroke="#cbd5e1" strokeWidth="2" />
-                    <rect x="70" y="210" width="190" height="40" rx="0" className="fill-white stroke-brand-200 shadow-sm" />
-                    <line x1="90" y1="230" x2="130" y2="230" stroke="#0077b6" strokeWidth="4" />
-                </svg>
-            </div>
-        )
+        visual: <DrilldownAnimation />
     },
     {
         id: 'entity',
@@ -68,39 +213,7 @@ const ENGINES: SystemEngine[] = [
                 </p>
             </div>
         ),
-        visual: (
-            <div className="w-full h-full min-h-[300px] flex items-center justify-center bg-slate-100/50 border border-slate-200/50 p-8">
-                <svg width="100%" height="100%" viewBox="0 0 400 300" className="w-full max-w-md" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    {/* Search Bar Representation */}
-                    <rect x="100" y="20" width="200" height="32" rx="4" className="fill-white stroke-slate-300 stroke-2" />
-                    <circle cx="120" cy="36" r="5" stroke="#94a3b8" strokeWidth="2" />
-                    <line x1="124" y1="40" x2="132" y2="48" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" />
-                    <rect x="145" y="32" width="60" height="6" rx="2" className="fill-slate-200" />
-
-                    {/* Connections */}
-                    <path d="M200 160 L100 90" stroke="#94a3b8" strokeWidth="1.5" />
-                    <path d="M200 160 L300 90" stroke="#94a3b8" strokeWidth="1.5" />
-                    <path d="M200 160 L100 230" stroke="#94a3b8" strokeWidth="1.5" />
-                    <path d="M200 160 L300 230" stroke="#94a3b8" strokeWidth="1.5" />
-
-                    {/* Product Nodes */}
-                    <circle cx="100" cy="90" r="16" className="fill-white stroke-slate-300 stroke-2" />
-                    <circle cx="300" cy="90" r="16" className="fill-white stroke-slate-300 stroke-2" />
-                    <circle cx="100" cy="230" r="16" className="fill-white stroke-slate-300 stroke-2" />
-                    <circle cx="300" cy="230" r="16" className="fill-white stroke-slate-300 stroke-2" />
-
-                    {/* Central Customer Node */}
-                    <circle cx="200" cy="160" r="32" className="fill-white stroke-brand-900 stroke-2" />
-                    <circle cx="200" cy="160" r="12" className="fill-brand-900" />
-
-                    {/* Signal Particles (Static representation) */}
-                    <circle cx="150" cy="125" r="3" className="fill-slate-500" />
-                    <circle cx="250" cy="125" r="3" className="fill-slate-500" />
-                    <circle cx="150" cy="195" r="3" className="fill-slate-500" />
-                    <circle cx="250" cy="195" r="3" className="fill-slate-500" />
-                </svg>
-            </div>
-        )
+        visual: <IntelligenceAnimation />
     },
     {
         id: 'risk',
@@ -115,30 +228,7 @@ const ENGINES: SystemEngine[] = [
                 </p>
             </div>
         ),
-        visual: (
-            <div className="w-full h-full min-h-[300px] flex items-center justify-center bg-slate-100/50 border border-slate-200/50 p-8">
-                <svg width="100%" height="100%" viewBox="0 0 400 300" className="w-full max-w-md" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    {/* High Risk Tier */}
-                    <rect x="40" y="40" width="320" height="65" className="fill-brand-50/50 stroke-brand-200" />
-                    <line x1="40" y1="40" x2="40" y2="105" className="stroke-brand-700" strokeWidth="4" />
-                    <rect x="65" y="65" width="80" height="15" className="fill-brand-700/60" />
-                    <rect x="155" y="65" width="60" height="15" className="fill-brand-700/60" />
-                    <rect x="225" y="65" width="40" height="15" className="fill-brand-700/60" />
-
-                    {/* Moderate Risk Tier */}
-                    <rect x="40" y="115" width="320" height="65" className="fill-slate-50 stroke-slate-200" />
-                    <line x1="40" y1="115" x2="40" y2="180" className="stroke-slate-500" strokeWidth="4" />
-                    <rect x="65" y="140" width="120" height="15" className="fill-slate-400" />
-                    <rect x="195" y="140" width="90" height="15" className="fill-slate-400" />
-
-                    {/* Low Risk Tier */}
-                    <rect x="40" y="190" width="320" height="65" className="fill-white stroke-slate-200" />
-                    <line x1="40" y1="190" x2="40" y2="255" className="stroke-slate-300" strokeWidth="4" />
-                    <rect x="65" y="215" width="180" height="15" className="fill-slate-200" />
-                    <rect x="255" y="215" width="70" height="15" className="fill-slate-200" />
-                </svg>
-            </div>
-        )
+        visual: <RiskAnimation />
     },
     {
         id: 'predictive',

@@ -26,12 +26,12 @@ export const LandingFooter: React.FC = () => {
                     <div className="hidden md:block w-px h-3 bg-slate-200" />
 
                     <a
-                        href="mailto:usr_aicoe@eg.dk"
+                        href="mailto:USR_aicoe@eg.dk"
                         className="flex items-center gap-2 group transition-all duration-300"
                     >
                         <Mail size={14} className="text-slate-400 group-hover:text-brand-500 transition-colors duration-300" />
                         <span className="font-medium text-slate-500 group-hover:text-brand-700 transition-colors duration-300 group-hover:underline decoration-brand-200 underline-offset-4">
-                            usr_aicoe@eg.dk
+                            USR_aicoe@eg.dk
                         </span>
                     </a>
                 </div>

@@ -37,6 +37,16 @@ interface CustomerTableProps {
     onLimitChange: (limit: number) => void;
 }
 
+// --- REMOVE THIS COMPONENT WHEN API IS READY ---
+const UnderDevelopmentPlaceholder: React.FC = () => (
+    <div className="flex-1 flex items-center justify-center py-32">
+        <span className="text-[13px] font-medium text-slate-300 uppercase tracking-[0.3em] select-none">
+            Under Development
+        </span>
+    </div>
+);
+// ------------------------------------------
+
 export const CustomerTable: React.FC<CustomerTableProps> = ({
     searchQuery,
     productFilter,
@@ -177,8 +187,11 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
             </div>
 
             {/* Table wrapper */}
-            <div className="flex-1 overflow-auto custom-scrollbar">
-                {viewMode === 'columns' ? (
+            <div className="flex-1 overflow-auto custom-scrollbar flex flex-col">
+                {/* --- REMOVE THIS CONDITIONAL WHEN API IS READY --- */}
+                {data.length === 0 ? (
+                    <UnderDevelopmentPlaceholder />
+                ) : viewMode === 'columns' ? (
                     <table className="w-full text-left border-collapse">
                         <thead className="sticky top-0 bg-white shadow-[0_1px_0_var(--tw-shadow-color)] shadow-slate-200 z-10">
                             <tr>
@@ -399,41 +412,43 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
             </div>
 
             {/* Pagination Footer */}
-            <div className="flex items-center justify-between px-5 py-3.5 border-t border-slate-200 bg-slate-50/50">
-                <div className="text-[13px] text-slate-500 font-mono">
-                    Showing rows {(page - 1) * limit + 1}–{Math.min(page * limit, totalItems)} of {totalItems}
+            {data.length > 0 && (
+                <div className="flex items-center justify-between px-5 py-3.5 border-t border-slate-200 bg-slate-50/50">
+                    <div className="text-[13px] text-slate-500 font-mono">
+                        Showing rows {(page - 1) * limit + 1}–{Math.min(page * limit, totalItems)} of {totalItems}
+                    </div>
+                    <div className="flex gap-1">
+                        <button
+                            onClick={() => onPageChange(Math.max(1, page - 1))}
+                            disabled={page === 1}
+                            className="w-7 h-7 rounded border border-slate-200 flex items-center justify-center text-slate-500 font-mono text-[13px] hover:border-brand-500 hover:text-brand-600 hover:bg-brand-50 transition-colors bg-white shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                            ‹
+                        </button>
+                        <button className="w-7 h-7 rounded border border-brand-500 flex items-center justify-center text-brand-700 bg-brand-50 font-mono text-[13px] font-bold shadow-sm">{page}</button>
+                        <button
+                            onClick={() => onPageChange(page + 1)}
+                            disabled={page * limit >= totalItems}
+                            className="w-7 h-7 rounded border border-slate-200 flex items-center justify-center text-slate-500 font-mono text-[13px] hover:border-brand-500 hover:text-brand-600 hover:bg-brand-50 transition-colors bg-white shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                            ›
+                        </button>
+                    </div>
+                    <div className="flex items-center gap-2 text-[13px] text-slate-500 font-mono">
+                        Rows per page:
+                        <select
+                            value={limit}
+                            onChange={(e) => onLimitChange(Number(e.target.value))}
+                            className="bg-white border border-slate-200 rounded px-2 py-1 outline-none text-slate-900 cursor-pointer shadow-sm"
+                        >
+                            <option value={8}>8</option>
+                            <option value={16}>16</option>
+                            <option value={32}>32</option>
+                            <option value={64}>64</option>
+                        </select>
+                    </div>
                 </div>
-                <div className="flex gap-1">
-                    <button
-                        onClick={() => onPageChange(Math.max(1, page - 1))}
-                        disabled={page === 1}
-                        className="w-7 h-7 rounded border border-slate-200 flex items-center justify-center text-slate-500 font-mono text-[13px] hover:border-brand-500 hover:text-brand-600 hover:bg-brand-50 transition-colors bg-white shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        ‹
-                    </button>
-                    <button className="w-7 h-7 rounded border border-brand-500 flex items-center justify-center text-brand-700 bg-brand-50 font-mono text-[13px] font-bold shadow-sm">{page}</button>
-                    <button
-                        onClick={() => onPageChange(page + 1)}
-                        disabled={page * limit >= totalItems}
-                        className="w-7 h-7 rounded border border-slate-200 flex items-center justify-center text-slate-500 font-mono text-[13px] hover:border-brand-500 hover:text-brand-600 hover:bg-brand-50 transition-colors bg-white shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        ›
-                    </button>
-                </div>
-                <div className="flex items-center gap-2 text-[13px] text-slate-500 font-mono">
-                    Rows per page:
-                    <select
-                        value={limit}
-                        onChange={(e) => onLimitChange(Number(e.target.value))}
-                        className="bg-white border border-slate-200 rounded px-2 py-1 outline-none text-slate-900 cursor-pointer shadow-sm"
-                    >
-                        <option value={8}>8</option>
-                        <option value={16}>16</option>
-                        <option value={32}>32</option>
-                        <option value={64}>64</option>
-                    </select>
-                </div>
-            </div>
+            )}
         </div>
     );
 };
