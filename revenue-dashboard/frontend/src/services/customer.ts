@@ -157,9 +157,13 @@ export interface CustomerRevenueFilters {
   limit?: number;
   page?: number;
   division_id?: string;
-  search?: string;
-  product?: string;        // ✅ NEW: Product filter for global filtering
-  product_item?: string;   // ✅ NEW: Product item filter for global filtering
+  customer_id?: string;    // ✅ Search by Customer ID (Account-XXXX)
+  customer_name?: string;  // ✅ Search by Customer Name
+  product?: string;        // ✅ Product filter for global filtering
+  product_item?: string;   // ✅ Product item filter for global filtering
+  bu?: string;             // ✅ NEW: Business unit filter
+  sort_by?: string;        // ✅ NEW: Sort by field (total_revenue, product_count, product_item_count)
+  sort_order?: string;     // ✅ NEW: Sort order (asc, desc)
 }
 
 /**
@@ -175,7 +179,7 @@ export interface CustomerRevenueFilters {
  *   limit: 50,
  *   page: 1,
  *   division_id: 'DIV001',
- *   search: 'Acme'
+ *   customer_id: 'Account-107693'
  * });
  * ```
  */
@@ -188,9 +192,13 @@ export async function fetchCustomerRevenueData(
     limit: filters.limit || 50,
     page: filters.page || 1,
     ...(filters.division_id && { division_id: filters.division_id }),
-    ...(filters.search && { search: filters.search }),
-    ...(filters.product && { product: filters.product }),           // ✅ NEW: Product filter
-    ...(filters.product_item && { product_item: filters.product_item }), // ✅ NEW: Product item filter
+    ...(filters.customer_id && { customer_id: filters.customer_id }),       // ✅ FIXED: Use customer_id instead of search
+    ...(filters.customer_name && { customer_name: filters.customer_name }), // ✅ FIXED: Use customer_name instead of search
+    ...(filters.product && { product: filters.product }),
+    ...(filters.product_item && { product_item: filters.product_item }),
+    ...(filters.bu && { bu: filters.bu }),                                  // ✅ NEW: BU filter
+    ...(filters.sort_by && { sort_by: filters.sort_by }),                  // ✅ NEW: Sort by field
+    ...(filters.sort_order && { sort_order: filters.sort_order }),         // ✅ NEW: Sort order
   };
 
   console.log('[fetchCustomerRevenueData] 🔵 SENDING REQUEST with payload:', JSON.stringify(payload));
