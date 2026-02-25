@@ -2,8 +2,12 @@ import React from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { useSubProductsByChurn } from '@/hooks';
 
-const SubProductsByChurn: React.FC = () => {
-    const { data } = useSubProductsByChurn();
+interface ChartProps {
+    mainProductName?: string;
+}
+
+const SubProductsByChurn: React.FC<ChartProps> = ({ mainProductName }) => {
+    const { data } = useSubProductsByChurn(mainProductName);
 
     return (
         <ResponsiveContainer width="100%" height="100%">

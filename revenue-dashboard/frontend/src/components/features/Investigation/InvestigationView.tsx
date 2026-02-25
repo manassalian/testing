@@ -1,4 +1,5 @@
-import React, { useMemo, lazy, Suspense } from 'react';
+import React, { useMemo, lazy, Suspense, useEffect } from 'react';
+import { useActiveStageStore } from '@/store/activeStageStore';
 
 // Lazy load all stages
 const OverallPortfolio = lazy(() => import('../OverallPortfolio/OverallPortfolio'));
@@ -6,9 +7,13 @@ const BUCardsView = lazy(() => import('../DrillDown/BUCardsView'));
 const Stage1BU = lazy(() => import('../Stage1_BU/Stage1_BU'));
 const Stage2Product = lazy(() => import('../Stage2_Product/Stage2_Product'));
 const Stage3SubProduct = lazy(() => import('../Stage3_SubProduct/Stage3_SubProduct'));
-
-import Stage4Item from '../Stage4_Item/Stage4_Item';
+const Stage4Item = lazy(() => import('../Stage4_Item/Stage4_Item'));
 // Stage 5 is usually an overlay but could be a stage
+
+import { Product } from '@/hooks/useProductsInBU';
+import { SubProduct } from '@/hooks/useSubProducts';
+import { ProductItem } from '@/hooks/useProductItems';
+import { CustomerData } from '@/hooks/useTopCustomers';
 
 // Loading skeleton for Stage0
 const Stage0LoadingSkeleton = () => (
@@ -31,14 +36,66 @@ const Stage0LoadingSkeleton = () => (
     </div>
 );
 
+interface InvestigationScope {
+    buId?: string | null;
+    productId?: string | null;
+    subProductId?: string | null;
+    itemId?: string | null;
+}
+
+interface InvestigationData {
+    productsInBU: Product[];
+    timeWindow: string;
+    searchQuery: string;
+    adaptiveViewType: 'visual' | 'dense';
+    subItems: SubProduct[];
+    productItems: ProductItem[];
+    enrichedItemMetrics: any;
+}
+
+interface InvestigationActions {
+    updateScope: (key: any, value: string | null) => void;
+    setSearchQuery: (query: string) => void;
+    onCustomerSelect: (customer: CustomerData) => void;
+}
+
 interface InvestigationViewProps {
     activeView: 'portfolio' | 'drilldown';
-    scope: any;
-    data: any; // Unified data bucket or individual props
-    actions: any; // updateScope, etc.
+    scope: InvestigationScope;
+    data: InvestigationData;
+    actions: InvestigationActions;
 }
 
 const InvestigationView: React.FC<InvestigationViewProps> = ({ activeView, scope, data, actions }) => {
+    const setActiveStage = useActiveStageStore(state => state.setActiveStage);
+
+    // ✅ FIXED: Hooks MUST be called unconditionally at the top level
+    // Calculate currentStageId for drill-down mode
+    const currentStageId = useMemo(() => {
+        if (activeView === 'portfolio') return -1; // Special value for portfolio
+        if (!scope.buId) return 0;
+        if (!scope.productId) return 1; // BU Level (show products)
+        if (!scope.itemId) return 2;    // Product Level (now shows items directly)
+        return 4;                       // Product Item level
+    }, [activeView, scope]);
+
+    // Set active stage based on activeView and currentStageId
+    useEffect(() => {
+        if (activeView === 'portfolio') {
+            setActiveStage('overall');
+            return;
+        }
+
+        // Drill-down mode: set stage based on currentStageId
+        const stageMap = {
+            0: null,                   // BU Cards
+            1: 'bu' as const,          // BU level
+            2: 'product' as const,     // Product level (shows items)
+            4: 'product_item' as const // Product Item level
+        };
+        setActiveStage(stageMap[currentStageId as keyof typeof stageMap] || null);
+    }, [activeView, currentStageId, setActiveStage]);
+
     // Overall Portfolio mode - show aggregate view only
     if (activeView === 'portfolio') {
         return (
@@ -49,14 +106,6 @@ const InvestigationView: React.FC<InvestigationViewProps> = ({ activeView, scope
     }
 
     // Drill Down mode - hierarchical navigation
-    // Stage Determination Logic
-    const currentStageId = useMemo(() => {
-        if (!scope.buId) return 0;
-        if (!scope.productId) return 1;
-        if (!scope.subProductId) return 2;
-        if (!scope.itemId) return 3;
-        return 4;
-    }, [scope]);
 
     // Drill Down stage registry
     switch (currentStageId) {
@@ -70,6 +119,7 @@ const InvestigationView: React.FC<InvestigationViewProps> = ({ activeView, scope
             return (
                 <Suspense fallback={<Stage0LoadingSkeleton />}>
                     <Stage1BU
+                        buId={scope.buId}
                         productsInBU={data.productsInBU}
                         timeWindow={data.timeWindow}
                         updateScope={actions.updateScope}
@@ -90,24 +140,15 @@ const InvestigationView: React.FC<InvestigationViewProps> = ({ activeView, scope
                     />
                 </Suspense>
             );
-        case 3:
-            return (
-                <Suspense fallback={<Stage0LoadingSkeleton />}>
-                    <Stage3SubProduct
-                        subItems={data.subItems}
-                        scope={scope}
-                        productItems={data.productItems}
-                        enrichedItemMetrics={data.enrichedItemMetrics}
-                        updateScope={actions.updateScope}
-                    />
-                </Suspense>
-            );
+        // Stage 3 (Sub-Product) bypassed as per user request
         case 4:
             return (
-                <Stage4Item
-                    itemId={scope.itemId}
-                    onCustomerSelect={actions.onCustomerSelect}
-                />
+                <Suspense fallback={<Stage0LoadingSkeleton />}>
+                    <Stage4Item
+                        itemId={scope.itemId}
+                        onCustomerSelect={actions.onCustomerSelect}
+                    />
+                </Suspense>
             );
         default:
             return <div>Unknown Stage</div>;

@@ -21,16 +21,23 @@ interface ItemInsightsProps {
 // --- Mock Data Generator ---
 export const enrichItemData = (items: any[]): ItemMetrics[] => {
     return items.map(item => {
-        const revenue = 50000 + Math.random() * 400000;
-        const growth = -30 + Math.random() * 50;
-        const customers = Math.floor(20 + Math.random() * 200);
-        const churnRisk = Math.floor(Math.random() * 100);
-        const atRiskCustomers = Math.floor(Math.random() * 31);
-        const revenueAtRisk = 5000 + Math.random() * 50000;
+        // Use existing revenue/risk if available, otherwise mock
+        // Assumes input revenue is in thousands (K) if it's coming from useProductItems
+        const hasRevenue = item.revenue !== undefined;
+        const revenue = hasRevenue ? item.revenue * 1000 : (50000 + Math.random() * 400000);
+
+        const growth = item.delta !== undefined ? item.delta : (-30 + Math.random() * 50);
+        const customers = Math.floor(revenue / (1000 + Math.random() * 500)); // Derive customers from revenue loosely
+
+        const churnRisk = item.risk !== undefined ? item.risk : Math.floor(Math.random() * 100);
+
+        // Derived metrics
+        const atRiskCustomers = Math.floor(customers * (churnRisk / 100) * 0.4); // ~40% of high risk customers might churn
+        const revenueAtRisk = (revenue / customers) * atRiskCustomers;
 
         return {
-            id: item.id,
-            name: item.name,
+            id: item.id || `item-${Math.random()}`,
+            name: item.name || 'Unknown Item',
             revenue,
             growth,
             customers,
@@ -48,7 +55,7 @@ export const ItemPerformanceLeaderboard: React.FC<{ items: ItemMetrics[], onItem
 
     const sortedItems = useMemo(() => {
         return [...items].sort((a, b) => {
-            if (sortBy === 'churnRisk') return b[sortBy] - a[sortBy]; // Higher is "better" for leaderboard top? Actually no, churn risk higher is worse.
+            if (sortBy === 'churnRisk') return b[sortBy] - a[sortBy];
             return b[sortBy] - a[sortBy];
         });
     }, [items, sortBy]);
@@ -64,8 +71,6 @@ export const ItemPerformanceLeaderboard: React.FC<{ items: ItemMetrics[], onItem
     };
 
     const getStars = (item: ItemMetrics) => {
-        // Simple percentile-based stars
-        // We calculate rank in current sort
         const rankIndex = sortedItems.findIndex(i => i.id === item.id);
         const percentile = 1 - (rankIndex / sortedItems.length);
 

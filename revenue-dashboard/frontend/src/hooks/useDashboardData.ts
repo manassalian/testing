@@ -44,39 +44,80 @@ export function useDashboardData(buId: string | null = null): UseDashboardDataRe
       setLoading(true);
       setError(null);
 
+      let hasAnyData = false;
+
       try {
         // Always fetch all BUs for the portfolio view
         const allBUs = await fetchBusinessUnits();
         if (cancelled) return;
         setBusinessUnits(allBUs);
+        hasAnyData = true;
 
         // If a specific BU is selected, fetch its details
         if (buId) {
-          const [buDetails, buProducts, buMetrics] = await Promise.all([
-            fetchBusinessUnit(buId),
-            fetchProductsByBusinessUnit(buId),
-            fetchDashboardMetrics(buId)
-          ]);
+          // Fetch each API independently to allow partial data display
+          // This prevents one failing API from blocking all data
 
-          if (cancelled) return;
+          // Fetch BU details
+          try {
+            const buDetails = await fetchBusinessUnit(buId);
+            if (!cancelled) {
+              setCurrentBU(buDetails);
+              hasAnyData = true;
+            }
+          } catch (err) {
+            console.error('Failed to fetch BU details:', err);
+            // Continue to fetch other data even if this fails
+          }
 
-          setCurrentBU(buDetails);
-          setProducts(buProducts);
-          setMetrics(buMetrics);
+          // Fetch BU products
+          try {
+            const buProducts = await fetchProductsByBusinessUnit(buId);
+            if (!cancelled) {
+              setProducts(buProducts);
+              hasAnyData = true;
+            }
+          } catch (err) {
+            console.error('Failed to fetch BU products:', err);
+            // Continue to fetch other data even if this fails
+          }
+
+          // Fetch BU metrics
+          try {
+            const buMetrics = await fetchDashboardMetrics(buId);
+            if (!cancelled) {
+              setMetrics(buMetrics);
+              hasAnyData = true;
+            }
+          } catch (err) {
+            console.error('Failed to fetch BU metrics:', err);
+            // Continue to fetch other data even if this fails
+          }
         } else {
           // Portfolio-level metrics
-          const portfolioMetrics = await fetchDashboardMetrics();
-          if (cancelled) return;
-
-          setCurrentBU(null);
-          setProducts([]);
-          setMetrics(portfolioMetrics);
+          try {
+            const portfolioMetrics = await fetchDashboardMetrics();
+            if (!cancelled) {
+              setCurrentBU(null);
+              setProducts([]);
+              setMetrics(portfolioMetrics);
+              hasAnyData = true;
+            }
+          } catch (err) {
+            console.error('Failed to fetch portfolio metrics:', err);
+          }
         }
       } catch (err) {
+        console.error('Unexpected error in loadData:', err);
         if (!cancelled) {
           setError(err instanceof Error ? err : new Error('Failed to load dashboard data'));
         }
       } finally {
+        // Only set error if we got NO data at all
+        if (!cancelled && !hasAnyData) {
+          setError(new Error('Failed to load any dashboard data'));
+        }
+
         if (!cancelled) {
           setLoading(false);
         }

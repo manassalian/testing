@@ -38,6 +38,17 @@
   --color-indigo-700: #4338ca;
   --color-indigo-800: #3730a3;
   --color-indigo-900: #312e81;
+
+  --color-brand-900: #03045e;
+  --color-brand-800: #023e8a;
+  --color-brand-700: #0077b6;
+  --color-brand-600: #0096c7;
+  --color-brand-500: #00b4d8;
+  --color-brand-400: #48cae4;
+  --color-brand-300: #90e0ef;
+  --color-brand-200: #ade8f4;
+  --color-brand-100: #caf0f8;
+  --color-brand-50: #e3f2fd
 }
 
 @layer utilities {
@@ -45,17 +56,50 @@
     background-image: radial-gradient(#e2e8f0 0.5px, transparent 0.5px);
     background-size: 24px 24px;
   }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 @layer base {
+
+  /* aggressively apply font to everything */
+  *,
+  button,
+  input,
+  select,
+  textarea {
+    font-family: 'Poppins', sans-serif !important;
+  }
+
   body {
     @apply bg-slate-50 text-slate-900 antialiased;
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  /* Cap max font-weight to semibold (600) for a cleaner aesthetic */
+  strong,
+  b,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  .font-bold,
+  nav,
+  aside {
+    font-weight: 600 !important;
   }
 }
 
 @utility glass-card {
-  @apply bg-white shadow-sm border border-slate-100 rounded-xl transition-all duration-200;
+  @apply bg-white shadow-sm rounded-xl transition-all duration-200;
 }
 
 @utility kpi-card {
@@ -71,7 +115,7 @@
 }
 
 @utility nav-link-active {
-  @apply flex items-center gap-3 px-3 py-2 rounded-lg text-indigo-600 bg-indigo-50 font-medium;
+  @apply flex items-center gap-3 px-3 py-2 rounded-lg text-brand-600 bg-brand-100/50 font-medium;
 }
 
 @utility custom-scrollbar {
@@ -87,4 +131,30 @@
   &::-webkit-scrollbar-thumb {
     @apply bg-slate-200 rounded-full hover:bg-slate-300 transition-colors;
   }
+}
+
+/* Fix: Remove unwanted borders/outlines from Recharts containers */
+.recharts-wrapper,
+.recharts-surface,
+.recharts-responsive-container,
+.recharts-legend-wrapper,
+.recharts-tooltip-wrapper {
+  outline: none !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* Global Reset for Focus Rings */
+*:focus,
+*:active,
+*:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+}
+
+/* Specific potential culprits */
+.recharts-default-tooltip {
+  border: none !important;
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1) !important;
 }

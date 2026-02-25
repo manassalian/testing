@@ -23,7 +23,7 @@ const BUCardsView: React.FC<BUCardsViewProps> = ({ onBUSelect }) => {
 
                 {/* Subtle header */}
                 <div className="mb-8 text-center">
-                    <p className="text-sm text-slate-400 font-medium tracking-wide">
+                    <p className="text-3xl text-slate-400 font-medium tracking-wide">
                         Choose a business unit to explore
                     </p>
                 </div>

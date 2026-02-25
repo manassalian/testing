@@ -1,14 +1,79 @@
-import { useMemo } from 'react';
-import { DollarSign, Users, Ticket, CheckCircle, AlertTriangle, TrendingUp } from 'lucide-react';
-import { KPICardProps } from '@/components/common/widgets/KPICard';
+import React, { useMemo } from 'react';
+import { DollarSign, TrendingUp, CheckCircle, Ticket, Package } from 'lucide-react';
+import { KPICardProps, KPILoader } from '@/components/common';
+import { useSubProductRevenueMetrics } from './useSubProductRevenueMetrics';
+import { useSubProductSupportMetrics } from './useSubProductSupportMetrics';
+import { formatRevenue } from '@/utils/formatters';
 
-export function useSubProductKPIs(): KPICardProps[] {
-    return useMemo(() => [
-        { id: 'sub-revenue', label: 'Sub-Product Revenue', value: '$890K', trend: '+12.1%', trendUp: true, icon: DollarSign, color: 'emerald' as const },
-        { id: 'sub-churn', label: 'Sub-Product Churn Rate', value: '3.8%', trend: '-0.9%', trendUp: false, icon: Users, color: 'rose' as const },
-        { id: 'sub-tickets', label: 'Sub-Product Tickets', value: '124', trend: '-6.2%', trendUp: false, icon: Ticket, color: 'amber' as const },
-        { id: 'sub-resolution', label: 'Resolution Rate', value: '95.2%', trend: '+1.8%', trendUp: true, icon: CheckCircle, color: 'indigo' as const },
-        { id: 'sub-critical', label: 'Critical Risk Count', value: '5', trend: '-3', trendUp: false, icon: AlertTriangle, color: 'rose' as const },
-        { id: 'sub-arpu', label: 'Avg Revenue per Customer', value: '$12.4K', trend: '+5.3%', trendUp: true, icon: TrendingUp, color: 'violet' as const }
-    ], []);
+/**
+ * useSubProductKPIs - Sub-Product-level KPI data hook
+ * Returns KPI data for a specific sub-product using real API data
+ *
+ * Fetches from:
+ * - POST /subscription_revenue/metrics?level=sub_product
+ * - POST /support_case/metric-report?level=sub_product
+ *
+ * PRD Section 5.4: Sub-Product Dashboard Scorecards
+ */
+export function useSubProductKPIs(subProductName?: string): KPICardProps[] {
+    // Fetch Sub-Product-specific revenue metrics (filtered by sub_product_name)
+    const { totalRevenue, totalCustomers, totalProductItems, averageRevenue, isLoading: revenueLoading } = useSubProductRevenueMetrics(subProductName);
+
+    // Fetch Sub-Product-specific support metrics
+    const supportMetrics = useSubProductSupportMetrics(subProductName);
+
+    // Memoize the KPIs array
+    const kpis = useMemo(() => {
+        console.log('[useSubProductKPIs] Generating KPIs for Sub-Product:', subProductName, 'Revenue:', totalRevenue);
+
+        return [
+            {
+                id: 'subproduct-total-revenue',
+                label: 'Total Revenue',
+                value: revenueLoading ? <KPILoader /> : formatRevenue(totalRevenue),
+                trend: '+0% growth', // TODO: Calculate from historical data
+                trendUp: true,
+                icon: DollarSign,
+                color: 'emerald' as const,
+            },
+            {
+                id: 'subproduct-avg-revenue',
+                label: 'Average Revenue',
+                value: revenueLoading ? <KPILoader /> : formatRevenue(averageRevenue, 2),
+                trend: 'per customer',
+                trendUp: true,
+                icon: TrendingUp,
+                color: 'indigo' as const,
+            },
+            {
+                id: 'subproduct-ticket-resolution',
+                label: 'Ticket Resolution %',
+                value: supportMetrics.isLoading ? <KPILoader /> : `${supportMetrics.resolutionRate.toFixed(1)}%`,
+                trend: 'ticket resolution',
+                trendUp: supportMetrics.resolutionRate > 50,
+                icon: CheckCircle,
+                color: 'blue' as const,
+            },
+            {
+                id: 'subproduct-total-items',
+                label: 'Total Product Items',
+                value: revenueLoading ? <KPILoader /> : totalProductItems.toString(),
+                trend: 'product items',
+                trendUp: true,
+                icon: Package,
+                color: 'violet' as const,
+            },
+            {
+                id: 'subproduct-support-tickets',
+                label: 'Total Support Tickets',
+                value: supportMetrics.isLoading ? <KPILoader /> : supportMetrics.totalTickets.toLocaleString(),
+                trend: `${supportMetrics.resolvedTickets} resolved`,
+                trendUp: true,
+                icon: Ticket,
+                color: 'amber' as const,
+            },
+        ];
+    }, [subProductName, totalRevenue, totalCustomers, totalProductItems, averageRevenue, revenueLoading, supportMetrics]);
+
+    return kpis;
 }

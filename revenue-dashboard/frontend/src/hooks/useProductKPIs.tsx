@@ -1,62 +1,79 @@
-import { useMemo } from 'react';
-import { DollarSign, Users, Ticket, CheckCircle, AlertTriangle, Activity } from 'lucide-react';
-import { KPICardProps } from '@/components/common/widgets/KPICard';
+import React, { useMemo } from 'react';
+import { DollarSign, TrendingUp, CheckCircle, Package, Ticket } from 'lucide-react';
+import { KPICardProps, KPILoader } from '@/components/common';
+import { useProductRevenueMetrics } from './useProductRevenueMetrics';
+import { useProductSupportMetrics } from './useProductSupportMetrics';
+import { formatRevenue } from '@/utils/formatters';
 
-export function useProductKPIs(): KPICardProps[] {
-    return useMemo(() => [
-        {
-            id: 'product-revenue',
-            label: 'Product Revenue',
-            value: '$2.8M',
-            trend: '+15.2%',
-            trendUp: true,
-            icon: DollarSign,
-            color: 'emerald' as const
-        },
-        {
-            id: 'product-churn',
-            label: 'Product Churn Rate',
-            value: '4.2%',
-            trend: '-1.1%',
-            trendUp: false,
-            icon: Users,
-            color: 'rose' as const
-        },
-        {
-            id: 'product-tickets',
-            label: 'Product Tickets',
-            value: '342',
-            trend: '-8.3%',
-            trendUp: false,
-            icon: Ticket,
-            color: 'amber' as const
-        },
-        {
-            id: 'product-resolution',
-            label: 'Product Resolution Rate',
-            value: '94.8%',
-            trend: '+2.5%',
-            trendUp: true,
-            icon: CheckCircle,
-            color: 'indigo' as const
-        },
-        {
-            id: 'product-critical',
-            label: 'Critical Risk Accounts',
-            value: '12',
-            trend: '-4',
-            trendUp: false,
-            icon: AlertTriangle,
-            color: 'rose' as const
-        },
-        {
-            id: 'product-health',
-            label: 'Product Health Score',
-            value: '87/100',
-            trend: '+5',
-            trendUp: true,
-            icon: Activity,
-            color: 'violet' as const
-        }
-    ], []);
-}
+/**
+ * useProductKPIs - Product-level KPI data hook
+ * Returns KPI data for a specific product using real API data
+ *
+ * Fetches from:
+ * - POST /subscription_revenue/metrics?level=product
+ * - POST /support_case/metric-report?level=product
+ *
+ * PRD Section 5.3: Product Dashboard Scorecards
+ */
+export const useProductKPIs = (productName?: string): KPICardProps[] => {
+    // Fetch Product-specific revenue metrics (filtered by product_name)
+    const { totalRevenue, totalCustomers, totalSubProducts, totalProductItems, averageRevenue, isLoading: revenueLoading } = useProductRevenueMetrics(productName);
+
+    // Fetch Product-specific support metrics
+    const supportMetrics = useProductSupportMetrics(productName);
+
+    // Memoize the KPIs array
+    const kpis = useMemo(() => {
+        console.log('[useProductKPIs] Generating KPIs for Product:', productName, 'Revenue:', totalRevenue);
+
+        return [
+            {
+                id: 'product-total-revenue',
+                label: 'Total Revenue',
+                value: revenueLoading ? <KPILoader /> : formatRevenue(totalRevenue),
+                trend: '+0% growth', // TODO: Calculate from historical data
+                trendUp: true,
+                icon: DollarSign,
+                color: 'emerald' as const,
+            },
+            {
+                id: 'product-avg-revenue',
+                label: 'Average Revenue',
+                value: revenueLoading ? <KPILoader /> : formatRevenue(averageRevenue, 2),
+                trend: 'per customer',
+                trendUp: true,
+                icon: TrendingUp,
+                color: 'indigo' as const,
+            },
+            {
+                id: 'product-ticket-resolution',
+                label: 'Ticket Resolution %',
+                value: supportMetrics.isLoading ? <KPILoader /> : `${supportMetrics.resolutionRate.toFixed(1)}%`,
+                trend: 'ticket resolution',
+                trendUp: supportMetrics.resolutionRate > 50,
+                icon: CheckCircle,
+                color: 'blue' as const,
+            },
+            {
+                id: 'product-total-product-items',
+                label: 'Total Product-Items',
+                value: revenueLoading ? <KPILoader /> : totalProductItems.toString(),
+                trend: 'sub-product offerings',
+                trendUp: true,
+                icon: Package,
+                color: 'violet' as const,
+            },
+            {
+                id: 'product-support-tickets',
+                label: 'Total Support Tickets',
+                value: supportMetrics.isLoading ? <KPILoader /> : supportMetrics.totalTickets.toLocaleString(),
+                trend: `${supportMetrics.resolvedTickets} resolved`,
+                trendUp: true,
+                icon: Ticket,
+                color: 'amber' as const,
+            },
+        ];
+    }, [productName, totalRevenue, totalCustomers, totalSubProducts, averageRevenue, revenueLoading, supportMetrics]);
+
+    return kpis;
+};

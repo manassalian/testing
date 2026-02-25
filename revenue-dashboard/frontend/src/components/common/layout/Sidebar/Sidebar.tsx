@@ -1,6 +1,21 @@
 import React, { useEffect } from 'react';
-import { BarChart3, GitBranch, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Globe, Compass, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { cn } from '@/utils/classnames';
+import { RESPONSIVE_CONFIG } from '@/config/responsive.config';
+
+/**
+ * --- Constants ---
+ * Using semi-transparent RGBA for glassmorphism
+ */
+const COLORS = {
+    sidebarBg: "bg-white", // Clean white background
+    activeBg: "bg-brand-50 text-brand-700",
+    hoverBg: "hover:bg-slate-50",
+    textActive: "text-brand-700 font-semibold",
+    textInactive: "text-slate-500 font-medium",
+    textPrimary: "text-slate-900",
+    border: "border-slate-100",
+} as const;
 
 interface NavItemProps {
     icon: React.ElementType;
@@ -11,23 +26,59 @@ interface NavItemProps {
     children?: React.ReactNode;
 }
 
+/**
+ * NavItem Component
+ * Improved with accessibility and simplified straight active state.
+ */
 const NavItem: React.FC<NavItemProps> = ({ icon: Icon, label, active, onClick, isCollapsed, children }) => (
-    <div>
+    <div className="px-2 sm:px-3 mb-1.5 sm:mb-2 relative group">
         <button
+            type="button"
             onClick={onClick}
+            aria-current={active ? 'page' : undefined}
             className={cn(
-                'w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all',
+                'w-full flex items-center transition-all duration-200 ease-in-out rounded-lg py-3 text-sm group',
                 active
-                    ? 'bg-indigo-50 text-indigo-700 font-bold'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                    ? `${COLORS.activeBg}`
+                    : `${COLORS.textInactive} ${COLORS.hoverBg} hover:${COLORS.textPrimary}`,
+                isCollapsed ? "justify-center px-0" : "px-3"
             )}
         >
-            <Icon size={20} />
-            {!isCollapsed && <span className="text-sm font-semibold">{label}</span>}
+            <div className={cn(
+                "flex items-center justify-center shrink-0 transition-colors duration-200",
+                isCollapsed ? "w-10 h-10" : "w-5 h-5",
+                active ? "text-brand-600" : "text-slate-400 group-hover:text-slate-600"
+            )}>
+                <Icon size={20} strokeWidth={2} />
+            </div>
+
+            {/* Label Container - Smooth Collapse */}
+            <div className={cn(
+                "overflow-hidden whitespace-nowrap transition-all duration-300 ease-in-out",
+                isCollapsed
+                    ? "w-0 opacity-0 translate-x-[-10px]"
+                    : "w-auto opacity-100 translate-x-0 ml-3 sm:ml-4"
+            )}>
+                <span className="block font-medium truncate">{label}</span>
+            </div>
         </button>
+
+        {/* Tooltip for Collapsed State */}
+        {isCollapsed && (
+            <div className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-3 py-1.5 bg-slate-800 text-white text-xs font-medium rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-50 pointer-events-none shadow-md">
+                {label}
+            </div>
+        )}
+
+        {/* Children (Selectors) - Only show when expanded */}
         {active && !isCollapsed && children && (
-            <div className="mt-2 animate-in slide-in-from-top-2 duration-300">
-                {children}
+            <div className={cn(
+                "mt-0.5 ml-1 pl-3 border-l-2 border-slate-100/60 overflow-hidden transition-all duration-500",
+                "animate-in fade-in slide-in-from-top-1"
+            )}>
+                <div className="py-1">
+                    {children}
+                </div>
             </div>
         )}
     </div>
@@ -39,6 +90,11 @@ interface SidebarProps {
     drillDownSelectors?: React.ReactNode;
 }
 
+/**
+ * Sidebar Component
+ * Overhauled to remove complex curves, simplified to "straight" active states.
+ * Follows best practices for a11y and clean structure.
+ */
 const Sidebar: React.FC<SidebarProps> = ({ activeView, onViewChange, drillDownSelectors }) => {
     const [isCollapsed, setIsCollapsed] = React.useState(() => {
         const saved = localStorage.getItem('sidebar-collapsed');
@@ -49,55 +105,112 @@ const Sidebar: React.FC<SidebarProps> = ({ activeView, onViewChange, drillDownSe
         localStorage.setItem('sidebar-collapsed', JSON.stringify(isCollapsed));
     }, [isCollapsed]);
 
+    // Accessibility IDs
+    const navId = "main-navigation";
+
     return (
-        <aside className={cn(
-            'h-full bg-indigo-50/20 border-r border-slate-200 flex flex-col shrink-0 z-50 transition-all duration-300',
-            isCollapsed ? 'w-20' : 'w-[280px]'
+        <div className={cn(
+            "h-full items-start py-4 ml-4 shrink-0 z-50 relative hidden lg:flex",
+            RESPONSIVE_CONFIG.sidebar.transition
         )}>
-            {/* Logo */}
-            <div className="p-5 border-b border-slate-100 flex items-center gap-3 bg-white/40 backdrop-blur-sm">
-                <div className="w-14 h-14 bg-white rounded-2xl flex items-center justify-center shadow-xl shadow-slate-200 p-2 shrink-0">
-                    <img src="/assets/logo.png" alt="Logo" className="w-full h-full object-contain" />
+            <aside
+                className={cn(
+                    'h-full flex flex-col shadow-sm border border-slate-200 bg-white rounded-2xl overflow-visible relative',
+                    RESPONSIVE_CONFIG.sidebar.transition,
+                    isCollapsed ? "w-20" : "w-64"
+                )}
+                aria-label="Main Sidebar"
+            >
+                {/* Header with Integrated Toggle */}
+                <div className="flex items-center p-3 sm:p-5 mb-2 sm:mb-3 h-18 sm:h-[88px] relative">
+                    {/* Logo Container */}
+                    <div className={cn(
+                        "w-11 h-11 sm:w-14 sm:h-14 flex items-center justify-center bg-white rounded-lg border border-brand-100/50 shrink-0 transition-all duration-300 z-10",
+                        isCollapsed ? "mx-auto" : ""
+                    )}>
+                        <img src="/assets/logo.png" alt="Logo" className="w-7 h-7 sm:w-9 sm:h-9 object-contain" />
+
+                        {/* Tooltip for Logo when collapsed */}
+                        {isCollapsed && (
+                            <div className="absolute left-full top-1/2 -translate-y-1/2 ml-4 px-3 py-1.5 bg-brand-900 text-white text-xs font-medium rounded opacity-0 hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none shadow-md group-hover:opacity-100">
+                                INSIGHTS
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Logo Text - Animate Width/Opacity */}
+                    <div className={cn(
+                        "overflow-hidden whitespace-nowrap transition-all duration-300 ease-in-out flex flex-col justify-center h-10 sm:h-14",
+                        isCollapsed
+                            ? "w-0 opacity-0 ml-0"
+                            : "w-auto opacity-100 ml-3 sm:ml-5"
+                    )}>
+                        <span className="text-base font-bold text-slate-900 tracking-tight">
+                            Insights
+                        </span>
+                    </div>
+
+                    {/* Toggle Button (When Expanded) - Pushed to right */}
+                    {!isCollapsed && (
+                        <button
+                            type="button"
+                            onClick={() => setIsCollapsed(true)}
+                            className="ml-auto p-2.5 text-slate-400 hover:text-brand-900 hover:bg-brand-50/50 rounded-lg transition-colors"
+                            title="Collapse Sidebar"
+                        >
+                            <PanelLeftClose size={24} />
+                        </button>
+                    )}
                 </div>
-                {!isCollapsed && (
-                    <div className="flex flex-col">
-                        <span className="text-xl font-black uppercase tracking-tighter leading-none text-slate-800">Insights</span>
+
+                {/* Navigation Section */}
+                <nav
+                    id={navId}
+                    className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar py-2"
+                    role="navigation"
+                >
+                    <NavItem
+                        icon={Globe}
+                        label="Overall Portfolio"
+                        active={activeView === 'portfolio'}
+                        onClick={() => onViewChange('portfolio')}
+                        isCollapsed={isCollapsed}
+                    />
+
+                    <NavItem
+                        icon={Compass}
+                        label="Investigation"
+                        active={activeView === 'drilldown'}
+                        onClick={() => onViewChange('drilldown')}
+                        isCollapsed={isCollapsed}
+                    >
+                        {drillDownSelectors}
+                    </NavItem>
+                </nav>
+
+                {/* Divider Line */}
+                <div className="mx-4 border-t border-slate-100 my-2" />
+
+                {/* Footer / Toggle (When Collapsed) */}
+                {isCollapsed && (
+                    <div className="p-4 flex justify-center group relative">
+                        <button
+                            type="button"
+                            onClick={() => setIsCollapsed(false)}
+                            className="p-3.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+                            title="Expand Sidebar"
+                        >
+                            <PanelLeftOpen size={29} />
+                        </button>
+                        {/* Tooltip for Expand */}
+                        <div className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-3 py-1.5 bg-slate-800 text-white text-xs font-medium rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-50 pointer-events-none shadow-md">
+                            Expand
+                        </div>
                     </div>
                 )}
-            </div>
 
-            {/* Navigation */}
-            <div className="flex-1 overflow-y-auto px-4 py-6 space-y-3">
-                <NavItem
-                    icon={BarChart3}
-                    label="Overall Portfolio"
-                    active={activeView === 'portfolio'}
-                    onClick={() => onViewChange('portfolio')}
-                    isCollapsed={isCollapsed}
-                />
-
-                <NavItem
-                    icon={GitBranch}
-                    label="Drill Down"
-                    active={activeView === 'drilldown'}
-                    onClick={() => onViewChange('drilldown')}
-                    isCollapsed={isCollapsed}
-                >
-                    {drillDownSelectors}
-                </NavItem>
-            </div>
-
-            {/* Collapse Toggle */}
-            <div className="p-4 border-t border-slate-200">
-                <button
-                    onClick={() => setIsCollapsed(!isCollapsed)}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 transition-all text-slate-600 hover:text-slate-900"
-                >
-                    {isCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
-                    {!isCollapsed && <span className="text-xs font-semibold">Collapse</span>}
-                </button>
-            </div>
-        </aside>
+            </aside>
+        </div >
     );
 };
 

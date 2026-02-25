@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { LucideIcon, ChevronRight } from 'lucide-react';
+import React from 'react';
+import { LucideIcon } from 'lucide-react';
 import { cn } from '@/utils/classnames';
+import { RESPONSIVE_CONFIG } from '@/config/responsive.config';
 
 /**
  * KPICard Component - Shared design across all stages
@@ -10,11 +11,11 @@ import { cn } from '@/utils/classnames';
 export interface KPICardProps {
     id: string;
     label: string;
-    value: string;
+    value: React.ReactNode;
     trend?: string;
     trendUp?: boolean;
     icon: LucideIcon;
-    color?: 'emerald' | 'indigo' | 'blue' | 'rose' | 'amber' | 'violet';
+    color?: 'emerald' | 'indigo' | 'blue' | 'rose' | 'amber' | 'violet' | 'cyan';
     chart?: React.ReactNode;
     onClick?: () => void;
     className?: string;
@@ -36,17 +37,8 @@ const KPICard: React.FC<KPICardProps> = ({
     isExpanded: controlledExpanded,
     onToggleExpand
 }) => {
-    const [internalExpanded, setInternalExpanded] = useState(false);
-    const isExpanded = controlledExpanded !== undefined ? controlledExpanded : internalExpanded;
-
-    const handleClick = () => {
-        if (onToggleExpand) {
-            onToggleExpand(id);
-        } else {
-            setInternalExpanded(!internalExpanded);
-        }
-        onClick?.();
-    };
+    // KPIs are now static - no expansion allowed (as per PRD requirements)
+    const isExpanded = false;
 
     // Global theme configuration
     const themes = {
@@ -115,6 +107,17 @@ const KPICard: React.FC<KPICardProps> = ({
             icon: 'bg-violet-100/50 text-violet-700',
             ring: 'ring-violet-100',
             trend: 'bg-violet-100/50 text-violet-700'
+        },
+        cyan: {
+            bg: 'bg-cyan-50/50',
+            hover: 'hover:bg-cyan-50',
+            border: 'border-cyan-100',
+            hoverBorder: 'hover:border-cyan-200',
+            text: 'text-cyan-700',
+            label: 'text-cyan-600/70',
+            icon: 'bg-cyan-100/50 text-cyan-700',
+            ring: 'ring-cyan-100',
+            trend: 'bg-cyan-100/50 text-cyan-700'
         }
     };
 
@@ -122,87 +125,42 @@ const KPICard: React.FC<KPICardProps> = ({
 
     return (
         <div
-            onClick={handleClick}
             className={cn(
-                'relative rounded-3xl p-3 cursor-pointer transition-all duration-500 ease-[cubic-bezier(0.23,1,0.4,1)] overflow-hidden group border-2 shadow-sm',
+                'relative rounded-2xl transition-all duration-300 overflow-hidden border-2 shadow-sm hover:shadow-md',
+                RESPONSIVE_CONFIG.kpi.container.padding,
+                RESPONSIVE_CONFIG.kpi.container.height,
                 theme.bg,
-                theme.hover,
                 theme.border,
-                theme.hoverBorder,
-                isExpanded && ['shadow-2xl', 'ring-4', theme.ring],
-                !isExpanded && ['hover:-translate-y-1', 'hover:shadow-lg'],
                 className
             )}
         >
-            {/* Collapsed State */}
-            {!isExpanded && (
-                <div className="relative z-10 flex flex-col justify-between min-h-[70px]">
-                    <div className="flex justify-between items-start">
-                        <div className="flex-1">
-                            <span className={cn('text-[11px] font-black uppercase tracking-[0.2em] block mb-3', theme.label)}>
-                                {label}
-                            </span>
-                            <h3 className={cn('text-3xl font-black tracking-tight', theme.text)}>
-                                {value}
-                            </h3>
-                        </div>
-
-                        {/* Click indicator */}
-                        <div className={cn(theme.icon, 'p-1.5 rounded-lg opacity-60 group-hover:opacity-100 group-hover:rotate-90 transition-all duration-300')}>
-                            <ChevronRight size={16} />
-                        </div>
-                    </div>
-
-                    {/* Bottom hint text */}
-                    <div className={cn('text-[10px] font-bold uppercase tracking-wider opacity-0 group-hover:opacity-60 transition-opacity duration-300 mt-2', theme.label)}>
-                        Click to view details
+            {/* Static Display - No Click Expansion */}
+            <div className="relative z-10 flex flex-col h-full justify-between">
+                <div className="flex justify-between items-start mb-2 sm:mb-3 lg:mb-4">
+                    <span className={cn(
+                        'text-[10px] sm:text-xs lg:text-sm', // Increased font size (+50% approx)
+                        RESPONSIVE_CONFIG.kpi.label.weight,
+                        'uppercase tracking-wider leading-tight',
+                        theme.label
+                    )}>
+                        {label}
+                    </span>
+                    <div className={cn(RESPONSIVE_CONFIG.kpi.icon.container, 'rounded-lg flex-shrink-0', theme.icon)}>
+                        <Icon className={cn(RESPONSIVE_CONFIG.kpi.icon.size, 'scale-125')} />
                     </div>
                 </div>
-            )}
 
-            {/* Expanded State */}
-            {isExpanded && (
-                <div className="relative z-10 flex flex-col h-full min-h-[300px] w-full">
-                    <div className="flex justify-between items-start mb-4 w-full">
-                        <div>
-                            <span className={cn('text-[11px] font-black uppercase tracking-[0.2em] block mb-2', theme.label)}>
-                                {label}
-                            </span>
-                            <div className="flex items-baseline gap-3">
-                                <h3 className={cn('text-3xl font-black tracking-tight', theme.text)}>
-                                    {value}
-                                </h3>
-                                {trend && (
-                                    <div className={cn('flex items-center gap-1 text-xs font-bold px-2 py-1 rounded-lg', theme.trend)}>
-                                        {trendUp ? '↑' : '↓'} {trend}
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                        <div className={cn('p-2 rounded-xl', theme.icon)}>
-                            <Icon size={18} />
-                        </div>
-                    </div>
-
-                    {chart && (
-                        <div className="flex-1 mt-2 w-full">
-                            <h4 className={cn('text-[10px] font-black uppercase tracking-widest mb-2', theme.label)}>
-                                Historical Performance
-                            </h4>
-                            <div className="h-40 w-full">
-                                {chart}
-                            </div>
-                        </div>
-                    )}
+                <div className="flex flex-col gap-0.5 sm:gap-1 lg:gap-1.5">
+                    <h3 className={cn(
+                        'text-2xl sm:text-3xl lg:text-4xl', // Increased font size (+50% approx)
+                        RESPONSIVE_CONFIG.kpi.value.weight,
+                        'tracking-tight leading-tight',
+                        theme.text
+                    )}>
+                        {value}
+                    </h3>
                 </div>
-            )}
-
-            {/* Decorative background icon */}
-            {!isExpanded && (
-                <div className={cn('absolute -bottom-4 -right-4 opacity-5 pointer-events-none', theme.text)}>
-                    <Icon size={80} />
-                </div>
-            )}
+            </div>
         </div>
     );
 };

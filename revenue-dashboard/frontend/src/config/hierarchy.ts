@@ -62,3 +62,26 @@ export const HIERARCHY_DATA = [
         ]
     }
 ];
+
+/**
+ * Helper function to convert BU ID to BU Name for data filtering
+ * @param buId - The BU ID (e.g., 'bu-healthcare')
+ * @returns The BU name (e.g., 'EG Healthcare') or null if not found
+ */
+export function getBUNameFromId(buId: string | null | undefined): string | null {
+    if (!buId) return null;
+    const bu = HIERARCHY_DATA.find(b => b.id === buId);
+    return bu ? bu.name : null;
+}
+
+/**
+ * Helper function to get product name from product ID
+ */
+export function getProductNameFromId(productId: string | null | undefined): string | null {
+    if (!productId) return null;
+    for (const bu of HIERARCHY_DATA) {
+        const product = bu.products.find(p => p.id === productId);
+        if (product) return product.name;
+    }
+    return null;
+}

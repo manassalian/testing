@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { ComposableMap, Geographies, Geography, ZoomableGroup } from 'react-simple-maps';
 import { ChevronDown, Check, ZoomIn, ZoomOut } from 'lucide-react';
 import { cn } from '@/utils/classnames';
-import { useEuropeRegionData } from '@/hooks/useEuropeRegionData';
+import { ChartLoader } from '@/components/common';
+import { useGeographicRevenueData } from '@/hooks/useGeographicRevenueData';
 import { getISOFromName } from '@/utils/countryMapping';
 import worldMap from 'world-atlas/countries-110m.json';
 
@@ -14,17 +15,28 @@ import worldMap from 'world-atlas/countries-110m.json';
  * - Expand/collapse mode
  * - Smart tooltip positioning (avoids obstruction)
  * - Draggable map (pan to explore)
+ * - Supports BU-level filtering via buId prop
  *
  * File: RegionDistribution.tsx
- * Lines: 1-350
  */
 
-const RegionDistribution: React.FC = () => {
-    const data = useEuropeRegionData();
+interface RegionDistributionProps {
+    buId?: string | null;
+    productName?: string | null;
+    subProductName?: string | null;
+    itemProductName?: string | null;
+}
+
+const RegionDistribution: React.FC<RegionDistributionProps> = ({ buId, productName, subProductName, itemProductName }) => {
+    const { isLoading, ...data } = useGeographicRevenueData(buId, productName, subProductName, itemProductName);
     const [selectedCountry, setSelectedCountry] = useState<string | null>('NO');
     const [hoveredCountry, setHoveredCountry] = useState<string | null>(null);
     const [dropdownOpen, setDropdownOpen] = useState(false);
     const [zoom, setZoom] = useState(100); // 100 = baseline (was 80%), can only zoom IN
+
+    if (isLoading) {
+        return <ChartLoader />;
+    }
 
     const handleCountrySelect = (code: string) => {
         setSelectedCountry(prev => prev === code ? null : code);
@@ -55,16 +67,21 @@ const RegionDistribution: React.FC = () => {
         });
     };
 
-    const getCountryColor = (geoCode: string): string => {
-        const country = data.getCountryByCode(geoCode);
-        if (!country) return '#f1f5f9'; // Gray for no data
+    const getCountryColor = (geoCode: string | null): string => {
+        if (!geoCode) return '#f8fafc'; // slate-50 for unmapped countries
 
-        if (selectedCountry === geoCode) {
-            return country.rank ? country.color : '#1e3a8a';
+        const country = data.getCountryByCode(geoCode);
+
+        // If not a data country (part of the map but no revenue data)
+        if (!country) return '#f8fafc'; // slate-50
+
+        // Hover should take precedence over selection visually
+        if (hoveredCountry === geoCode) {
+            return '#1e293b';
         }
 
-        if (hoveredCountry === geoCode) {
-            return '#1e40af';
+        if (selectedCountry === geoCode) {
+            return country.rank ? country.color : '#03045e';
         }
 
         return country.color;
@@ -121,7 +138,7 @@ const RegionDistribution: React.FC = () => {
 
                 {/* Map Container with Zoom - Scroll to zoom */}
                 <div
-                    className="flex-1 relative overflow-hidden bg-gradient-to-br from-blue-50/20 to-slate-50/30 cursor-grab active:cursor-grabbing"
+                    className="flex-1 relative overflow-hidden bg-gradient-to-br from-brand-50/20 to-slate-50/30 cursor-grab active:cursor-grabbing"
                     onWheel={handleWheel}
                 >
                     <ComposableMap
@@ -140,33 +157,34 @@ const RegionDistribution: React.FC = () => {
                                         const code = getISOFromName(countryName);
                                         const country = code ? data.getCountryByCode(code) : null;
 
-                                        const isEuropean = code !== null;
-                                        if (!isEuropean) return null;
+                                        // Render all countries, but style differently if no data
+                                        const isEuropeRegion = geo.properties.continent === 'Europe' || (geo.geometry.coordinates[0][0][0] > -30 && geo.geometry.coordinates[0][0][0] < 50 && geo.geometry.coordinates[0][0][1] > 30);
+                                        // Simple heuristic for Europe/View area if property missing
+
+                                        // For now, render everything in the view
 
                                         return (
                                             <Geography
                                                 key={geo.rsmKey}
                                                 geography={geo}
                                                 fill={getCountryColor(code)}
-                                                stroke="#ffffff"
+                                                stroke={country ? "#ffffff" : "#cbd5e1"} // White stroke for active, slate-300 for inactive
                                                 strokeWidth={0.5 / ((zoom - 20) / 100)}
-                                                onClick={() => country && handleCountrySelect(code)}
+                                                onClick={() => country && handleCountrySelect(code as string)}
                                                 onMouseEnter={() => country && setHoveredCountry(code)}
                                                 onMouseLeave={() => setHoveredCountry(null)}
                                                 style={{
                                                     default: {
                                                         outline: 'none',
                                                         transition: 'fill 200ms ease',
-                                                        opacity: country ? 1 : 0.3
                                                     },
                                                     hover: {
-                                                        fill: country ? '#1e40af' : '#f1f5f9',
+                                                        fill: country ? '#1e293b' : '#f8fafc', // Dark greyish-black for active
                                                         cursor: country ? 'pointer' : 'default',
                                                         outline: 'none',
-                                                        opacity: country ? 1 : 0.3
                                                     },
                                                     pressed: {
-                                                        fill: country ? '#1e3a8a' : '#f1f5f9',
+                                                        fill: country ? '#0f172a' : '#f8fafc',
                                                         outline: 'none'
                                                     }
                                                 }}
@@ -196,7 +214,7 @@ const RegionDistribution: React.FC = () => {
                                             className="w-2 h-2 rounded-full ring-2 ring-offset-1"
                                             style={{
                                                 backgroundColor: data.getCountryByCode(hoveredCountry)?.color,
-                                                ringColor: `${data.getCountryByCode(hoveredCountry)?.color}40`
+                                                boxShadow: `0 0 0 2px ${data.getCountryByCode(hoveredCountry)?.color}40`
                                             }}
                                         />
                                         <span className="font-black text-xs text-slate-900 tracking-tight">
@@ -241,36 +259,34 @@ const RegionDistribution: React.FC = () => {
                 {/* Top 5 Labels - Vertical */}
                 <div className="flex-1 p-2 space-y-1.5 overflow-y-auto">
                     {data.topCountries.map((country, idx) => (
-                        <button
+                        <div
                             key={country.code}
-                            onClick={() => handleCountrySelect(country.code)}
+                            onMouseEnter={() => setHoveredCountry(country.code)}
+                            onMouseLeave={() => setHoveredCountry(null)}
                             className={cn(
-                                'w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition-all duration-300 border group',
-                                selectedCountry === country.code
-                                    ? 'border-slate-700 bg-white scale-105 shadow-lg'
-                                    : 'border-slate-200/50 bg-white/60 hover:border-slate-400 hover:scale-102 hover:shadow-md hover:bg-white'
+                                'w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg transition-all duration-200 cursor-default',
+                                hoveredCountry === country.code
+                                    ? 'bg-slate-100/80'
+                                    : 'hover:bg-slate-50'
                             )}
                             style={{
-                                animationDelay: `${idx * 60}ms`,
-                                backgroundColor: selectedCountry === country.code
-                                    ? `${country.color}08`
-                                    : undefined
+                                animationDelay: `${idx * 60}ms`
                             }}
                         >
                             <div
                                 className="w-5 h-5 rounded-full flex-shrink-0 transition-all duration-300"
                                 style={{
                                     backgroundColor: country.color,
-                                    boxShadow: selectedCountry === country.code
-                                        ? `0 0 0 3px ${country.color}25, 0 4px 16px ${country.color}35`
-                                        : '0 2px 8px rgba(0,0,0,0.12)',
-                                    transform: selectedCountry === country.code ? 'scale(1.15)' : 'scale(1)'
+                                    boxShadow: hoveredCountry === country.code
+                                        ? `0 0 0 3px ${country.color}25, 0 4px 12px ${country.color}35`
+                                        : '0 2px 6px rgba(0,0,0,0.08)',
+                                    transform: hoveredCountry === country.code ? 'scale(1.1)' : 'scale(1)'
                                 }}
                             />
                             <span className="font-black text-sm text-slate-800 tracking-tight">
                                 {country.code}
                             </span>
-                        </button>
+                        </div>
                     ))}
 
                     {/* Others Dropdown */}
@@ -278,18 +294,18 @@ const RegionDistribution: React.FC = () => {
                         <button
                             onClick={() => setDropdownOpen(!dropdownOpen)}
                             className={cn(
-                                'w-full flex items-center justify-between px-3 py-2.5 rounded-xl border transition-all duration-300',
+                                'w-full flex items-center justify-between px-3 py-1.5 rounded-lg transition-all duration-200',
                                 isOtherSelected || dropdownOpen
-                                    ? 'border-slate-700 bg-white shadow-lg'
-                                    : 'border-slate-200/50 bg-white/60 hover:border-slate-400 hover:shadow-md hover:bg-white'
+                                    ? 'bg-slate-100/80'
+                                    : 'hover:bg-slate-50'
                             )}
                         >
                             <div className="flex items-center gap-2.5">
-                                <div className="w-5 h-5 rounded-full bg-blue-200 flex items-center justify-center flex-shrink-0">
+                                <div className="w-5 h-5 rounded-full bg-brand-100 flex items-center justify-center flex-shrink-0">
                                     <ChevronDown
                                         size={12}
                                         className={cn(
-                                            'text-blue-700 transition-transform duration-300',
+                                            'text-brand-700 transition-transform duration-300',
                                             dropdownOpen && 'rotate-180'
                                         )}
                                     />
@@ -303,31 +319,33 @@ const RegionDistribution: React.FC = () => {
 
                         {/* Dropdown */}
                         {dropdownOpen && (
-                            <div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-slate-300 rounded-xl shadow-2xl z-50 max-h-[220px] overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+                            <div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-slate-300 rounded-xl shadow-lg z-50 max-h-[300px] overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
                                 <div className="p-1.5 border-b border-slate-100 bg-slate-50">
                                     <span className="text-[9px] font-black text-slate-600 uppercase tracking-wider px-2">
                                         Select ({data.otherCountries.length})
                                     </span>
                                 </div>
-                                <div className="max-h-[170px] overflow-y-auto p-1">
+                                <div className="max-h-[250px] overflow-y-auto p-1">
                                     {data.otherCountries.sort((a, b) => b.customers - a.customers).map((country) => (
                                         <button
                                             key={country.code}
                                             onClick={() => handleCountrySelect(country.code)}
+                                            onMouseEnter={() => setHoveredCountry(country.code)}
+                                            onMouseLeave={() => setHoveredCountry(null)}
                                             className={cn(
-                                                'w-full px-2 py-1.5 flex items-center gap-2 hover:bg-blue-50 rounded-lg transition-all text-left',
-                                                selectedCountry === country.code && 'bg-blue-100 shadow-sm'
+                                                'w-full px-2 py-1.5 flex items-center gap-2 hover:bg-brand-50 rounded-lg transition-all text-left',
+                                                selectedCountry === country.code && 'bg-brand-100 shadow-sm'
                                             )}
                                         >
                                             <div
                                                 className="w-3 h-3 rounded-full flex-shrink-0"
                                                 style={{ backgroundColor: country.color }}
                                             />
-                                            <span className="text-[10px] font-bold text-slate-800 flex-1">
+                                            <span className="text-sm font-black text-slate-800 flex-1">
                                                 {country.code}
                                             </span>
                                             {selectedCountry === country.code && (
-                                                <Check size={11} className="text-blue-600" />
+                                                <Check size={11} className="text-brand-600" />
                                             )}
                                         </button>
                                     ))}
@@ -337,40 +355,7 @@ const RegionDistribution: React.FC = () => {
                     </div>
                 </div>
 
-                {/* Selected Country Detail Panel */}
-                {selectedData && (
-                    <div className="px-3 py-3 border-t border-slate-200/50 bg-gradient-to-br from-white to-slate-50/30 animate-in fade-in slide-in-from-bottom-2 duration-300">
-                        <div className="text-[9px] font-bold text-slate-500 uppercase tracking-wider mb-2">
-                            Selected
-                        </div>
-                        <div className="flex items-center gap-2 mb-2.5">
-                            <div
-                                className="w-3 h-3 rounded-full flex-shrink-0 ring-2 ring-offset-1"
-                                style={{
-                                    backgroundColor: selectedData.color,
-                                    ringColor: `${selectedData.color}40`
-                                }}
-                            />
-                            <span className="font-black text-xs text-slate-900 tracking-tight">
-                                {selectedData.name}
-                            </span>
-                        </div>
-                        <div className="space-y-1.5 text-[10px] pl-5 border-l-2" style={{ borderColor: `${selectedData.color}30` }}>
-                            <div className="flex justify-between items-center">
-                                <span className="text-slate-500 font-medium">Customers</span>
-                                <span className="font-bold text-slate-900 tabular-nums">
-                                    {selectedData.customers.toLocaleString()}
-                                </span>
-                            </div>
-                            <div className="flex justify-between items-center">
-                                <span className="text-slate-500 font-medium">Revenue</span>
-                                <span className="font-bold tabular-nums" style={{ color: selectedData.color }}>
-                                    {formatRevenue(selectedData.revenue)}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                )}
+
             </div>
         </div>
     );

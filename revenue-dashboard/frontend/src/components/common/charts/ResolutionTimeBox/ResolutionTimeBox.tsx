@@ -2,8 +2,12 @@ import React from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { useResolutionTimeComparison } from '@/hooks';
 
-const ResolutionTimeBox: React.FC = () => {
-    const { data } = useResolutionTimeComparison();
+interface ChartProps {
+    mainProductName?: string;
+}
+
+const ResolutionTimeBox: React.FC<ChartProps> = ({ mainProductName }) => {
+    const { data } = useResolutionTimeComparison(mainProductName);
 
     return (
         <ResponsiveContainer width="100%" height="100%">

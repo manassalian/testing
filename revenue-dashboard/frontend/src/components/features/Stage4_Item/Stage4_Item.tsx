@@ -1,71 +1,208 @@
-import React, { useMemo, useState } from 'react';
-import { Search, Filter, Download } from 'lucide-react';
-import CustomerRegistry from './CustomerRegistry/CustomerRegistry';
+import React, { lazy, Suspense, useState, useEffect } from 'react';
+import { BentoGrid, BentoGridItem } from '@/components/common/layout/BentoGrid';
+import { KPIGrid } from '@/components/common/widgets/KPICard';
+import { useItemKPIs } from '@/hooks/useItemKPIs';
+import { RESPONSIVE_CONFIG } from '@/config/responsive.config';
+import DateRangeFilter from '@/components/common/widgets/DateRangeFilter/DateRangeFilter';
+import { TabNavigation } from '@/components/common/layout/TabNavigation';
+
+/**
+ * Stage 4 - Product Item Level
+ *
+ * Option B: 7 Graphs (Balanced Layout)
+ * - Most granular level showing customer-specific insights
+ * - All charts filtered by product item with date range support
+ */
+
+// Lazy load chart components
+const TopCustomersTable = lazy(() => import('@/components/common/widgets/TopCustomersTable'));
+const TopCustomersByRevenue = lazy(() => import('@/components/common/charts/TopCustomersByRevenue/TopCustomersByRevenue'));
+const RevenueTrend = lazy(() => import('@/components/common/charts/RevenueTrend/RevenueTrend'));
+const MonthlyChurnRate = lazy(() => import('@/components/common/charts/MonthlyChurnRate/MonthlyChurnRate'));
+const OpenVsClosedTickets = lazy(() => import('@/components/common/charts/OpenVsClosedTickets/OpenVsClosedTickets'));
+const MonthlyTicketsRaised = lazy(() => import('@/components/common/charts/MonthlyTicketsRaised/MonthlyTicketsRaised'));
+const RegionDistribution = lazy(() => import('@/components/common/charts/RegionDistribution/RegionDistribution'));
+const ChannelUsage = lazy(() => import('@/components/common/charts/ChannelUsage/ChannelUsage'));
+const ChurnDistribution = lazy(() => import('@/components/common/charts/ChurnDistribution/ChurnDistribution'));
+const CaseStatusDonut = lazy(() => import('@/components/common/charts/CaseStatusDonut/CaseStatusDonut'));
+const OpenedVsResolvedTimeline = lazy(() => import('@/components/common/charts/OpenedVsResolvedTimeline/OpenedVsResolvedTimeline'));
+const RiskBucketChart = lazy(() => import('@/components/common/charts/RiskBucketChart/RiskBucketChart'));
+
+import { ChartLoader } from '@/components/common';
+
+import { CustomerData } from '@/hooks/useTopCustomers';
 
 interface Stage4ItemProps {
-    itemId: string;
-    onCustomerSelect: (customer: any) => void;
+    itemId: string | null | undefined;
+    onCustomerSelect: (customer: CustomerData) => void;
 }
 
-const Stage4Item: React.FC<Stage4ItemProps> = ({ itemId, onCustomerSelect }) => {
-    const [searchQuery, setSearchQuery] = useState('');
+const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, onCustomerSelect }) => {
+    // itemId contains the product item name
+    const itemProductName = itemId || undefined;
 
-    // Mock Customer Data (Logic-Hook target)
-    const customers = useMemo(() => {
-        return Array.from({ length: 15 }).map((_, i) => ({
-            id: `CUST-${1000 + i}`,
-            name: ['Global Tech', 'Nexus Corp', 'Starlight Inc', 'Veridian Solutions', 'Aether systems'][i % 5] + ` ${i + 1}`,
-            revenue: (Math.random() * 50000 + 5000).toLocaleString('en-US', { style: 'currency', currency: 'USD' }),
-            riskScore: Math.floor(Math.random() * 100),
-            status: Math.random() > 0.7 ? 'At Risk' : 'Healthy',
-            lastActive: `${Math.floor(Math.random() * 30)} days ago`,
-            trend: Math.random() > 0.5 ? 'up' : 'down'
-        }));
-    }, [itemId]);
+    console.log('[Stage4Item] 🎯 Rendered with itemId:', itemId, '→ itemProductName:', itemProductName);
 
-    const filteredCustomers = customers.filter(c =>
-        c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        c.id.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    const [activeTab, setActiveTab] = useState('revenue');
+    const [loadedTabs, setLoadedTabs] = useState<Set<string>>(new Set(['revenue'])); // Load active tab immediately
+    const kpis = useItemKPIs(itemId);
+
+    // Smart prefetch: Load active tab first, then background load others after delay
+    useEffect(() => {
+        if (itemProductName) {
+            // Mark active tab as loaded immediately
+            setLoadedTabs(prev => new Set(prev).add(activeTab));
+
+            // Background load other tabs after 300ms delay
+            const timer = setTimeout(() => {
+                setLoadedTabs(new Set(['revenue', 'churn', 'support']));
+            }, 300);
+
+            return () => clearTimeout(timer);
+        }
+    }, [itemProductName, activeTab]);
 
     return (
-        <div className="flex flex-col h-full space-y-6 p-10 animate-in fade-in duration-700">
-            <div className="flex justify-between items-center">
-                {/* Header & Search logic */}
-                <div className="space-y-1">
-                    <h3 className="text-[14px] font-black text-slate-800 uppercase tracking-widest leading-none">
-                        Granular Customer Matrix for {itemId}
-                    </h3>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                        Total Records: {filteredCustomers.length} • Diagnostic Scan Active
-                    </p>
-                </div>
+        <div className={`min-h-screen bg-slate-50 ${RESPONSIVE_CONFIG.container.padding.mobile} ${RESPONSIVE_CONFIG.container.padding.desktop} animate-in fade-in duration-700`}>
+            <div className={`${RESPONSIVE_CONFIG.container.maxWidth} mx-auto w-full ${RESPONSIVE_CONFIG.container.spacing.mobile} ${RESPONSIVE_CONFIG.container.spacing.desktop}`}>
 
-                <div className="flex gap-4">
-                    {/* Search Bar... */}
-                    <div className="relative group">
-                        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-600 transition-colors" />
-                        <input
-                            type="text"
-                            placeholder="SEARCH BY CUST ID OR NAME..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            className="h-10 w-80 bg-white/80 border border-slate-200 rounded-xl pl-10 pr-4 text-[11px] font-bold text-slate-800 placeholder:text-slate-300 focus:outline-none focus:border-indigo-200 focus:ring-4 focus:ring-indigo-50/50 transition-all shadow-sm"
-                        />
-                    </div>
-                    <button className="flex items-center gap-2 px-5 bg-white border border-slate-200 text-slate-600 rounded-xl text-[11px] font-black uppercase hover:bg-slate-50 transition-colors shadow-sm">
-                        <Filter size={14} /> Filter
-                    </button>
-                    <button className="flex items-center gap-2 px-5 bg-slate-900 text-white rounded-xl text-[11px] font-black uppercase hover:bg-slate-800 transition-colors shadow-xl shadow-slate-200">
-                        <Download size={14} /> Export CSV
-                    </button>
+                {/* Date Range Filter */}
+                <DateRangeFilter />
+
+                {/* KPI Cards */}
+                <KPIGrid kpis={kpis} />
+
+                {/* Analytics Bento Grid - Option B: 7 Graphs */}
+                {/* Dynamic Tab Navigation Segment */}
+                <TabNavigation
+                    activeTab={activeTab}
+                    onTabChange={setActiveTab}
+                    tabs={[
+                        { id: 'revenue', label: 'Revenue Metrics' },
+                        { id: 'churn', label: 'Churn Risk Analysis' },
+                        { id: 'support', label: 'Support Cases' }
+                    ]}
+                />
+
+                <div className="mt-6">
+                    {/* --- TAB 1: REVENUE METRICS --- */}
+                    {/* ✅ OPTIMIZED PREFETCH: Load active tab first, background load others after 300ms */}
+                    {loadedTabs.has('revenue') && (
+                        <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'revenue' ? 'hidden' : ''}`}>
+                            <BentoGrid>
+                                {/* Row 1: Top Risk Customers (6x3) + Top Customers by Revenue (6x3) */}
+                                <BentoGridItem size="6x3" title="Top Risk Customers" description="Customers at highest churn risk" showHeader noPadding>
+                                    <Suspense fallback={<ChartLoader />}>
+                                        <TopCustomersTable itemProductName={itemProductName} />
+                                    </Suspense>
+                                </BentoGridItem>
+
+                                <BentoGridItem size="6x3" title="Top Customers by Revenue" description="Highest revenue contributors" showHeader noPadding>
+                                    <div className="h-[580px] w-full p-4">
+                                        <Suspense fallback={<ChartLoader />}>
+                                            <TopCustomersByRevenue itemProductName={itemProductName} height="100%" />
+                                        </Suspense>
+                                    </div>
+                                </BentoGridItem>
+
+                                {/* Row 2: Monthly Revenue Trend (6x3) + Geographic Distribution (6x3) */}
+                                <BentoGridItem size="6x3" title="Monthly Revenue Trend" description="Revenue trends for this product item" showHeader noPadding>
+                                    <div className="h-full w-full p-4">
+                                        <Suspense fallback={<ChartLoader />}>
+                                            <RevenueTrend itemProductName={itemProductName} height="100%" />
+                                        </Suspense>
+                                    </div>
+                                </BentoGridItem>
+
+                                <BentoGridItem size="6x3" title="Geographic Distribution" description="Regional usage of this item" showHeader noPadding>
+                                    <div className="h-full w-full p-4">
+                                        <Suspense fallback={<ChartLoader />}>
+                                            <RegionDistribution itemProductName={itemProductName} />
+                                        </Suspense>
+                                    </div>
+                                </BentoGridItem>
+                            </BentoGrid>
+                        </div>
+                    )}
+
+                    {/* --- TAB 2: CHURN RISK ANALYSIS --- */}
+                    {loadedTabs.has('churn') && (
+                        <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'churn' ? 'hidden' : ''}`}>
+                            <BentoGrid>
+                                {/* Row 1: Monthly Churn Timeline (8x3) + Overall Churn Distribution (4x3) */}
+                                <BentoGridItem size="8x3" title="Monthly Churn Timeline" description="Churn trends over time" showHeader noPadding>
+                                    <div className="h-full w-full p-4">
+                                        <Suspense fallback={<ChartLoader />}>
+                                            <MonthlyChurnRate itemProductName={itemProductName} height="100%" />
+                                        </Suspense>
+                                    </div>
+                                </BentoGridItem>
+
+                                <BentoGridItem size="4x3" title="Overall Churn Distribution" description="Cumulative churn status distribution" showHeader noPadding>
+                                    <div className="h-full w-full p-4">
+                                        <Suspense fallback={<ChartLoader />}>
+                                            <ChurnDistribution productItemName={itemProductName} />
+                                        </Suspense>
+                                    </div>
+                                </BentoGridItem>
+                                <BentoGridItem size="6x3" title="Customer Risk Distribution" description="Current risk status" showHeader noPadding>
+                                    <div className="h-full w-full p-4">
+                                        <Suspense fallback={<ChartLoader />}>
+                                            <RiskBucketChart itemProductName={itemProductName} height="100%" />
+                                        </Suspense>
+                                    </div>
+                                </BentoGridItem>
+                            </BentoGrid>
+                        </div>
+                    )}
+
+                    {/* --- TAB 3: SUPPORT CASES --- */}
+                    {loadedTabs.has('support') && (
+                        <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'support' ? 'hidden' : ''}`}>
+                            <BentoGrid>
+                                {/* Row 1: Monthly Ticket Volume (8x3) + Channel Usage (4x3) */}
+                                <BentoGridItem size="8x3" title="Monthly Tickets Raised" description="Ticket volume trends for this product item" showHeader noPadding>
+                                    <div className="h-full w-full p-4">
+                                        <Suspense fallback={<ChartLoader />}>
+                                            <MonthlyTicketsRaised itemProductName={itemProductName} />
+                                        </Suspense>
+                                    </div>
+                                </BentoGridItem>
+
+                                <BentoGridItem size="4x3" title="Channel Usage" description="Support channels for this item" showHeader noPadding>
+                                    <div className="h-full w-full p-4">
+                                        <Suspense fallback={<ChartLoader />}>
+                                            <ChannelUsage itemProductName={itemProductName} height="100%" />
+                                        </Suspense>
+                                    </div>
+                                </BentoGridItem>
+
+                                {/* Row 2: Case Status (3x3) + Opened vs Resolved (6x3) + Risk Distribution (3x3) */}
+                                <BentoGridItem size="4x3" title="Case Status Distribution" description="Overall breakdown of all case statuses" showHeader noPadding>
+                                    <div className="h-full w-full p-4 flex items-center justify-center">
+                                        <Suspense fallback={<ChartLoader />}>
+                                            <CaseStatusDonut itemProductName={itemProductName} />
+                                        </Suspense>
+                                    </div>
+                                </BentoGridItem>
+
+                                <BentoGridItem size="8x3" title="Opened vs Resolved Cases by Month" description="Timeline showing monthly trends of opened and resolved support cases" showHeader noPadding>
+                                    <div className="h-full w-full p-4">
+                                        <Suspense fallback={<ChartLoader />}>
+                                            <OpenedVsResolvedTimeline itemProductName={itemProductName} height="100%" />
+                                        </Suspense>
+                                    </div>
+                                </BentoGridItem>
+
+
+                            </BentoGrid>
+                        </div>
+                    )}
                 </div>
             </div>
-
-            {/* Customer Registry Feature */}
-            <CustomerRegistry customers={filteredCustomers} onSelect={onCustomerSelect} />
         </div>
     );
-};
+});
 
+Stage4Item.displayName = 'Stage4Item';
 export default Stage4Item;
