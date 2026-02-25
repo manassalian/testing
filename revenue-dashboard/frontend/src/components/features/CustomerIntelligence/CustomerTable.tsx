@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import { ChevronDown, Columns, Grid } from 'lucide-react';
+import { ChevronDown, Columns, Grid, ExternalLink } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { cn } from '@/utils/classnames';
 
 export interface CustomerRevenueRow {
@@ -27,6 +28,7 @@ interface CustomerTableProps {
     onBUFilterChange: (bu: string) => void;
     onProductFilterChange: (product: string) => void;
     onProductItemFilterChange: (item: string) => void;
+    onRowClick?: (customer: CustomerRevenueRow) => void;  // ✅ NEW: Row click handler
     businessUnits?: string[];
     availableProducts?: string[];
     availableProductItems?: string[];
@@ -46,10 +48,12 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
     onBUFilterChange,
     onProductFilterChange,
     onProductItemFilterChange,
+    onRowClick,  // ✅ NEW
     businessUnits = [],
     availableProducts = [],
     availableProductItems = []
 }) => {
+    const navigate = useNavigate();  // ✅ NEW
     // ✅ DEBUG: Log what data prop we received
     console.log('[CustomerTable] PROPS RECEIVED:', {
         dataLength: data.length,
@@ -157,113 +161,131 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
     };
 
     return (
-        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm flex-1 flex flex-col">
-            {/* Filters Row */}
-            <div className="flex items-center gap-3 px-5 py-3.5 border-b border-slate-200 bg-slate-50/50 flex-wrap">
-                <div className="flex items-center gap-2">
-                    <label className="text-[10px] font-bold uppercase tracking-widest text-slate-500">BU:</label>
-                    <select
-                        value={buFilter}
-                        onChange={(e) => onBUFilterChange(e.target.value)}
-                        className="bg-white border border-slate-200 rounded px-2 py-1 text-[10px] font-semibold outline-none text-slate-900 cursor-pointer shadow-sm hover:border-brand-300"
-                    >
-                        <option value="">All BUs</option>
-                        {businessUnits.map(bu => (
-                            <option key={bu} value={bu}>{bu}</option>
-                        ))}
-                    </select>
+        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-md hover:shadow-lg transition-shadow flex-1 flex flex-col">
+            {/* Filters Header */}
+            <div className="px-6 py-5 border-b border-slate-200 bg-gradient-to-r from-slate-50/50 to-slate-50/30 backdrop-blur-sm">
+                <div className="flex items-center gap-4 mb-4 flex-wrap">
+                    <div className="flex items-center gap-3">
+                        <label className="text-[11px] font-bold uppercase tracking-widest text-slate-600">Filter by:</label>
+                        <select
+                            value={buFilter}
+                            onChange={(e) => onBUFilterChange(e.target.value)}
+                            className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-[12px] font-semibold outline-none text-slate-900 cursor-pointer shadow-sm hover:border-brand-300 hover:shadow-sm transition-all focus:ring-2 focus:ring-brand-500/20"
+                        >
+                            <option value="">All Business Units</option>
+                            {businessUnits.map(bu => (
+                                <option key={bu} value={bu}>{bu}</option>
+                            ))}
+                        </select>
+
+                        <select
+                            value={productFilter}
+                            onChange={(e) => onProductFilterChange(e.target.value)}
+                            className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-[12px] font-semibold outline-none text-slate-900 cursor-pointer shadow-sm hover:border-brand-300 hover:shadow-sm transition-all focus:ring-2 focus:ring-brand-500/20"
+                        >
+                            <option value="">All Products</option>
+                            {availableProducts.map(prod => (
+                                <option key={prod} value={prod}>{prod}</option>
+                            ))}
+                        </select>
+
+                        <select
+                            value={productItemFilter}
+                            onChange={(e) => onProductItemFilterChange(e.target.value)}
+                            className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-[12px] font-semibold outline-none text-slate-900 cursor-pointer shadow-sm hover:border-brand-300 hover:shadow-sm transition-all focus:ring-2 focus:ring-brand-500/20"
+                        >
+                            <option value="">All Items</option>
+                            {availableProductItems.map(item => (
+                                <option key={item} value={item}>{item}</option>
+                            ))}
+                        </select>
+                    </div>
+
+                    <div className="ml-auto flex gap-2 items-center">
+                        <div className="flex gap-1.5 bg-slate-200/30 rounded-lg p-1">
+                            <button
+                                onClick={() => setViewMode('columns')}
+                                className={cn(
+                                    "px-3 py-1.5 rounded-md text-[11px] font-bold uppercase tracking-widest transition-all duration-200",
+                                    viewMode === 'columns'
+                                        ? "bg-white text-brand-700 shadow-sm"
+                                        : "text-slate-600 hover:text-slate-900"
+                                )}
+                            >
+                                Table
+                            </button>
+                            <button
+                                onClick={() => setViewMode('grid')}
+                                className={cn(
+                                    "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[11px] font-bold uppercase tracking-widest transition-all duration-200",
+                                    viewMode === 'grid'
+                                        ? "bg-white text-brand-700 shadow-sm"
+                                        : "text-slate-600 hover:text-slate-900"
+                                )}
+                            >
+                                <Grid size={12} />
+                                Grid
+                            </button>
+                        </div>
+                    </div>
                 </div>
 
-                <div className="flex items-center gap-2">
-                    <label className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Product:</label>
-                    <select
-                        value={productFilter}
-                        onChange={(e) => onProductFilterChange(e.target.value)}
-                        className="bg-white border border-slate-200 rounded px-2 py-1 text-[10px] font-semibold outline-none text-slate-900 cursor-pointer shadow-sm hover:border-brand-300"
-                    >
-                        <option value="">All Products</option>
-                        {availableProducts.map(prod => (
-                            <option key={prod} value={prod}>{prod}</option>
-                        ))}
-                    </select>
+                {/* Stats Row */}
+                <div className="flex items-center gap-8 text-sm">
+                    <div>
+                        <span className="text-[12px] text-slate-600">
+                            Showing <strong className="text-slate-900 font-bold text-[13px]">{filteredData.length}</strong> of <strong className="text-slate-900 font-bold text-[13px]">{totalItems}</strong>
+                        </span>
+                    </div>
                 </div>
-
-                <div className="flex items-center gap-2">
-                    <label className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Product Item:</label>
-                    <select
-                        value={productItemFilter}
-                        onChange={(e) => onProductItemFilterChange(e.target.value)}
-                        className="bg-white border border-slate-200 rounded px-2 py-1 text-[10px] font-semibold outline-none text-slate-900 cursor-pointer shadow-sm hover:border-brand-300"
-                    >
-                        <option value="">All Items</option>
-                        {availableProductItems.map(item => (
-                            <option key={item} value={item}>{item}</option>
-                        ))}
-                    </select>
-                </div>
-
-                <div className="ml-auto flex gap-2">
-                    <button
-                        onClick={() => setViewMode('columns')}
-                        className={cn(
-                            "px-2.5 py-1.5 rounded border text-[10px] font-semibold uppercase tracking-widest transition-colors shadow-sm",
-                            viewMode === 'columns'
-                                ? "bg-brand-50 border-brand-200 text-brand-700 font-bold"
-                                : "bg-white border-slate-200 text-slate-600 hover:text-brand-600 hover:border-brand-500"
-                        )}
-                    >
-                        Columns
-                    </button>
-                    <button
-                        onClick={() => setViewMode('grid')}
-                        className={cn(
-                            "flex items-center gap-1.5 px-2.5 py-1.5 rounded border text-[10px] font-semibold uppercase tracking-widest transition-colors shadow-sm",
-                            viewMode === 'grid'
-                                ? "bg-brand-50 border-brand-200 text-brand-700 font-bold"
-                                : "bg-white border-slate-200 text-slate-600 hover:text-brand-600 hover:border-brand-500"
-                        )}
-                    >
-                        <Grid size={11} />
-                        Grid
-                    </button>
-                </div>
-            </div>
-
-            {/* Toolbar */}
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 bg-slate-50/50">
-                <span className="text-[11px] text-slate-500">
-                    Showing <strong className="text-slate-900 font-bold">{filteredData.length}</strong> of <strong className="text-slate-900 font-bold">{totalItems}</strong> customers
-                </span>
             </div>
 
             {/* Table wrapper */}
             <div className="flex-1 overflow-auto custom-scrollbar flex flex-col">
                 {data.length === 0 ? (
                     <div className="flex-1 flex items-center justify-center py-32">
-                        <span className="text-[13px] font-medium text-slate-300 uppercase tracking-[0.3em] select-none">
-                            No data available
-                        </span>
+                        <div className="text-center">
+                            <div className="text-[14px] font-light text-slate-400 uppercase tracking-[0.2em] mb-2">
+                                No customers found
+                            </div>
+                            <div className="text-[12px] text-slate-400">Try adjusting your filters</div>
+                        </div>
                     </div>
                 ) : viewMode === 'columns' ? (
                     <table className="w-full text-left border-collapse">
-                        <thead className="sticky top-0 bg-white shadow-[0_1px_0_var(--tw-shadow-color)] shadow-slate-200 z-10">
+                        <thead className="sticky top-0 bg-slate-50/80 backdrop-blur-sm border-b border-slate-200 z-10">
                             <tr>
-                                <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-slate-500 cursor-pointer hover:text-brand-600 transition-colors w-[110px]" onClick={() => handleSort('customer')}>
-                                    Account ID {sortConfig?.key === 'customer' && (sortConfig.direction === 'asc' ? '↑' : '↓')}
+                                <th className="px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-slate-700 cursor-pointer hover:text-brand-600 transition-colors w-[120px]" onClick={() => handleSort('customer')}>
+                                    <div className="flex items-center gap-2">
+                                        Account ID
+                                        {sortConfig?.key === 'customer' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
+                                    </div>
                                 </th>
-                                <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-slate-500 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('customer_name')}>
-                                    Account Name {sortConfig?.key === 'customer_name' && (sortConfig.direction === 'asc' ? '↑' : '↓')}
+                                <th className="px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-slate-700 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('customer_name')}>
+                                    <div className="flex items-center gap-2">
+                                        Account Name
+                                        {sortConfig?.key === 'customer_name' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
+                                    </div>
                                 </th>
-                                <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-slate-500 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('products')}>
-                                    Product Name {sortConfig?.key === 'products' && (sortConfig.direction === 'asc' ? '↑' : '↓')}
+                                <th className="px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-slate-700 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('products')}>
+                                    <div className="flex items-center gap-2">
+                                        Products
+                                        {sortConfig?.key === 'products' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
+                                    </div>
                                 </th>
-                                <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-slate-500 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('product_items')}>
-                                    Product Items {sortConfig?.key === 'product_items' && (sortConfig.direction === 'asc' ? '↑' : '↓')}
+                                <th className="px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-slate-700 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('product_items')}>
+                                    <div className="flex items-center gap-2">
+                                        Product Items
+                                        {sortConfig?.key === 'product_items' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
+                                    </div>
                                 </th>
-                                <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-slate-500 cursor-pointer hover:text-brand-600 transition-colors w-[140px]" onClick={() => handleSort('total_revenue')}>
-                                    Total Revenue {sortConfig?.key === 'total_revenue' && (sortConfig.direction === 'asc' ? '↑' : '↓')}
+                                <th className="px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-slate-700 cursor-pointer hover:text-brand-600 transition-colors w-[140px]" onClick={() => handleSort('total_revenue')}>
+                                    <div className="flex items-center gap-2">
+                                        Total Revenue
+                                        {sortConfig?.key === 'total_revenue' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
+                                    </div>
                                 </th>
-                                <th className="px-4 py-3 w-[60px]"></th>
+                                <th className="px-6 py-4 w-[50px]"></th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -273,81 +295,98 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
                                 return (
                                     <React.Fragment key={customer.customer}>
                                         <tr
-                                            className={`group cursor-pointer transition-colors ${isExpanded ? 'bg-slate-50' : 'hover:bg-slate-50'} border-l-2 border-l-transparent`}
+                                            className={`group cursor-pointer transition-all duration-200 ${isExpanded ? 'bg-brand-50/50' : 'hover:bg-slate-50/60'} border-l-4 border-l-transparent hover:border-l-brand-500`}
                                             onClick={(e) => toggleRow(customer.customer, e)}
                                         >
-                                            <td className="px-4 py-3.5 align-middle">
-                                                <div className="text-[11px] font-semibold text-slate-500 tracking-wide">
-                                                    <span className="text-brand-400 opacity-70">#</span>{customer.customer}
+                                            <td className="px-6 py-4 align-middle">
+                                                <div className="text-[12px] font-semibold text-slate-600 tracking-wide font-mono">
+                                                    {customer.customer}
                                                 </div>
                                             </td>
-                                            <td className="px-4 py-3.5 align-middle">
-                                                <div className="text-[13px] font-bold text-slate-900 leading-none group-hover:text-brand-700 transition-colors">{customer.customer_name}</div>
+                                            <td className="px-6 py-4 align-middle">
+                                                <button
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        navigate(`/customer-intelligence/detail/${customer.customer}`);
+                                                        onRowClick?.(customer);
+                                                    }}
+                                                    className="flex items-center gap-2 text-[13px] font-semibold text-slate-900 hover:text-brand-700 leading-tight transition-colors group-hover:text-brand-600"
+                                                >
+                                                    {customer.customer_name}
+                                                    <ExternalLink size={13} className="text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity" />
+                                                </button>
                                             </td>
-                                            <td className="px-4 py-3.5 align-middle">
+                                            <td className="px-6 py-4 align-middle">
                                                 <div className="flex flex-wrap gap-1.5">
-                                                    {customer.products.map(p => (
-                                                        <span key={p} className="px-2 py-0.5 rounded border text-[10px] font-medium whitespace-nowrap bg-brand-50 border-brand-200 text-brand-700">
+                                                    {customer.products.slice(0, 2).map(p => (
+                                                        <span key={p} className="px-2.5 py-1 rounded-lg border text-[11px] font-medium whitespace-nowrap bg-blue-50 border-blue-200 text-blue-700">
                                                             {p}
                                                         </span>
                                                     ))}
+                                                    {customer.products.length > 2 && (
+                                                        <span className="px-2.5 py-1 text-[11px] font-medium text-slate-500">+{customer.products.length - 2}</span>
+                                                    )}
                                                 </div>
                                             </td>
-                                            <td className="px-4 py-3.5 align-middle">
+                                            <td className="px-6 py-4 align-middle">
                                                 <div className="flex flex-wrap gap-1.5">
-                                                    {customer.product_items.map(item => (
-                                                        <span key={item} className="px-2 py-0.5 rounded border text-[10px] font-medium whitespace-nowrap bg-emerald-50 border-emerald-200 text-emerald-700">
+                                                    {customer.product_items.slice(0, 2).map(item => (
+                                                        <span key={item} className="px-2.5 py-1 rounded-lg border text-[11px] font-medium whitespace-nowrap bg-emerald-50 border-emerald-200 text-emerald-700">
                                                             {item}
                                                         </span>
                                                     ))}
+                                                    {customer.product_items.length > 2 && (
+                                                        <span className="px-2.5 py-1 text-[11px] font-medium text-slate-500">+{customer.product_items.length - 2}</span>
+                                                    )}
                                                 </div>
                                             </td>
-                                            <td className="px-4 py-3.5 align-middle">
-                                                <div className="text-[14px] font-bold text-slate-900 leading-none tracking-tight">{formatCurrency(customer.total_revenue)}</div>
+                                            <td className="px-6 py-4 align-middle">
+                                                <div className="text-[14px] font-bold text-slate-900 tracking-tight">{formatCurrency(customer.total_revenue)}</div>
                                             </td>
-                                            <td className="px-4 py-3.5 align-middle text-right">
-                                                <button className="w-7 h-7 rounded border border-slate-200 flex items-center justify-center text-slate-400 hover:border-brand-500 hover:text-brand-600 hover:bg-brand-50 transition-all shadow-sm group-hover:border-slate-300 mx-auto">
-                                                    <ChevronDown size={14} className={`transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
+                                            <td className="px-6 py-4 align-middle text-right">
+                                                <button className="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 hover:border-brand-500 hover:text-brand-600 hover:bg-brand-50 transition-all shadow-sm group-hover:shadow-md">
+                                                    <ChevronDown size={16} className={`transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`} />
                                                 </button>
                                             </td>
                                         </tr>
 
                                         {/* Expanded Details */}
                                         {isExpanded && (
-                                            <tr className="bg-slate-50/50">
-                                                <td colSpan={6} className="p-0 border-b border-slate-200">
-                                                    <div className="p-5 overflow-hidden animate-in slide-in-from-top-2 fade-in duration-200">
-                                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                                            <div>
-                                                                <div className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2">Products ({customer.product_count})</div>
-                                                                <div className="flex flex-wrap gap-1.5">
+                                            <tr className="bg-gradient-to-b from-brand-50/30 to-slate-50/50 border-b border-brand-100">
+                                                <td colSpan={6} className="p-0">
+                                                    <div className="px-6 py-5 overflow-hidden animate-in slide-in-from-top-2 fade-in duration-200">
+                                                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                                            <div className="space-y-3">
+                                                                <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600">All Products</div>
+                                                                <div className="flex flex-wrap gap-2">
                                                                     {customer.products.map(p => (
-                                                                        <span key={p} className="px-2 py-1 rounded border text-[9px] font-semibold bg-brand-50 border-brand-200 text-brand-700">
+                                                                        <span key={p} className="px-3 py-1.5 rounded-lg border text-[12px] font-medium bg-blue-50 border-blue-200 text-blue-700">
                                                                             {p}
                                                                         </span>
                                                                     ))}
                                                                 </div>
                                                             </div>
-                                                            <div>
-                                                                <div className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2">Product Items ({customer.product_item_count})</div>
-                                                                <div className="flex flex-wrap gap-1.5">
+                                                            <div className="space-y-3">
+                                                                <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600">All Product Items</div>
+                                                                <div className="flex flex-wrap gap-2">
                                                                     {customer.product_items.map(item => (
-                                                                        <span key={item} className="px-2 py-1 rounded border text-[9px] font-semibold bg-emerald-50 border-emerald-200 text-emerald-700">
+                                                                        <span key={item} className="px-3 py-1.5 rounded-lg border text-[12px] font-medium bg-emerald-50 border-emerald-200 text-emerald-700">
                                                                             {item}
                                                                         </span>
                                                                     ))}
                                                                 </div>
                                                             </div>
-                                                        </div>
-                                                        <div className="mt-4 pt-4 border-t border-slate-200">
-                                                            <div className="grid grid-cols-2">
-                                                                <div>
-                                                                    <div className="text-[9px] text-slate-500 font-semibold uppercase mb-1">Total Revenue</div>
-                                                                    <div className="text-[13px] font-bold text-slate-900">{formatCurrency(customer.total_revenue)}</div>
-                                                                </div>
-                                                                <div>
-                                                                    <div className="text-[9px] text-slate-500 font-semibold uppercase mb-1">Average Revenue</div>
-                                                                    <div className="text-[13px] font-bold text-slate-900">{formatCurrency(customer.average_revenue)}</div>
+                                                            <div className="space-y-3">
+                                                                <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600">Revenue Metrics</div>
+                                                                <div className="space-y-3">
+                                                                    <div className="bg-white rounded-lg p-3 border border-slate-200">
+                                                                        <div className="text-[11px] text-slate-600 font-semibold uppercase mb-1">Total Revenue</div>
+                                                                        <div className="text-[15px] font-bold text-brand-600">{formatCurrency(customer.total_revenue)}</div>
+                                                                    </div>
+                                                                    <div className="bg-white rounded-lg p-3 border border-slate-200">
+                                                                        <div className="text-[11px] text-slate-600 font-semibold uppercase mb-1">Avg Revenue</div>
+                                                                        <div className="text-[15px] font-bold text-slate-900">{formatCurrency(customer.average_revenue)}</div>
+                                                                    </div>
                                                                 </div>
                                                             </div>
                                                         </div>
@@ -361,75 +400,95 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
                         </tbody>
                     </table>
                 ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 p-5">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 p-6">
                         {filteredData.map((customer) => {
                             const isExpanded = expandedRows.has(customer.customer);
 
                             return (
-                                <div key={customer.customer} className="flex flex-col bg-white border border-slate-200 rounded-xl p-5 hover:border-brand-500 transition-colors shadow-sm relative group">
-                                    <div className="flex justify-between items-start mb-3">
+                                <button
+                                    key={customer.customer}
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        toggleRow(customer.customer, e);
+                                    }}
+                                    className="flex flex-col bg-white border border-slate-200 rounded-2xl p-5 hover:border-brand-400 hover:shadow-md transition-all duration-200 shadow-sm relative group text-left"
+                                >
+                                    {/* Header */}
+                                    <div className="flex justify-between items-start mb-4 pb-3 border-b border-slate-100">
                                         <div className="flex-1 pr-2">
-                                            <div className="text-[13px] font-bold text-slate-900 leading-none mb-1 group-hover:text-brand-700 transition-colors">{customer.customer_name}</div>
-                                        </div>
-                                        <div className="text-right shrink-0">
-                                            <div className="text-[11px] font-semibold text-slate-500 tracking-wide">
-                                                <span className="text-brand-400 opacity-70">#</span>{customer.customer}
+                                            <div className="text-[13px] font-bold text-slate-900 leading-tight mb-1 group-hover:text-brand-700 transition-colors">
+                                                {customer.customer_name}
+                                            </div>
+                                            <div className="text-[11px] font-mono text-slate-500">
+                                                {customer.customer}
                                             </div>
                                         </div>
                                     </div>
 
-                                    <div className="flex flex-wrap gap-1.5 mb-4">
-                                        {customer.products.map(p => (
-                                            <span key={p} className="px-2 py-0.5 rounded border text-[10px] font-medium whitespace-nowrap bg-brand-50 border-brand-200 text-brand-700">
-                                                {p}
-                                            </span>
-                                        ))}
-                                    </div>
-
-                                    <div className="bg-slate-50 rounded-lg p-3 mb-4">
-                                        <div className="text-[9px] uppercase tracking-widest text-slate-500 font-semibold mb-2">Product Items ({customer.product_item_count})</div>
-                                        <div className="flex flex-wrap gap-1">
-                                            {customer.product_items.slice(0, 3).map(item => (
-                                                <span key={item} className="px-1.5 py-0.5 rounded border text-[8px] font-medium bg-emerald-50 border-emerald-200 text-emerald-700">
-                                                    {item}
+                                    {/* Products */}
+                                    <div className="mb-4">
+                                        <div className="text-[10px] font-bold uppercase tracking-widest text-slate-600 mb-2">Products</div>
+                                        <div className="flex flex-wrap gap-1.5">
+                                            {customer.products.slice(0, 2).map(p => (
+                                                <span key={p} className="px-2.5 py-1 rounded-lg border text-[11px] font-medium whitespace-nowrap bg-blue-50 border-blue-200 text-blue-700">
+                                                    {p}
                                                 </span>
                                             ))}
-                                            {customer.product_items.length > 3 && (
-                                                <span className="px-1.5 py-0.5 text-[8px] font-semibold text-slate-500">+{customer.product_items.length - 3} more</span>
+                                            {customer.products.length > 2 && (
+                                                <span className="px-2.5 py-1 text-[11px] font-medium text-slate-500">+{customer.products.length - 2}</span>
                                             )}
                                         </div>
                                     </div>
 
-                                    <div className="flex justify-between items-end mb-4 bg-blue-50 rounded-lg p-3">
-                                        <div>
-                                            <div className="text-[9px] uppercase tracking-widest text-slate-500 font-semibold mb-1">Total Revenue</div>
-                                            <div className="text-[14px] font-bold text-slate-900 leading-none tracking-tight">{formatCurrency(customer.total_revenue)}</div>
-                                        </div>
-                                        <div className="text-right">
-                                            <div className="text-[9px] uppercase tracking-widest text-slate-500 font-semibold mb-1">Avg Revenue</div>
-                                            <div className="text-[12px] font-bold text-slate-900 leading-none">{formatCurrency(customer.average_revenue)}</div>
+                                    {/* Product Items Preview */}
+                                    <div className="mb-4">
+                                        <div className="text-[10px] font-bold uppercase tracking-widest text-slate-600 mb-2">Items</div>
+                                        <div className="flex flex-wrap gap-1">
+                                            {customer.product_items.slice(0, 3).map(item => (
+                                                <span key={item} className="px-2 py-0.5 rounded-lg border text-[10px] font-medium bg-emerald-50 border-emerald-200 text-emerald-700">
+                                                    {item}
+                                                </span>
+                                            ))}
+                                            {customer.product_items.length > 3 && (
+                                                <span className="px-2 py-0.5 text-[10px] font-medium text-slate-500">+{customer.product_items.length - 3}</span>
+                                            )}
                                         </div>
                                     </div>
 
-                                    <button onClick={(e) => toggleRow(customer.customer, e)} className="w-full mt-auto py-2 rounded border border-slate-200 flex items-center justify-center text-slate-500 hover:border-brand-500 hover:text-brand-600 hover:bg-brand-50 transition-all shadow-sm font-semibold text-[10px] uppercase">
-                                        {isExpanded ? 'Hide Details' : 'Show Details'}
-                                        <ChevronDown size={14} className={`ml-2 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
-                                    </button>
+                                    {/* Revenue Section */}
+                                    <div className="bg-gradient-to-br from-brand-50 to-blue-50 rounded-xl p-4 mb-4 border border-brand-100">
+                                        <div className="grid grid-cols-2 gap-3">
+                                            <div>
+                                                <div className="text-[10px] font-bold uppercase tracking-widest text-slate-600 mb-1">Total Revenue</div>
+                                                <div className="text-[14px] font-bold text-brand-700">{formatCurrency(customer.total_revenue)}</div>
+                                            </div>
+                                            <div className="text-right">
+                                                <div className="text-[10px] font-bold uppercase tracking-widest text-slate-600 mb-1">Avg Revenue</div>
+                                                <div className="text-[14px] font-bold text-slate-900">{formatCurrency(customer.average_revenue)}</div>
+                                            </div>
+                                        </div>
+                                    </div>
 
-                                    {/* Expanded Details inside Card */}
+                                    {/* Details Button */}
+                                    <div className="mt-auto flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 group-hover:bg-brand-50 transition-colors border border-slate-200 group-hover:border-brand-200">
+                                        <span className="text-[11px] font-bold uppercase tracking-widest text-slate-600">{isExpanded ? 'Hide Details' : 'View Details'}</span>
+                                        <ChevronDown size={14} className={`text-slate-500 group-hover:text-brand-600 transition-all duration-300 ${isExpanded ? 'rotate-180' : ''}`} />
+                                    </div>
+
+                                    {/* Expanded Details */}
                                     {isExpanded && (
                                         <div className="mt-4 pt-4 border-t border-slate-200 animate-in slide-in-from-top-2 fade-in duration-200">
-                                            <div className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2">All Product Items ({customer.product_item_count})</div>
-                                            <div className="flex flex-wrap gap-1">
+                                            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600 mb-3">All Items ({customer.product_item_count})</div>
+                                            <div className="flex flex-wrap gap-1.5">
                                                 {customer.product_items.map(item => (
-                                                    <span key={item} className="px-2 py-1 rounded border text-[9px] font-semibold bg-emerald-50 border-emerald-200 text-emerald-700">
+                                                    <span key={item} className="px-2.5 py-1 rounded-lg border text-[11px] font-medium bg-emerald-50 border-emerald-200 text-emerald-700">
                                                         {item}
                                                     </span>
                                                 ))}
                                             </div>
                                         </div>
                                     )}
-                                </div>
+                                </button>
                             );
                         })}
                     </div>
@@ -438,23 +497,26 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
 
             {/* Pagination Footer */}
             {data.length > 0 && (
-                <div className="flex items-center justify-between px-5 py-3.5 border-t border-slate-200 bg-slate-50/50">
-                    <div className="text-[13px] text-slate-500">
-                        Showing rows {(page - 1) * limit + 1}–{Math.min(page * limit, displayTotalItems)} of {displayTotalItems}
+                <div className="flex items-center justify-between px-6 py-4 border-t border-slate-200 bg-gradient-to-r from-slate-50/50 to-slate-50/30 backdrop-blur-sm">
+                    <div className="text-[12px] text-slate-600 font-medium">
+                        Showing <span className="font-bold text-slate-900">{(page - 1) * limit + 1}–{Math.min(page * limit, displayTotalItems)}</span> of <span className="font-bold text-slate-900">{displayTotalItems}</span> customers
                     </div>
-                    <div className="flex gap-1">
+                    <div className="flex gap-2 items-center">
                         <button
                             onClick={() => onPageChange(Math.max(1, page - 1))}
                             disabled={page === 1}
-                            className="w-7 h-7 rounded border border-slate-200 flex items-center justify-center text-slate-500 text-[13px] hover:border-brand-500 hover:text-brand-600 hover:bg-brand-50 transition-colors bg-white shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-600 text-[14px] font-bold hover:border-brand-500 hover:text-brand-700 hover:bg-brand-50 transition-all shadow-sm disabled:opacity-40 disabled:cursor-not-allowed bg-white"
                         >
                             ‹
                         </button>
-                        <button className="w-7 h-7 rounded border border-brand-500 flex items-center justify-center text-brand-700 bg-brand-50 text-[13px] font-bold shadow-sm">{page}</button>
+                        <div className="flex items-center gap-2 px-3 py-1.5 bg-white border border-brand-200 rounded-lg">
+                            <span className="text-[12px] text-slate-600">Page</span>
+                            <span className="text-[13px] font-bold text-brand-700 min-w-[20px] text-center">{page}</span>
+                        </div>
                         <button
                             onClick={() => onPageChange(page + 1)}
                             disabled={displayTotalItems > 0 && page * limit >= displayTotalItems}
-                            className="w-7 h-7 rounded border border-slate-200 flex items-center justify-center text-slate-500 text-[13px] hover:border-brand-500 hover:text-brand-600 hover:bg-brand-50 transition-colors bg-white shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-600 text-[14px] font-bold hover:border-brand-500 hover:text-brand-700 hover:bg-brand-50 transition-all shadow-sm disabled:opacity-40 disabled:cursor-not-allowed bg-white"
                         >
                             ›
                         </button>

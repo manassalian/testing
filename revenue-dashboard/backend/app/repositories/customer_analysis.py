@@ -22,6 +22,10 @@ class CustomerAnalysisRepository:
             division: Optional[str] = None,
             bu: Optional[str] = None,
             main_product: Optional[str] = None,
+            customer_id: Optional[str] = None,
+            customer_name: Optional[str] = None,
+            sort_by: Optional[str] = "total_revenue",
+            sort_order: Optional[str] = "desc",
     ) -> Dict[str, Any]:
 
         try:
@@ -35,6 +39,24 @@ class CustomerAnalysisRepository:
                 filters.append(SubscriptionRevenueLabeled.Business_Unit == bu)
             if main_product:
                 filters.append(SubscriptionRevenueLabeled.Main_Product_Name == main_product)
+            if customer_id:
+                filters.append(SubscriptionRevenueLabeled.Customer == customer_id)
+            if customer_name:
+                filters.append(SubscriptionRevenueLabeled.Customer_Name == customer_name)
+
+            # Map sort_by to aggregated columns
+            sort_map = {
+                "total_revenue": func.sum(SubscriptionRevenueLabeled.Revenue),
+                "product_count": func.count(distinct(SubscriptionRevenueLabeled.Main_Product_Name)),
+                "product_item_count": func.count(distinct(SubscriptionRevenueLabeled.Product_Item_Name)),
+            }
+
+            # Default to total_revenue if sort_by is invalid or None
+            sort_key = sort_by or "total_revenue"
+            sort_col = sort_map.get(sort_key, func.sum(SubscriptionRevenueLabeled.Revenue))
+
+            # Apply sort order
+            order_expr = sort_col.asc() if sort_order == "asc" else sort_col.desc()
 
             base_query = (
                 select(
@@ -63,12 +85,15 @@ class CustomerAnalysisRepository:
                     SubscriptionRevenueLabeled.Customer,
                     SubscriptionRevenueLabeled.Customer_Name,
                 )
-                .order_by(SubscriptionRevenueLabeled.Customer)
+                .order_by(order_expr)
             )
 
             # Apply filters to base query
             if filters:
                 base_query = base_query.where(and_(*filters))
+
+            # Check if customer-specific filter is applied
+            has_customer_filter = bool(customer_id or customer_name)
 
             # Total grouped customers (with same filters)
             count_subquery = (
@@ -92,9 +117,13 @@ class CustomerAnalysisRepository:
             )
             total_records = total_result.scalar_one()
 
-            result = await session.execute(
-                base_query.limit(limit).offset(offset)
-            )
+            # If customer_id or customer_name is provided, skip pagination
+            if has_customer_filter:
+                result = await session.execute(base_query)
+            else:
+                result = await session.execute(
+                    base_query.limit(limit).offset(offset)
+                )
 
             rows = result.fetchall()
 
@@ -112,15 +141,29 @@ class CustomerAnalysisRepository:
                 for row in rows
             ]
 
-            return {
-                "page": page,
-                "limit": limit,
-                "total_records": total_records,
-                "total_pages": (total_records + limit - 1) // limit,
-                "has_next": page * limit < total_records,
-                "has_previous": page > 1,
-                "data": data,
-            }
+            # Return different structure based on pagination
+            if has_customer_filter:
+                # No pagination - return all results
+                return {
+                    "page": 1,
+                    "limit": len(data),
+                    "total_records": total_records,
+                    "total_pages": 1,
+                    "has_next": False,
+                    "has_previous": False,
+                    "data": data,
+                }
+            else:
+                # With pagination
+                return {
+                    "page": page,
+                    "limit": limit,
+                    "total_records": total_records,
+                    "total_pages": (total_records + limit - 1) // limit,
+                    "has_next": page * limit < total_records,
+                    "has_previous": page > 1,
+                    "data": data,
+                }
 
         except Exception as e:
             raise e
@@ -133,6 +176,7 @@ class CustomerAnalysisRepository:
             start_month: Optional[int] = None,
             end_month: Optional[int] = None,
             customer_name: Optional[str] = None,
+            product_item: Optional[str] = None
     ) -> List[Dict]:
         try:
             if not customer:
@@ -152,23 +196,43 @@ class CustomerAnalysisRepository:
 
             if customer_name:
                 filters.append(SubscriptionRevenueLabeled.Customer_Name == customer_name)
+            if product_item:
+                filters.append(SubscriptionRevenueLabeled.Product_Item_Name == product_item)
 
-            query = (
-                select(
-                    SubscriptionRevenueLabeled.Customer.label("customer"),
-                    SubscriptionRevenueLabeled.Customer_Name.label("customer_name"),
-                    month_col.label("month"),  # cast month in select as well
-                    func.sum(SubscriptionRevenueLabeled.Revenue).label("total_revenue"),
+            if not product_item:
+                query = (
+                    select(
+                        SubscriptionRevenueLabeled.Customer.label("customer"),
+                        SubscriptionRevenueLabeled.Customer_Name.label("customer_name"),
+                        month_col.label("month"),  # cast month in select as well
+                        func.sum(SubscriptionRevenueLabeled.Revenue).label("total_revenue"),
+                    )
+                    .where(and_(*filters))
+                    .group_by(
+                        SubscriptionRevenueLabeled.Customer,
+                        SubscriptionRevenueLabeled.Customer_Name,
+                        month_col
+                    )
+                    .order_by(month_col)
                 )
-                .where(and_(*filters))
-                .group_by(
-                    SubscriptionRevenueLabeled.Customer,
-                    SubscriptionRevenueLabeled.Customer_Name,
-                    month_col
+            else:
+                query = (
+                    select(
+                        SubscriptionRevenueLabeled.Customer.label("customer"),
+                        SubscriptionRevenueLabeled.Customer_Name.label("customer_name"),
+                        month_col.label("month"),  # cast month in select as well
+                        func.sum(SubscriptionRevenueLabeled.Revenue).label("total_revenue"),
+                        SubscriptionRevenueLabeled.Product_Item_Name.label("product_item")
+                    )
+                    .where(and_(*filters))
+                    .group_by(
+                        SubscriptionRevenueLabeled.Customer,
+                        SubscriptionRevenueLabeled.Customer_Name,
+                        month_col,
+                        SubscriptionRevenueLabeled.Product_Item_Name
+                    )
+                    .order_by(month_col)
                 )
-                .order_by(month_col)
-            )
-
             result = await session.execute(query)
             rows = result.fetchall()
 
@@ -176,6 +240,7 @@ class CustomerAnalysisRepository:
                 {
                     "customer": row.customer,
                     "customer_name": row.customer_name,
+                    "product_item": row.product_item if product_item else None,
                     "month": int(row.month),
                     "total_revenue": float(row.total_revenue or 0)
                 }
@@ -325,6 +390,10 @@ class CustomerAnalysisRepository:
             if filters.customer_name:
                 filter_conditions.append(
                     RFChurnPredictions.Customer_Name == filters.customer_name
+                )
+            if filters.product_item:
+                filter_conditions.append(
+                    RFChurnPredictions.Product_Item_Name == filters.product_item
                 )
 
             query = (

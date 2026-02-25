@@ -23,6 +23,10 @@ class CustomerAnalysisService:
         division: Optional[str] = None,
         bu: Optional[str] = None,
         main_product: Optional[str] = None,
+        customer_id: Optional[str] = None,
+        customer_name: Optional[str] = None,
+        sort_by: Optional[str] = "total_revenue",
+        sort_order: Optional[str] = "desc",
     ):
         try:
             if page < 1:
@@ -38,6 +42,10 @@ class CustomerAnalysisService:
                 division=division,
                 bu=bu,
                 main_product=main_product,
+                customer_id=customer_id,
+                customer_name=customer_name,
+                sort_by=sort_by,
+                sort_order=sort_order,
             )
         except Exception as e:
             raise e
@@ -48,7 +56,8 @@ class CustomerAnalysisService:
             customer: str,
             start_month: str = None,
             end_month: str = None,
-            customer_name: str = None
+            customer_name: str = None,
+            product_item: str = None
     ):
         try:
             data = await CustomerAnalysisRepository.get_customer_monthly_revenue(
@@ -56,7 +65,8 @@ class CustomerAnalysisService:
                 customer=customer,
                 start_month=start_month,
                 end_month=end_month,
-                customer_name=customer_name
+                customer_name=customer_name,
+                product_item=product_item
             )
 
             total_revenue = sum(row["total_revenue"] for row in data)

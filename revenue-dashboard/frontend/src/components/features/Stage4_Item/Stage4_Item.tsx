@@ -1,4 +1,5 @@
-import React, { lazy, Suspense, useState, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { BentoGrid, BentoGridItem } from '@/components/common/layout/BentoGrid';
 import { KPIGrid } from '@/components/common/widgets/KPICard';
 import { useItemKPIs } from '@/hooks/useItemKPIs';
@@ -40,12 +41,25 @@ interface Stage4ItemProps {
 const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, onCustomerSelect }) => {
     // itemId contains the product item name
     const itemProductName = itemId || undefined;
+    const navigate = useNavigate();
 
     console.log('[Stage4Item] 🎯 Rendered with itemId:', itemId, '→ itemProductName:', itemProductName);
 
     const [activeTab, setActiveTab] = useState('revenue');
     const [loadedTabs, setLoadedTabs] = useState<Set<string>>(new Set(['revenue'])); // Load active tab immediately
     const kpis = useItemKPIs(itemId);
+
+    // Create drill-down callback to navigate to customer detail view
+    const handleCustomerSelect = useCallback((customerId: string) => {
+        console.log('[Stage4Item] 🔗 Drilling down to customer:', customerId, 'with product item:', itemProductName);
+
+        // Navigate to customer detail view with product item as query param
+        let url = `/customer-intelligence/detail/${customerId}`;
+        if (itemProductName) {
+            url += `?productItem=${encodeURIComponent(itemProductName)}`;
+        }
+        navigate(url);
+    }, [itemProductName, navigate]);
 
     // Smart prefetch: Load active tab first, then background load others after delay
     useEffect(() => {
@@ -93,14 +107,14 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, onCustomerSe
                                 {/* Row 1: Top Risk Customers (6x3) + Top Customers by Revenue (6x3) */}
                                 <BentoGridItem size="6x3" title="Top Risk Customers" description="Customers at highest churn risk" showHeader noPadding>
                                     <Suspense fallback={<ChartLoader />}>
-                                        <TopCustomersTable itemProductName={itemProductName} />
+                                        <TopCustomersTable itemProductName={itemProductName} onCustomerSelect={handleCustomerSelect} />
                                     </Suspense>
                                 </BentoGridItem>
 
                                 <BentoGridItem size="6x3" title="Top Customers by Revenue" description="Highest revenue contributors" showHeader noPadding>
                                     <div className="h-[580px] w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
-                                            <TopCustomersByRevenue itemProductName={itemProductName} height="100%" />
+                                            <TopCustomersByRevenue itemProductName={itemProductName} height="100%" onCustomerSelect={handleCustomerSelect} />
                                         </Suspense>
                                     </div>
                                 </BentoGridItem>

@@ -24,8 +24,12 @@ router = APIRouter(prefix="/customer_analysis", tags=["Customer"])
         - Use `page` to navigate results
         - Pagination formula: offset = (page - 1) * limit
         - Optionally filter by `division`, `bu`, and/or `main_product`
+
+        **Special Behavior:**
+        - If `customer_id` or `customer_name` is provided, pagination is **disabled** and all results for that customer are returned
+        - This allows retrieving complete customer data without page limitations
     """,
-    response_description="Paginated list of customer subscription revenue records",
+    response_description="Paginated list of customer subscription revenue records (or all records if customer-specific filter applied)",
     responses={
         400: {"description": "Invalid request parameters"},
         500: {"description": "Internal server error"},
@@ -48,6 +52,10 @@ async def get_customers(
             division=payload.division,
             bu=payload.bu,
             main_product=payload.main_product,
+            customer_id=payload.customer_id,
+            customer_name=payload.customer_name,
+            sort_by=payload.sort_by,
+            sort_order=payload.sort_order,
         )
 
     except ValueError as ve:
@@ -96,7 +104,8 @@ async def get_customer_monthly_revenue(
             customer=request.customer,
             start_month=request.start_month,
             end_month=request.end_month,
-            customer_name=request.customer_name
+            customer_name=request.customer_name,
+            product_item=request.product_item
         )
 
     except ValueError as ve:

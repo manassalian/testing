@@ -27,10 +27,12 @@ class CustomerMonthlyRevenueRequest(BaseModel):
     start_month: Optional[int] = None  # YYYY-MM
     end_month: Optional[int] = None    # YYYY-MM
     customer_name: Optional[str] = None
+    product_item: Optional[str] = None
 
 class CustomerMonthlyRevenueItem(BaseModel):
     customer: str
     customer_name: str
+    product_item: Optional[str] = None
     month: int
     total_revenue: float
 
@@ -89,6 +91,7 @@ class CaseDataResponseSchema(BaseModel):
 class ChurnFilterSchema(BaseModel):
     customer_id: Optional[str] = None
     customer_name: Optional[str] = None
+    product_item: Optional[str] = None
 
     @model_validator(mode="after")
     def validate_at_least_one(self) -> "ChurnFilterSchema":
@@ -118,6 +121,10 @@ class CustomerRevenueFilterRequest(BaseModel):
     division: Optional[str] = Field(default=None, description="Filter by Division")
     bu: Optional[str] = Field(default=None, description="Filter by Business Unit")
     main_product: Optional[str] = Field(default=None, description="Filter by Main Product Name")
+    customer_id: Optional[str] = Field(default=None, description="Filter by specific Customer ID (disables pagination if provided)")
+    customer_name: Optional[str] = Field(default=None, description="Filter by specific Customer Name (disables pagination if provided)")
+    sort_by: Optional[str] = Field(default="total_revenue", description="Sort by: total_revenue, product_count, or product_item_count")
+    sort_order: Optional[str] = Field(default="desc", description="Sort order: asc or desc")
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -126,7 +133,11 @@ class CustomerRevenueFilterRequest(BaseModel):
                 "limit": 500,
                 "division": "EMEA",
                 "bu": "Cloud",
-                "main_product": "Product A"
+                "main_product": "Product A",
+                "customer_id": "12345",
+                "customer_name": "Acme Corp",
+                "sort_by": "total_revenue",
+                "sort_order": "desc"
             }
         }
     )

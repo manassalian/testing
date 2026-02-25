@@ -212,3 +212,164 @@ export async function fetchCustomerRevenueData(
 
   return response;
 }
+
+// ========== Customer Detail Endpoints ==========
+
+/**
+ * Monthly revenue data for a customer
+ */
+export interface CustomerMonthlyRevenueRow {
+  customer: string;
+  customer_name: string;
+  month: number;
+  total_revenue: number;
+}
+
+/**
+ * Monthly revenue response
+ */
+export interface CustomerMonthlyRevenueResponse {
+  data: CustomerMonthlyRevenueRow[];
+}
+
+/**
+ * Fetch monthly revenue for a specific customer
+ * POST /customer_analysis/customers/revenue/monthly
+ *
+ * @param customer - Customer ID (e.g., "Account-006954")
+ * @param start_month - Start month (YYYYMM format)
+ * @param end_month - End month (YYYYMM format)
+ * @returns Monthly revenue data
+ */
+export async function fetchCustomerMonthlyRevenue(
+  customer: string,
+  start_month: number,
+  end_month: number
+): Promise<CustomerMonthlyRevenueResponse> {
+  console.log('[fetchCustomerMonthlyRevenue] Fetching for customer:', customer);
+
+  const response = await apiFetch<CustomerMonthlyRevenueResponse>(
+    '/customer_analysis/customers/revenue/monthly',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        customer,
+        start_month,
+        end_month,
+      }),
+    }
+  );
+
+  console.log('[fetchCustomerMonthlyRevenue] ✅ Received', response.data?.length || 0, 'months');
+  return response;
+}
+
+/**
+ * Churn prediction for a customer
+ */
+export interface ChurnPredictionRow {
+  customer: string;
+  customer_name: string;
+  product_item_name: string;
+  churn_probability: number;
+  risk_score_category: string;
+  total_revenue: number;
+}
+
+/**
+ * Churn predictions response
+ */
+export interface ChurnPredictionsResponse {
+  customer: string;
+  customer_name: string;
+  records: ChurnPredictionRow[];
+}
+
+/**
+ * Fetch churn predictions for a specific customer
+ * POST /customer_analysis/customers/churn/predictions
+ *
+ * @param customer_id - Customer ID
+ * @returns Churn predictions with risk scores
+ */
+export async function fetchCustomerChurnPredictions(
+  customer_id: string
+): Promise<ChurnPredictionsResponse> {
+  console.log('[fetchCustomerChurnPredictions] Fetching for customer:', customer_id);
+
+  const response = await apiFetch<ChurnPredictionsResponse>(
+    '/customer_analysis/customers/churn/predictions',
+    {
+      method: 'POST',
+      body: JSON.stringify({ customer_id }),
+    }
+  );
+
+  console.log('[fetchCustomerChurnPredictions] ✅ Received', response.records?.length || 0, 'product items');
+  return response;
+}
+
+/**
+ * Support case data for a customer
+ */
+export interface CustomerCaseRow {
+  Account_Name: string;
+  Status: string;
+  Opened_YYYYMM: number;
+  Resolved_YYYYMM: number;
+  CaseType: string;
+  ServiceBusinessUnit: string;
+  MainProductName: string;
+  SubProductName: string;
+  ProductItemName: string;
+  ContactChannel: string;
+  case_count: number;
+}
+
+/**
+ * Support case query response
+ */
+export interface CustomerCaseQueryResponse {
+  data: CustomerCaseRow[];
+}
+
+/**
+ * Fetch support cases for a specific customer
+ * POST /customer_analysis/customers/case/query
+ *
+ * @param account_name - Customer account name (e.g., "Psykolog Louise H. Westergaard")
+ * @param start_month - Start month for opened cases (YYYYMM)
+ * @param end_month - End month for opened cases (YYYYMM)
+ * @param product_item_name - Optional: Filter by product item
+ * @returns Support case data grouped by status/type
+ */
+export async function fetchCustomerSupportCases(
+  account_name: string,
+  start_month: number,
+  end_month: number,
+  product_item_name?: string
+): Promise<CustomerCaseQueryResponse> {
+  console.log('[fetchCustomerSupportCases] Fetching for customer:', account_name);
+
+  const payload: any = {
+    Account_Name: account_name,
+    Opened_YYYYMM_start: start_month,
+    Opened_YYYYMM_end: end_month,
+    group_by: ['Status', 'CaseType'],
+  };
+
+  if (product_item_name) {
+    payload.ProductItemName = product_item_name;
+  }
+
+  const response = await apiFetch<CustomerCaseQueryResponse>(
+    '/customer_analysis/customers/case/query',
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }
+  );
+
+  console.log('[fetchCustomerSupportCases] ✅ Received', response.data?.length || 0, 'case records');
+  return response;
+}
