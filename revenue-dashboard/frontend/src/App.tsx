@@ -67,6 +67,8 @@ const App: React.FC = () => {
 
     const customerDetailParams = (customerDetailMatch?.params || {}) as { customerId?: string };
     const detailCustomerId = customerDetailParams.customerId || null;
+    const detailBu = new URLSearchParams(location.search).get('bu') || undefined;
+    const detailProduct = new URLSearchParams(location.search).get('product') || undefined;
     const detailProductItem = new URLSearchParams(location.search).get('productItem') || undefined;
 
     const params = (insightsMatch?.params || {}) as { divisionSlug?: string; buSlug?: string; productSlug?: string; itemSlug?: string };
@@ -468,7 +470,7 @@ const App: React.FC = () => {
                         {activeView === 'customer-detail' && console.log('[App.tsx] Rendering CustomerDetailView with customerId:', detailCustomerId, 'productItem:', detailProductItem)}
                         {activeView === 'customer' && console.log('[App.tsx] Rendering CustomerIntelligenceView')}
                         {activeView === 'customer-detail' ? (
-                            <CustomerDetailView customerId={detailCustomerId} productItem={detailProductItem} />
+                            <CustomerDetailView customerId={detailCustomerId} bu={detailBu} product={detailProduct} productItem={detailProductItem} />
                         ) : activeView === 'customer' ? (
                             <CustomerIntelligenceView />
                         ) : (

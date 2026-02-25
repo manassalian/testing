@@ -19,8 +19,8 @@ interface CustomerTableProps {
     buFilter: string;
     productFilter: string;
     productItemFilter: string;
-    sortBy?: string;                                      // ✅ NEW: Sort by field
-    sortOrder?: string;                                   // ✅ NEW: Sort order
+    sortBy?: string;                                      
+    sortOrder?: string;                                   
     data: CustomerRevenueRow[];
     totalItems: number;
     page: number;
@@ -30,8 +30,8 @@ interface CustomerTableProps {
     onBUFilterChange: (bu: string) => void;
     onProductFilterChange: (product: string) => void;
     onProductItemFilterChange: (item: string) => void;
-    onSortByChange?: (sortBy: string) => void;           // ✅ NEW
-    onSortOrderChange?: (sortOrder: string) => void;     // ✅ NEW
+    onSortByChange?: (sortBy: string) => void;           
+    onSortOrderChange?: (sortOrder: string) => void;     
     onRowClick?: (customer: CustomerRevenueRow) => void;
     businessUnits?: string[];
     availableProducts?: string[];
@@ -43,8 +43,8 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
     buFilter,
     productFilter,
     productItemFilter,
-    sortBy,                              // ✅ NEW
-    sortOrder,                           // ✅ NEW
+    sortBy,                              
+    sortOrder,                           
     data,
     totalItems: externalTotalItems,
     page,

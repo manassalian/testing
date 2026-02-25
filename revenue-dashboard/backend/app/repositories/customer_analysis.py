@@ -40,9 +40,9 @@ class CustomerAnalysisRepository:
             if main_product:
                 filters.append(SubscriptionRevenueLabeled.Main_Product_Name == main_product)
             if customer_id:
-                filters.append(SubscriptionRevenueLabeled.Customer == customer_id)
+                filters.append(SubscriptionRevenueLabeled.Customer.ilike(f"%{customer_id}%"))
             if customer_name:
-                filters.append(SubscriptionRevenueLabeled.Customer_Name == customer_name)
+                filters.append(SubscriptionRevenueLabeled.Customer_Name.ilike(f"%{customer_name}%"))
 
             # Map sort_by to aggregated columns
             sort_map = {
@@ -92,9 +92,6 @@ class CustomerAnalysisRepository:
             if filters:
                 base_query = base_query.where(and_(*filters))
 
-            # Check if customer-specific filter is applied
-            has_customer_filter = bool(customer_id or customer_name)
-
             # Total grouped customers (with same filters)
             count_subquery = (
                 select(
@@ -117,13 +114,10 @@ class CustomerAnalysisRepository:
             )
             total_records = total_result.scalar_one()
 
-            # If customer_id or customer_name is provided, skip pagination
-            if has_customer_filter:
-                result = await session.execute(base_query)
-            else:
-                result = await session.execute(
-                    base_query.limit(limit).offset(offset)
-                )
+            # Always apply pagination
+            result = await session.execute(
+                base_query.limit(limit).offset(offset)
+            )
 
             rows = result.fetchall()
 
@@ -141,29 +135,16 @@ class CustomerAnalysisRepository:
                 for row in rows
             ]
 
-            # Return different structure based on pagination
-            if has_customer_filter:
-                # No pagination - return all results
-                return {
-                    "page": 1,
-                    "limit": len(data),
-                    "total_records": total_records,
-                    "total_pages": 1,
-                    "has_next": False,
-                    "has_previous": False,
-                    "data": data,
-                }
-            else:
-                # With pagination
-                return {
-                    "page": page,
-                    "limit": limit,
-                    "total_records": total_records,
-                    "total_pages": (total_records + limit - 1) // limit,
-                    "has_next": page * limit < total_records,
-                    "has_previous": page > 1,
-                    "data": data,
-                }
+            # Always return paginated response structure
+            return {
+                "page": page,
+                "limit": limit,
+                "total_records": total_records,
+                "total_pages": (total_records + limit - 1) // limit,
+                "has_next": page * limit < total_records,
+                "has_previous": page > 1,
+                "data": data,
+            }
 
         except Exception as e:
             raise e

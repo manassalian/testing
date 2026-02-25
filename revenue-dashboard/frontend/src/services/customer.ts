@@ -247,24 +247,36 @@ export interface CustomerMonthlyRevenueResponse {
  * @param customer - Customer ID (e.g., "Account-006954")
  * @param start_month - Start month (YYYYMM format)
  * @param end_month - End month (YYYYMM format)
+ * @param bu - Optional: Business Unit filter (drill-down context)
+ * @param product - Optional: Product filter (drill-down context)
+ * @param productItem - Optional: Product Item filter (drill-down context)
  * @returns Monthly revenue data
  */
 export async function fetchCustomerMonthlyRevenue(
   customer: string,
   start_month: number,
-  end_month: number
+  end_month: number,
+  bu?: string | null,
+  product?: string | null,
+  productItem?: string | null
 ): Promise<CustomerMonthlyRevenueResponse> {
-  console.log('[fetchCustomerMonthlyRevenue] Fetching for customer:', customer);
+  console.log('[fetchCustomerMonthlyRevenue] Fetching for customer:', customer, {bu, product, productItem});
+
+  const payload: any = {
+    customer,
+    start_month,
+    end_month,
+    // Apply drill-down filters if provided
+    ...(bu && { bu }),
+    ...(product && { product }),
+    ...(productItem && { product_item: productItem }),
+  };
 
   const response = await apiFetch<CustomerMonthlyRevenueResponse>(
     '/customer_analysis/customers/revenue/monthly',
     {
       method: 'POST',
-      body: JSON.stringify({
-        customer,
-        start_month,
-        end_month,
-      }),
+      body: JSON.stringify(payload),
     }
   );
 
@@ -298,18 +310,32 @@ export interface ChurnPredictionsResponse {
  * POST /customer_analysis/customers/churn/predictions
  *
  * @param customer_id - Customer ID
+ * @param bu - Optional: Business Unit filter (drill-down context)
+ * @param product - Optional: Product filter (drill-down context)
+ * @param productItem - Optional: Product Item filter (drill-down context)
  * @returns Churn predictions with risk scores
  */
 export async function fetchCustomerChurnPredictions(
-  customer_id: string
+  customer_id: string,
+  bu?: string | null,
+  product?: string | null,
+  productItem?: string | null
 ): Promise<ChurnPredictionsResponse> {
-  console.log('[fetchCustomerChurnPredictions] Fetching for customer:', customer_id);
+  console.log('[fetchCustomerChurnPredictions] Fetching for customer:', customer_id, {bu, product, productItem});
+
+  const payload: any = {
+    customer_id,
+    // Apply drill-down filters if provided
+    ...(bu && { bu }),
+    ...(product && { product }),
+    ...(productItem && { product_item: productItem }),
+  };
 
   const response = await apiFetch<ChurnPredictionsResponse>(
     '/customer_analysis/customers/churn/predictions',
     {
       method: 'POST',
-      body: JSON.stringify({ customer_id }),
+      body: JSON.stringify(payload),
     }
   );
 
@@ -342,35 +368,33 @@ export interface CustomerCaseQueryResponse {
 }
 
 /**
- * Fetch support cases for a specific customer
+ * Fetch support cases for a specific customer - Case Status Distribution
  * POST /customer_analysis/customers/case/query
  *
  * @param account_name - Customer account name (e.g., "Psykolog Louise H. Westergaard")
- * @param start_month - Start month for opened cases (YYYYMM)
- * @param end_month - End month for opened cases (YYYYMM)
- * @param product_item_name - Optional: Filter by product item
- * @returns Support case data grouped by status/type
+ * @param bu - Optional: Business Unit filter (drill-down context)
+ * @param product - Optional: Product filter (drill-down context)
+ * @param productItem - Optional: Product Item filter (drill-down context)
+ * @returns Support case data grouped by Status
  */
-export async function fetchCustomerSupportCases(
+export async function fetchCustomerCaseStatusDistribution(
   account_name: string,
-  start_month: number,
-  end_month: number,
-  product_item_name?: string
+  bu?: string | null,
+  product?: string | null,
+  productItem?: string | null
 ): Promise<CustomerCaseQueryResponse> {
-  console.log('[fetchCustomerSupportCases] Fetching for customer:', account_name);
+  console.log('[fetchCustomerCaseStatusDistribution] Fetching for customer:', account_name, {bu, product, productItem});
 
   const payload: any = {
     Account_Name: account_name,
-    Opened_YYYYMM_start: start_month,
-    Opened_YYYYMM_end: end_month,
-    group_by: ['Status', 'CaseType'],
+    group_by: ['Status'],
+    // Apply drill-down filters if provided
+    ...(bu && { ServiceBusinessUnit: bu }),
+    ...(product && { MainProductName: product }),
+    ...(productItem && { ProductItemName: productItem }),
   };
 
-  if (product_item_name) {
-    payload.ProductItemName = product_item_name;
-  }
-
-  const response = await apiFetch<CustomerCaseQueryResponse>(
+  const response = await apiFetch<CustomerCaseRow[]>(
     '/customer_analysis/customers/case/query',
     {
       method: 'POST',
@@ -378,6 +402,113 @@ export async function fetchCustomerSupportCases(
     }
   );
 
-  console.log('[fetchCustomerSupportCases] ✅ Received', response.data?.length || 0, 'case records');
-  return response;
+  console.log('[fetchCustomerCaseStatusDistribution] ✅ Raw response:', response);
+  // API returns array directly, wrap in { data: [...] } format
+  const wrappedResponse: CustomerCaseQueryResponse = {
+    data: Array.isArray(response) ? response : response.data || []
+  };
+  console.log('[fetchCustomerCaseStatusDistribution] ✅ Wrapped response:', wrappedResponse);
+  return wrappedResponse;
+}
+
+/**
+ * Fetch open support cases for a specific customer - Opened Timeline
+ * POST /customer_analysis/customers/case/query
+ *
+ * @param account_name - Customer account name
+ * @param start_month - Start month for opened cases (YYYYMM)
+ * @param end_month - End month for opened cases (YYYYMM)
+ * @param bu - Optional: Business Unit filter (drill-down context)
+ * @param product - Optional: Product filter (drill-down context)
+ * @param productItem - Optional: Product Item filter (drill-down context)
+ * @returns Support case data grouped by Opened_YYYYMM for Open status
+ */
+export async function fetchCustomerOpenCasesTimeline(
+  account_name: string,
+  start_month: number,
+  end_month: number,
+  bu?: string | null,
+  product?: string | null,
+  productItem?: string | null
+): Promise<CustomerCaseQueryResponse> {
+  console.log('[fetchCustomerOpenCasesTimeline] Fetching for customer:', account_name, {bu, product, productItem});
+
+  const payload: any = {
+    Account_Name: account_name,
+    Status: 'Open',
+    Opened_YYYYMM_start: start_month,
+    Opened_YYYYMM_end: end_month,
+    group_by: ['Opened_YYYYMM'],
+    // Apply drill-down filters if provided
+    ...(bu && { ServiceBusinessUnit: bu }),
+    ...(product && { MainProductName: product }),
+    ...(productItem && { ProductItemName: productItem }),
+  };
+
+  const response = await apiFetch<CustomerCaseRow[]>(
+    '/customer_analysis/customers/case/query',
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }
+  );
+
+  console.log('[fetchCustomerOpenCasesTimeline] ✅ Raw response:', response);
+  // API returns array directly, wrap in { data: [...] } format
+  const wrappedResponse: CustomerCaseQueryResponse = {
+    data: Array.isArray(response) ? response : response.data || []
+  };
+  console.log('[fetchCustomerOpenCasesTimeline] ✅ Wrapped response:', wrappedResponse);
+  return wrappedResponse;
+}
+
+/**
+ * Fetch resolved support cases for a specific customer - Resolved Timeline
+ * POST /customer_analysis/customers/case/query
+ *
+ * @param account_name - Customer account name
+ * @param start_month - Start month for resolved cases (YYYYMM)
+ * @param end_month - End month for resolved cases (YYYYMM)
+ * @param bu - Optional: Business Unit filter (drill-down context)
+ * @param product - Optional: Product filter (drill-down context)
+ * @param productItem - Optional: Product Item filter (drill-down context)
+ * @returns Support case data grouped by Resolved_YYYYMM for Resolved/Closed status
+ */
+export async function fetchCustomerResolvedCasesTimeline(
+  account_name: string,
+  start_month: number,
+  end_month: number,
+  bu?: string | null,
+  product?: string | null,
+  productItem?: string | null
+): Promise<CustomerCaseQueryResponse> {
+  console.log('[fetchCustomerResolvedCasesTimeline] Fetching for customer:', account_name, {bu, product, productItem});
+
+  const payload: any = {
+    Account_Name: account_name,
+    Status: 'Resolved',
+    Resolved_YYYYMM_start: start_month,
+    Resolved_YYYYMM_end: end_month,
+    group_by: ['Resolved_YYYYMM'],
+    // Apply drill-down filters if provided
+    ...(bu && { ServiceBusinessUnit: bu }),
+    ...(product && { MainProductName: product }),
+    ...(productItem && { ProductItemName: productItem }),
+  };
+
+  const response = await apiFetch<CustomerCaseRow[]>(
+    '/customer_analysis/customers/case/query',
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }
+  );
+
+  console.log('[fetchCustomerResolvedCasesTimeline] ✅ Raw response:', response);
+  // API returns array directly, wrap in { data: [...] } format
+  const wrappedResponse: CustomerCaseQueryResponse = {
+    data: Array.isArray(response) ? response : response.data || []
+  };
+  console.log('[fetchCustomerResolvedCasesTimeline] ✅ Wrapped response:', wrappedResponse);
+  return wrappedResponse;
 }

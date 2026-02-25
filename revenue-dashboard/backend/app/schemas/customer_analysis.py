@@ -4,7 +4,7 @@ from typing import List,Optional
 
 class CustomerRevenueItem(BaseModel):
     customer: str
-    customer_name: str
+    customer_name: Optional[str] = None
     product_count: int
     products: List[str]
     product_item_count: int
@@ -31,7 +31,7 @@ class CustomerMonthlyRevenueRequest(BaseModel):
 
 class CustomerMonthlyRevenueItem(BaseModel):
     customer: str
-    customer_name: str
+    customer_name: Optional[str] = None
     product_item: Optional[str] = None
     month: int
     total_revenue: float
@@ -102,7 +102,7 @@ class ChurnFilterSchema(BaseModel):
 
 class ChurnPredictionRecord(BaseModel):
     customer: str
-    customer_name: str
+    customer_name: Optional[str] = None
     product_item_name: str
     churn_probability: Optional[float]
     risk_score_category: Optional[str]
@@ -111,7 +111,7 @@ class ChurnPredictionRecord(BaseModel):
 
 class ChurnPredictionResponse(BaseModel):
     customer: str
-    customer_name: str
+    customer_name: Optional[str] = None
     records: List[ChurnPredictionRecord]
     total_records: int
 

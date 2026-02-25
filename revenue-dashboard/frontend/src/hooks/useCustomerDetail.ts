@@ -9,7 +9,9 @@ import { useQuery } from '@tanstack/react-query';
 import {
   fetchCustomerMonthlyRevenue,
   fetchCustomerChurnPredictions,
-  fetchCustomerSupportCases,
+  fetchCustomerCaseStatusDistribution,
+  fetchCustomerOpenCasesTimeline,
+  fetchCustomerResolvedCasesTimeline,
   CustomerMonthlyRevenueResponse,
   ChurnPredictionsResponse,
   CustomerCaseQueryResponse,
@@ -41,18 +43,24 @@ function getDefaultDateRange() {
  * @param customerId - Customer ID
  * @param startMonth - Start month (YYYYMM format), uses default if not provided
  * @param endMonth - End month (YYYYMM format), uses default if not provided
+ * @param bu - Optional: Business Unit filter (drill-down context)
+ * @param product - Optional: Product filter (drill-down context)
+ * @param productItem - Optional: Product Item filter (drill-down context)
  */
 export function useCustomerMonthlyRevenue(
   customerId: string,
   startMonth?: number | null,
-  endMonth?: number | null
+  endMonth?: number | null,
+  bu?: string | null,
+  product?: string | null,
+  productItem?: string | null
 ) {
   // Use provided dates or default to last 12 months
   const dates = (startMonth && endMonth) ? { startMonth, endMonth } : getDefaultDateRange();
 
   return useQuery({
-    queryKey: ['customerMonthlyRevenue', customerId, dates.startMonth, dates.endMonth],
-    queryFn: () => fetchCustomerMonthlyRevenue(customerId, dates.startMonth, dates.endMonth),
+    queryKey: ['customerMonthlyRevenue', customerId, dates.startMonth, dates.endMonth, bu, product, productItem],
+    queryFn: () => fetchCustomerMonthlyRevenue(customerId, dates.startMonth, dates.endMonth, bu, product, productItem),
     enabled: !!customerId && !!dates.startMonth && !!dates.endMonth,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
@@ -61,36 +69,103 @@ export function useCustomerMonthlyRevenue(
 /**
  * Fetch churn predictions for a customer
  * @param customerId - Customer ID
+ * @param bu - Optional: Business Unit filter (drill-down context)
+ * @param product - Optional: Product filter (drill-down context)
+ * @param productItem - Optional: Product Item filter (drill-down context)
  */
-export function useCustomerChurnPredictions(customerId: string) {
+export function useCustomerChurnPredictions(
+  customerId: string,
+  bu?: string | null,
+  product?: string | null,
+  productItem?: string | null
+) {
   return useQuery({
-    queryKey: ['customerChurnPredictions', customerId],
-    queryFn: () => fetchCustomerChurnPredictions(customerId),
+    queryKey: ['customerChurnPredictions', customerId, bu, product, productItem],
+    queryFn: () => fetchCustomerChurnPredictions(customerId, bu, product, productItem),
     enabled: !!customerId,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 }
 
 /**
- * Fetch support cases for a customer
+ * Fetch case status distribution for a customer
  * @param customerName - Customer name
  * @param startMonth - Start month (YYYYMM format), uses default if not provided
  * @param endMonth - End month (YYYYMM format), uses default if not provided
- * @param productItemName - Optional product item filter
+ * @param bu - Optional: Business Unit filter (drill-down context)
+ * @param product - Optional: Product filter (drill-down context)
+ * @param productItem - Optional: Product Item filter (drill-down context)
  */
-export function useCustomerSupportCases(
+export function useCustomerCaseStatusDistribution(
   customerName: string,
   startMonth?: number | null,
   endMonth?: number | null,
-  productItemName?: string
+  bu?: string | null,
+  product?: string | null,
+  productItem?: string | null
 ) {
   // Use provided dates or default to last 12 months
   const dates = (startMonth && endMonth) ? { startMonth, endMonth } : getDefaultDateRange();
 
   return useQuery({
-    queryKey: ['customerSupportCases', customerName, productItemName, dates.startMonth, dates.endMonth],
-    queryFn: () =>
-      fetchCustomerSupportCases(customerName, dates.startMonth, dates.endMonth, productItemName),
+    queryKey: ['customerCaseStatusDistribution', customerName, dates.startMonth, dates.endMonth, bu, product, productItem],
+    queryFn: () => fetchCustomerCaseStatusDistribution(customerName, bu, product, productItem),
+    enabled: !!customerName && !!dates.startMonth && !!dates.endMonth,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+}
+
+/**
+ * Fetch open cases timeline for a customer
+ * @param customerName - Customer name
+ * @param startMonth - Start month (YYYYMM format), uses default if not provided
+ * @param endMonth - End month (YYYYMM format), uses default if not provided
+ * @param bu - Optional: Business Unit filter (drill-down context)
+ * @param product - Optional: Product filter (drill-down context)
+ * @param productItem - Optional: Product Item filter (drill-down context)
+ */
+export function useCustomerOpenCasesTimeline(
+  customerName: string,
+  startMonth?: number | null,
+  endMonth?: number | null,
+  bu?: string | null,
+  product?: string | null,
+  productItem?: string | null
+) {
+  // Use provided dates or default to last 12 months
+  const dates = (startMonth && endMonth) ? { startMonth, endMonth } : getDefaultDateRange();
+
+  return useQuery({
+    queryKey: ['customerOpenCasesTimeline', customerName, dates.startMonth, dates.endMonth, bu, product, productItem],
+    queryFn: () => fetchCustomerOpenCasesTimeline(customerName, dates.startMonth, dates.endMonth, bu, product, productItem),
+    enabled: !!customerName && !!dates.startMonth && !!dates.endMonth,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+}
+
+/**
+ * Fetch resolved cases timeline for a customer
+ * @param customerName - Customer name
+ * @param startMonth - Start month (YYYYMM format), uses default if not provided
+ * @param endMonth - End month (YYYYMM format), uses default if not provided
+ * @param bu - Optional: Business Unit filter (drill-down context)
+ * @param product - Optional: Product filter (drill-down context)
+ * @param productItem - Optional: Product Item filter (drill-down context)
+ */
+export function useCustomerResolvedCasesTimeline(
+  customerName: string,
+  startMonth?: number | null,
+  endMonth?: number | null,
+  bu?: string | null,
+  product?: string | null,
+  productItem?: string | null
+) {
+  // Use provided dates or default to last 12 months
+  const dates = (startMonth && endMonth) ? { startMonth, endMonth } : getDefaultDateRange();
+
+  return useQuery({
+    queryKey: ['customerResolvedCasesTimeline', customerName, dates.startMonth, dates.endMonth, bu, product, productItem],
+    queryFn: () => fetchCustomerResolvedCasesTimeline(customerName, dates.startMonth, dates.endMonth, bu, product, productItem),
     enabled: !!customerName && !!dates.startMonth && !!dates.endMonth,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });

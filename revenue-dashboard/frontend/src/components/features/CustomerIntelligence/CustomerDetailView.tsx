@@ -1,18 +1,24 @@
 import React, { lazy, Suspense, useState, useEffect, useMemo } from 'react';
 import { ArrowLeft, DollarSign, TrendingUp, AlertCircle, Activity, Zap } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { LineChart, Line, AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 
 import { BentoGrid, BentoGridItem } from '@/components/common/layout/BentoGrid';
 import { KPIGrid } from '@/components/common/widgets/KPICard';
 import { KPILoader } from '@/components/common/loaders';
-import { useCustomerMonthlyRevenue, useCustomerChurnPredictions, useCustomerSupportCases } from '@/hooks/useCustomerDetail';
+import { useCustomerMonthlyRevenue, useCustomerChurnPredictions, useCustomerCaseStatusDistribution, useCustomerOpenCasesTimeline, useCustomerResolvedCasesTimeline } from '@/hooks/useCustomerDetail';
 import { useDateRangeStore } from '@/store/dateRangeStore';
 import { RESPONSIVE_CONFIG } from '@/config/responsive.config';
 import DateRangeFilter from '@/components/common/widgets/DateRangeFilter/DateRangeFilter';
 import { TabNavigation } from '@/components/common/layout/TabNavigation';
 import { ChartLoader } from '@/components/common';
 import { formatRevenue } from '@/utils/formatters';
+
+// Lazy load customer chart components
+const CustomerRevenueChart = lazy(() => import('@/components/common/charts/CustomerRevenueChart'));
+const CustomerChurnRisk = lazy(() => import('@/components/common/charts/CustomerChurnRisk'));
+const CustomerSupportCases = lazy(() => import('@/components/common/charts/CustomerSupportCases'));
+const CaseStatusDonut = lazy(() => import('@/components/common/charts/CaseStatusDonut'));
 
 /**
  * Customer Detail View - Stage 5 Customer Inspector
@@ -25,31 +31,42 @@ import { formatRevenue } from '@/utils/formatters';
 
 interface CustomerDetailViewProps {
   customerId: string | null;
-  productItem?: string;
+  bu?: string | null;
+  product?: string | null;
+  productItem?: string | null;
 }
 
 const CHART_COLORS = {
-  // Professional dark navy theme matching RevenueTrend
-  primary: '#03045e',           // Dark navy blue (main line/area)
-  primaryLight: '#023e8a',      // Slightly lighter for active states
+  // Professional brand palette (matching Stage2_Product & Stage1_BU)
+  primary: '#03045e',           // brand-900 (Dark navy blue)
+  primaryLight: '#023e8a',      // brand-800
+  secondary: '#0077b6',         // brand-700
+  tertiary: '#0096c7',          // brand-600
+  accent: '#00b4d8',            // brand-500
+  accentLight: '#48cae4',       // brand-400
+
   gridColor: '#cbd5e1',         // Light gray for grid lines
   gridStroke: '#e2e8f0',        // Dashed grid stroke
   axisColor: '#64748b',         // Slate gray for axes
   axisStroke: '#cbd5e1',        // Axis line stroke
 
-  // Status colors for case distribution
-  success: '#10b981',           // Green for resolved
-  warning: '#f59e0b',           // Amber for open
-  danger: '#ef4444',            // Red for high risk
+  // Status colors using brand palette (matching CaseStatusDonut)
+  statusOpen: '#03045e',        // brand-900 for Open
+  statusResolved: '#0096c7',    // brand-600 for Resolved
+  statusClosed: '#00b4d8',      // brand-500 for Closed
+  statusCancelled: '#48cae4',   // brand-400 for Cancelled
+  statusPending: '#90e0ef',     // brand-300 for Pending
 
-  // Pie chart colors
-  colors: ['#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#14b8a6', '#03045e']
+  // Pie chart colors (brand gradient)
+  colors: ['#03045e', '#023e8a', '#0077b6', '#0096c7', '#00b4d8', '#48cae4', '#90e0ef', '#ade8f4']
 };
 
-export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({ customerId, productItem }) => {
+export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({ customerId, bu, product, productItem }) => {
   const navigate = useNavigate();
 
   console.log('[CustomerDetailView] customerId from props:', customerId);
+  console.log('[CustomerDetailView] bu from props:', bu);
+  console.log('[CustomerDetailView] product from props:', product);
   console.log('[CustomerDetailView] productItem from props:', productItem);
 
   // Error state when customerId is not provided
@@ -75,22 +92,41 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({ customer
   const [activeTab, setActiveTab] = useState('revenue');
   const [loadedTabs, setLoadedTabs] = useState<Set<string>>(new Set(['revenue']));
 
-  // Fetch customer data with date range from store
+  // Fetch customer data with date range and drill-down filters
+  // If from Stage 4 (drill-down context exists), apply filters; otherwise show all data
   const { data: monthlyRevenueData, isLoading: isLoadingRevenue } = useCustomerMonthlyRevenue(
     customerId,
     dateRange.startMonth,
-    dateRange.endMonth
-  );
-  const { data: churnData, isLoading: isLoadingChurn } = useCustomerChurnPredictions(customerId);
-
-  // Extract customer_name from monthly revenue data for case query
-  const customerName = monthlyRevenueData?.data?.[0]?.customer_name || '';
-  const { data: supportCaseData, isLoading: isLoadingSupport } = useCustomerSupportCases(
-    customerName,
-    dateRange.startMonth,
     dateRange.endMonth,
+    bu,
+    product,
     productItem
   );
+  const { data: churnData, isLoading: isLoadingChurn } = useCustomerChurnPredictions(
+    customerId,
+    bu,
+    product,
+    productItem
+  );
+
+  // Extract customer_name from monthly revenue data for case queries
+  const customerName = monthlyRevenueData?.data?.[0]?.customer_name || '';
+
+  // Fetch three separate support case datasets with date range and drill-down filters
+  // If from Stage 4 (drill-down context exists), apply filters; otherwise show all cases
+  const { data: caseStatusData, isLoading: isLoadingCaseStatus } = useCustomerCaseStatusDistribution(customerName, dateRange.startMonth, dateRange.endMonth, bu, product, productItem);
+  const { data: openCasesData, isLoading: isLoadingOpenCases } = useCustomerOpenCasesTimeline(customerName, dateRange.startMonth, dateRange.endMonth, bu, product, productItem);
+  const { data: resolvedCasesData, isLoading: isLoadingResolvedCases } = useCustomerResolvedCasesTimeline(customerName, dateRange.startMonth, dateRange.endMonth, bu, product, productItem);
+
+  // Combine all support case data for KPI calculations
+  const supportCaseData = {
+    data: [
+      ...(caseStatusData?.data || []),
+      ...(openCasesData?.data || []),
+      ...(resolvedCasesData?.data || [])
+    ]
+  };
+  const isLoadingSupport = isLoadingCaseStatus || isLoadingOpenCases || isLoadingResolvedCases;
 
   // Smart prefetch: Load active tab first, then background load others after delay
   useEffect(() => {
@@ -163,23 +199,7 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({ customer
     ];
   }, [monthlyRevenueData, supportCaseData, churnData, isLoadingRevenue, isLoadingSupport, isLoadingChurn]);
 
-  // Process monthly revenue data for chart (convert YYYYMM to readable month)
-  const revenueChartData = useMemo(() => {
-    if (!monthlyRevenueData?.data) return [];
-    return monthlyRevenueData.data.map(row => {
-      const monthStr = String(row.month);
-      const year = monthStr.substring(0, 4);
-      const month = monthStr.substring(4, 6);
-      const monthName = new Date(parseInt(year), parseInt(month) - 1).toLocaleString('default', { month: 'short' });
-      return {
-        name: `${monthName} ${year}`,
-        revenue: parseFloat(row.total_revenue.toFixed(2)),
-        ...row
-      };
-    });
-  }, [monthlyRevenueData]);
-
-  // Process churn data for table and chart
+  // Process churn data for table (only needed for the inline table, not chart)
   const churnTableData = useMemo(() => {
     if (!churnData?.records) return [];
     return churnData.records.map(record => ({
@@ -188,52 +208,6 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({ customer
       totalRevenueFormatted: record.total_revenue.toFixed(2)
     }));
   }, [churnData]);
-
-  // Process case data for status distribution
-  const caseStatusData = useMemo(() => {
-    if (!supportCaseData?.data) return [];
-    const statusCount: { [key: string]: number } = {};
-    supportCaseData.data.forEach(caseItem => {
-      statusCount[caseItem.Status] = (statusCount[caseItem.Status] || 0) + caseItem.case_count;
-    });
-    return Object.entries(statusCount).map(([status, count]) => ({
-      name: status,
-      value: count
-    }));
-  }, [supportCaseData]);
-
-  // Process case data for opened vs resolved timeline
-  const caseTimelineData = useMemo(() => {
-    if (!supportCaseData?.data) return [];
-    const timelineMap: { [key: string]: { opened: number; resolved: number } } = {};
-
-    supportCaseData.data.forEach(caseItem => {
-      const openedKey = String(caseItem.Opened_YYYYMM || '');
-      if (openedKey && caseItem.Status === 'Open') {
-        timelineMap[openedKey] = timelineMap[openedKey] || { opened: 0, resolved: 0 };
-        timelineMap[openedKey].opened += caseItem.case_count;
-      }
-      const resolvedKey = String(caseItem.Resolved_YYYYMM || '');
-      if (resolvedKey && caseItem.Status === 'Closed') {
-        timelineMap[resolvedKey] = timelineMap[resolvedKey] || { opened: 0, resolved: 0 };
-        timelineMap[resolvedKey].resolved += caseItem.case_count;
-      }
-    });
-
-    return Object.entries(timelineMap)
-      .map(([month, data]) => {
-        const monthStr = String(month);
-        const year = monthStr.substring(0, 4);
-        const monthNum = monthStr.substring(4, 6);
-        const monthName = new Date(parseInt(year), parseInt(monthNum) - 1).toLocaleString('default', { month: 'short' });
-        return {
-          name: `${monthName} ${year}`,
-          opened: data.opened,
-          resolved: data.resolved
-        };
-      })
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }, [supportCaseData]);
 
   return (
     <div className={`min-h-screen bg-slate-50 ${RESPONSIVE_CONFIG.container.padding.mobile} ${RESPONSIVE_CONFIG.container.padding.desktop} animate-in fade-in duration-700`}>
@@ -248,9 +222,19 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({ customer
           >
             <ArrowLeft size={20} className="text-slate-600" />
           </button>
-          <div>
+          <div className="flex-1">
             <h1 className="text-2xl font-bold text-slate-900">{customerName || 'Customer'}</h1>
-            <p className="text-sm text-slate-500">{customerId}</p>
+            <div className="flex gap-2 items-center text-sm text-slate-500">
+              <span>{customerId}</span>
+              {(bu || product || productItem) && (
+                <>
+                  <span>•</span>
+                  <span className="text-slate-600 font-medium">
+                    Drill-down: {[bu, product, productItem].filter(Boolean).join(' > ')}
+                  </span>
+                </>
+              )}
+            </div>
           </div>
         </div>
 
@@ -278,76 +262,10 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({ customer
               <BentoGrid>
                 {/* Monthly Revenue Trend */}
                 <BentoGridItem size="12x4" title="Monthly Revenue Trend" description="Customer revenue over selected period" showHeader noPadding>
-                  <div className="h-full w-full p-4 flex items-center justify-center">
-                    {isLoadingRevenue ? (
-                      <ChartLoader />
-                    ) : revenueChartData.length > 0 ? (
-                      <ResponsiveContainer width="100%" height={300}>
-                        <AreaChart data={revenueChartData} margin={{ top: 10, right: 10, left: 0, bottom: 10 }}>
-                          <defs>
-                            <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor={CHART_COLORS.primary} stopOpacity={0.2} />
-                              <stop offset="95%" stopColor={CHART_COLORS.primary} stopOpacity={0} />
-                            </linearGradient>
-                          </defs>
-                          <CartesianGrid
-                            strokeDasharray="3 3"
-                            stroke={CHART_COLORS.gridStroke}
-                            vertical={false}
-                            strokeWidth={1}
-                          />
-                          <XAxis
-                            dataKey="name"
-                            axisLine={{ stroke: CHART_COLORS.gridColor, strokeWidth: 2 }}
-                            tickLine={false}
-                            tick={{ fill: CHART_COLORS.axisColor, fontSize: 14, fontWeight: 600 }}
-                            dy={10}
-                          />
-                          <YAxis
-                            axisLine={{ stroke: CHART_COLORS.gridColor, strokeWidth: 2 }}
-                            tickLine={false}
-                            tick={{ fill: CHART_COLORS.axisColor, fontSize: 14, fontWeight: 600 }}
-                            width={65}
-                          />
-                          <Tooltip
-                            contentStyle={{
-                              borderRadius: '12px',
-                              border: `2px solid ${CHART_COLORS.gridStroke}`,
-                              boxShadow: '0 8px 16px -4px rgb(0 0 0 / 0.15)',
-                              padding: '10px 14px',
-                              fontSize: '14px'
-                            }}
-                            formatter={(value: any) => [
-                              <span className="font-bold text-slate-900 text-sm">${Number(value).toFixed(2)}</span>,
-                              <span className="text-slate-500 text-sm">Revenue</span>
-                            ]}
-                            labelStyle={{ fontWeight: 'bold', color: '#1e293b', fontSize: '14px' }}
-                          />
-                          <Area
-                            type="monotone"
-                            dataKey="revenue"
-                            stroke={CHART_COLORS.primary}
-                            strokeWidth={3}
-                            fill="url(#revenueGradient)"
-                            dot={{
-                              fill: CHART_COLORS.primary,
-                              stroke: '#fff',
-                              strokeWidth: 2.5,
-                              r: 5
-                            }}
-                            activeDot={{
-                              fill: CHART_COLORS.primaryLight,
-                              stroke: '#fff',
-                              strokeWidth: 3,
-                              r: 7,
-                              style: { filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.2))' }
-                            }}
-                          />
-                        </AreaChart>
-                      </ResponsiveContainer>
-                    ) : (
-                      <div className="text-center text-slate-500">No revenue data available</div>
-                    )}
+                  <div className="h-full w-full p-4">
+                    <Suspense fallback={<ChartLoader />}>
+                      <CustomerRevenueChart customerId={customerId} height="100%" />
+                    </Suspense>
                   </div>
                 </BentoGridItem>
               </BentoGrid>
@@ -404,58 +322,10 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({ customer
 
                 {/* Churn Probability Bar Chart (12x3) */}
                 <BentoGridItem size="12x3" title="Product-wise Churn Probability" description="Comparison of churn probability across products" showHeader noPadding>
-                  <div className="h-full w-full p-4 flex items-center justify-center">
-                    {isLoadingChurn ? (
-                      <ChartLoader />
-                    ) : churnTableData.length > 0 ? (
-                      <ResponsiveContainer width="100%" height={250}>
-                        <BarChart data={churnTableData} margin={{ top: 10, right: 10, left: 0, bottom: 60 }}>
-                          <CartesianGrid
-                            strokeDasharray="3 3"
-                            stroke={CHART_COLORS.gridStroke}
-                            vertical={false}
-                            strokeWidth={1}
-                          />
-                          <XAxis
-                            dataKey="product_item_name"
-                            axisLine={{ stroke: CHART_COLORS.gridColor, strokeWidth: 2 }}
-                            tickLine={false}
-                            tick={{ fill: CHART_COLORS.axisColor, fontSize: 12, fontWeight: 600 }}
-                            angle={-45}
-                            textAnchor="end"
-                            height={100}
-                          />
-                          <YAxis
-                            axisLine={{ stroke: CHART_COLORS.gridColor, strokeWidth: 2 }}
-                            tickLine={false}
-                            tick={{ fill: CHART_COLORS.axisColor, fontSize: 12, fontWeight: 600 }}
-                            width={65}
-                            label={{ value: 'Churn %', angle: -90, position: 'insideLeft' }}
-                          />
-                          <Tooltip
-                            contentStyle={{
-                              borderRadius: '12px',
-                              border: `2px solid ${CHART_COLORS.gridStroke}`,
-                              boxShadow: '0 8px 16px -4px rgb(0 0 0 / 0.15)',
-                              padding: '10px 14px',
-                              fontSize: '14px'
-                            }}
-                            formatter={(value) => [
-                              <span className="font-bold text-slate-900 text-sm">{Number(value).toFixed(1)}%</span>,
-                              <span className="text-slate-500 text-sm">Probability</span>
-                            ]}
-                            labelStyle={{ fontWeight: 'bold', color: '#1e293b', fontSize: '14px' }}
-                          />
-                          <Bar
-                            dataKey="churnProbability"
-                            fill={CHART_COLORS.primary}
-                            radius={[8, 8, 0, 0]}
-                          />
-                        </BarChart>
-                      </ResponsiveContainer>
-                    ) : (
-                      <div className="text-center text-slate-500">No churn data available</div>
-                    )}
+                  <div className="h-full w-full p-4">
+                    <Suspense fallback={<ChartLoader />}>
+                      <CustomerChurnRisk customerId={customerId} height="100%" />
+                    </Suspense>
                   </div>
                 </BentoGridItem>
               </BentoGrid>
@@ -466,111 +336,33 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({ customer
           {loadedTabs.has('support') && (
             <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'support' ? 'hidden' : ''}`}>
               <BentoGrid>
-                {/* Case Status Distribution (6x3) */}
-                <BentoGridItem size="6x3" title="Case Status Distribution" description="Current distribution of case statuses" showHeader noPadding>
-                  <div className="h-full w-full p-4 flex items-center justify-center">
-                    {isLoadingSupport ? (
-                      <ChartLoader />
-                    ) : caseStatusData.length > 0 ? (
-                      <ResponsiveContainer width="100%" height={250}>
-                        <PieChart>
-                          <Pie
-                            data={caseStatusData}
-                            cx="50%"
-                            cy="50%"
-                            labelLine={true}
-                            label={({ name, value }) => `${name}: ${value}`}
-                            outerRadius={80}
-                            fill="#8884d8"
-                            dataKey="value"
-                          >
-                            {caseStatusData.map((entry, index) => (
-                              <Cell key={`cell-${index}`} fill={CHART_COLORS.colors[index % CHART_COLORS.colors.length]} />
-                            ))}
-                          </Pie>
-                          <Tooltip
-                            contentStyle={{
-                              borderRadius: '12px',
-                              border: `2px solid ${CHART_COLORS.gridStroke}`,
-                              boxShadow: '0 8px 16px -4px rgb(0 0 0 / 0.15)',
-                              padding: '10px 14px',
-                              fontSize: '14px'
-                            }}
-                            formatter={(value) => [
-                              <span className="font-bold text-slate-900 text-sm">{value} cases</span>,
-                              <span className="text-slate-500 text-sm">Total</span>
-                            ]}
-                          />
-                        </PieChart>
-                      </ResponsiveContainer>
-                    ) : (
-                      <div className="text-center text-slate-500">No support data available</div>
-                    )}
+                {/* Opened vs Resolved Cases Timeline (6x3) */}
+                <BentoGridItem
+                  size="6x3"
+                  title="Opened vs Resolved Cases by Month"
+                  description="Timeline showing monthly trends of opened and resolved support cases"
+                  showHeader
+                  noPadding
+                >
+                  <div className="h-full w-full p-4">
+                    <Suspense fallback={<ChartLoader />}>
+                      <CustomerSupportCases customerName={customerName} height="100%" bu={bu} product={product} productItem={productItem} />
+                    </Suspense>
                   </div>
                 </BentoGridItem>
 
-                {/* Open vs Resolved Trend (6x3) */}
-                <BentoGridItem size="6x3" title="Opened vs Resolved Trend" description="Timeline of case openings and resolutions" showHeader noPadding>
+                {/* Case Status Distribution (6x3) */}
+                <BentoGridItem
+                  size="6x3"
+                  title="Case Status Distribution"
+                  description="Overall breakdown of all case statuses for the selected period"
+                  showHeader
+                  noPadding
+                >
                   <div className="h-full w-full p-4 flex items-center justify-center">
-                    {isLoadingSupport ? (
-                      <ChartLoader />
-                    ) : caseTimelineData.length > 0 ? (
-                      <ResponsiveContainer width="100%" height={250}>
-                        <LineChart data={caseTimelineData} margin={{ top: 10, right: 10, left: 0, bottom: 10 }}>
-                          <CartesianGrid
-                            strokeDasharray="3 3"
-                            stroke={CHART_COLORS.gridStroke}
-                            vertical={false}
-                            strokeWidth={1}
-                          />
-                          <XAxis
-                            dataKey="name"
-                            axisLine={{ stroke: CHART_COLORS.gridColor, strokeWidth: 2 }}
-                            tickLine={false}
-                            tick={{ fill: CHART_COLORS.axisColor, fontSize: 12, fontWeight: 600 }}
-                          />
-                          <YAxis
-                            axisLine={{ stroke: CHART_COLORS.gridColor, strokeWidth: 2 }}
-                            tickLine={false}
-                            tick={{ fill: CHART_COLORS.axisColor, fontSize: 12, fontWeight: 600 }}
-                            width={50}
-                          />
-                          <Tooltip
-                            contentStyle={{
-                              borderRadius: '12px',
-                              border: `2px solid ${CHART_COLORS.gridStroke}`,
-                              boxShadow: '0 8px 16px -4px rgb(0 0 0 / 0.15)',
-                              padding: '10px 14px',
-                              fontSize: '14px'
-                            }}
-                            labelStyle={{ fontWeight: 'bold', color: '#1e293b', fontSize: '14px' }}
-                          />
-                          <Legend
-                            wrapperStyle={{ paddingTop: '20px' }}
-                            iconType="line"
-                            formatter={(value) => <span className="text-slate-700 font-semibold">{value.charAt(0).toUpperCase() + value.slice(1)}</span>}
-                          />
-                          <Line
-                            type="monotone"
-                            dataKey="opened"
-                            stroke={CHART_COLORS.warning}
-                            strokeWidth={3}
-                            dot={{ fill: CHART_COLORS.warning, r: 4, strokeWidth: 2, stroke: '#fff' }}
-                            activeDot={{ r: 6, strokeWidth: 3 }}
-                          />
-                          <Line
-                            type="monotone"
-                            dataKey="resolved"
-                            stroke={CHART_COLORS.success}
-                            strokeWidth={3}
-                            dot={{ fill: CHART_COLORS.success, r: 4, strokeWidth: 2, stroke: '#fff' }}
-                            activeDot={{ r: 6, strokeWidth: 3 }}
-                          />
-                        </LineChart>
-                      </ResponsiveContainer>
-                    ) : (
-                      <div className="text-center text-slate-500">No support data available</div>
-                    )}
+                    <Suspense fallback={<ChartLoader />}>
+                      <CaseStatusDonut productName={customerName} />
+                    </Suspense>
                   </div>
                 </BentoGridItem>
               </BentoGrid>
