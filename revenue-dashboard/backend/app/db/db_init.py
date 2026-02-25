@@ -521,7 +521,51 @@ async def create_rf_churn_predictions_table(engine: AsyncEngine):
     except Exception as e:
         logger.error("Error Creating rf_churn_predictions Table: %s", str(e))
         raise
- 
+
+
+async def create_mv_subscription_user_base(engine: AsyncEngine):
+    try:
+        logger.info("mv_subscription_user_base Materialized View Creation In Progress")
+
+        async with engine.begin() as conn:
+
+            # Drop existing materialized view (drops indexes automatically)
+            await conn.execute(text("""
+                 DROP MATERIALIZED VIEW IF EXISTS ml_analytics.mv_subscription_user_base;
+             """))
+
+            # Create materialized view
+            await conn.execute(text("""
+                 CREATE MATERIALIZED VIEW ml_analytics.mv_subscription_user_base
+                 AS
+                 SELECT DISTINCT
+                     "Division",
+                     "Business_Unit",
+                     "Main_Product_Name",
+                     "Sub_Product_Name",
+                     "Product_Item_Name",
+                     "Customer",
+                     "Customer_Country_Code",
+                     "Month"::INTEGER AS "Month"
+                 FROM ml_analytics.subscription_revenue_labeled;
+             """))
+
+            # Recreate indexes
+            await conn.execute(text("""
+                 CREATE INDEX idx_mv_user_base_month
+                 ON ml_analytics.mv_subscription_user_base ("Month");
+             """))
+
+            await conn.execute(text("""
+                 CREATE INDEX idx_mv_user_base_country
+                 ON ml_analytics.mv_subscription_user_base ("Customer_Country_Code");
+             """))
+
+        logger.info("mv_subscription_user_base Materialized View Created Successfully")
+
+    except Exception as e:
+        logger.error("Error Creating mv_subscription_user_base Materialized View: %s", str(e))
+        raise
  
 
 

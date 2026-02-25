@@ -48,3 +48,18 @@ class MVCaseData(Base):
     MasterdataCode = Column(String)
     Account_Name = Column(String)
 
+class MVSubscriptionUserBase(Base):
+    __tablename__ = "mv_subscription_user_base"
+    __table_args__ = (
+
+        {"schema": "ml_analytics"}
+    )
+    Division = Column(String, primary_key=True)
+    Business_Unit = Column(String, primary_key=True)
+    Main_Product_Name = Column(String, primary_key=True)
+    Sub_Product_Name = Column(String, primary_key=True)
+    Product_Item_Name = Column(String, primary_key=True)
+    Customer = Column(String, primary_key=True)
+    Customer_Country_Code = Column(String, primary_key=True)
+    Month = Column(Integer, primary_key=True)
+
