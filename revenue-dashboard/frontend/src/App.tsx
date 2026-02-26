@@ -10,6 +10,7 @@ import { Navigate, useLocation, useNavigate, matchPath } from 'react-router-dom'
 import { InvestigationView } from '@components/features/Investigation';
 import { Stage5Customer } from '@components/features/Stage5_Customer';
 import { CustomerIntelligenceView } from '@/components/features/CustomerIntelligence/CustomerIntelligenceView';
+import { CustomerDetailView } from '@/components/features/CustomerIntelligence/CustomerDetailView';
 import Selector from '@/components/common/widgets/Selector/Selector';
 import Sidebar from '@/components/common/layout/Sidebar';
 import { enrichItemData } from '@/components/storage/widgets/ItemInsights';
@@ -46,13 +47,31 @@ const App: React.FC = () => {
     const navigate = useNavigate();
 
     // --- URL State Derivation ---
-    const activeView = location.pathname.startsWith('/investigation') ? 'drilldown' : location.pathname.startsWith('/customer') ? 'customer' : 'portfolio';
+    const activeView = location.pathname.startsWith('/investigation') ? 'drilldown' : location.pathname.startsWith('/customer-intelligence/detail') ? 'customer-detail' : location.pathname.startsWith('/customer') ? 'customer' : 'portfolio';
+
+    // Debug logging
+    if (location.pathname.includes('customer-intelligence')) {
+      console.log('[App.tsx] Pathname:', location.pathname);
+      console.log('[App.tsx] activeView:', activeView);
+    }
 
     // Route uses Slugs: /investigation/:divisionSlug?/:buSlug?/:productSlug?/:itemSlug?
     const insightsMatch = matchPath(
         { path: "/investigation/:divisionSlug?/:buSlug?/:productSlug?/:itemSlug?" },
         location.pathname
     );
+
+    // Customer Detail Route: /customer-intelligence/detail/:customerId?productItem=...
+    const customerDetailMatch = matchPath(
+        { path: "/customer-intelligence/detail/:customerId" },
+        location.pathname
+    );
+
+    const customerDetailParams = (customerDetailMatch?.params || {}) as { customerId?: string };
+    const detailCustomerId = customerDetailParams.customerId || null;
+    const detailBu = new URLSearchParams(location.search).get('bu') || undefined;
+    const detailProduct = new URLSearchParams(location.search).get('product') || undefined;
+    const detailProductItem = new URLSearchParams(location.search).get('productItem') || undefined;
 
     const params = (insightsMatch?.params || {}) as { divisionSlug?: string; buSlug?: string; productSlug?: string; itemSlug?: string };
     const divisionSlug = params.divisionSlug || null;
@@ -458,7 +477,11 @@ const App: React.FC = () => {
                     </header>
 
                     <div className="flex-1 overflow-y-auto custom-scrollbar relative">
-                        {activeView === 'customer' ? (
+                        {activeView === 'customer-detail' && console.log('[App.tsx] Rendering CustomerDetailView with customerId:', detailCustomerId, 'productItem:', detailProductItem)}
+                        {activeView === 'customer' && console.log('[App.tsx] Rendering CustomerIntelligenceView')}
+                        {activeView === 'customer-detail' ? (
+                            <CustomerDetailView customerId={detailCustomerId} bu={detailBu} product={detailProduct} productItem={detailProductItem} />
+                        ) : activeView === 'customer' ? (
                             <CustomerIntelligenceView />
                         ) : (
                             <InvestigationView

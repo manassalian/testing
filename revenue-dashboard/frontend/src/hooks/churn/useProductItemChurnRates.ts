@@ -15,6 +15,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { fetchChurnMetrics } from '@/services/api/backendApi';
 import { useDateRangeStore } from '@/store/dateRangeStore';
+import { useSelectedDivisionStore } from '@/store/selectedDivisionStore';
+import { useSelectedBuStore } from '@/store/selectedBuStore';
 import { isDateRangeValid } from '@/utils/dateRange';
 import ChurnMapper from '@/services/mapper/churn';
 
@@ -36,18 +38,30 @@ export function useProductItemChurnRates(productName?: string | null | undefined
   // Get date range from store
   const dateRange = useDateRangeStore(state => state.dateRange);
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['productitem-churn-rates', productName, buId, dateRange.startMonth, dateRange.endMonth],
-    queryFn: async () => {
-      console.log('[useProductItemChurnRates] Fetching product item churn rates', { productName, buId, dateRange });
+  // Get parent filters from stores (Division and Business Unit NAME)
+  const divisionName = useSelectedDivisionStore(state => state.selectedDivisionName);
+  const buName = useSelectedBuStore(state => state.selectedBuName);
 
-      // Build filters
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['productitem-churn-rates', productName, divisionName, buName, dateRange.startMonth, dateRange.endMonth],
+    queryFn: async () => {
+      console.log('[useProductItemChurnRates] Fetching product item churn rates', { productName, divisionName, buName, dateRange });
+
+      // Build filters - pass ALL parent filters for accurate product item data
       const filters: any = {};
 
+      // Parent filters (hierarchy consolidation)
+      if (divisionName) {
+        filters.Division = [divisionName];
+      }
+
+      if (buName) {
+        filters.Business_Unit = [buName];  // ✅ Use NAME (not ID), fixed from bu_id
+      }
+
+      // Current level filter
       if (productName) {
         filters.Main_Product_Name = [productName];
-      } else if (buId) {
-        filters.bu_id = [buId];
       }
 
       // Add date range filter: Send [start, end] for BETWEEN clause
@@ -86,7 +100,7 @@ export function useProductItemChurnRates(productName?: string | null | undefined
       // Sort by churn rate descending (highest risk first)
       return productItems.sort((a, b) => b.churnRatePercent - a.churnRatePercent);
     },
-    enabled: !!(productName || buId) && isDateRangeValid(dateRange),
+    enabled: !!productName && isDateRangeValid(dateRange),  // Require productName at this level
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
   });

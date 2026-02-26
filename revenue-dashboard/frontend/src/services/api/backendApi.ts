@@ -15,4 +15,5 @@ export * from '../revenue';
 export * from '../churn';
 export * from '../risk';
 export * from '../dimension';
+export * from '../customer';
 export * from '../export';

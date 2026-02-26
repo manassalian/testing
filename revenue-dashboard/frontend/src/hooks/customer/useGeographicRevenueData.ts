@@ -15,7 +15,8 @@
 
 import { useMemo } from 'react';
 import { useAuthenticatedQuery } from '../useAuthenticatedQuery';
-import { fetchRevenueMetrics, fetchChurnMetrics } from '@/services/api/backendApi';
+import { fetchRevenueMetrics } from '@/services/api/backendApi';
+import { fetchGeographicCustomerReport, type GeographicReportRequest } from '@/services/geography';
 import { useDateRangeStore } from '@/store/dateRangeStore';
 import { useSelectedBuStore } from '@/store/selectedBuStore';
 import { useActiveStageStore } from '@/store/activeStageStore';
@@ -127,41 +128,7 @@ export function useGeographicRevenueData(buId?: string | null, productName?: str
         console.log('[useGeographicRevenueData] ✅ Added ProductItem filter:', itemProductName);
       }
 
-      // Build filters for churn API
-      const churnFilters: any = {};
-
-      // Add date range filter for churn
-      if (dateRange.startMonth && dateRange.endMonth) {
-        const dateRangeArray = [dateRange.startMonth, dateRange.endMonth];
-        churnFilters.Month = dateRangeArray;
-        churnFilters.Churn_Month = dateRangeArray;
-      }
-
-      // Add hierarchy filters for churn
-      if (buId && buName) {
-        churnFilters.Business_Unit = [buName];
-      }
-      if (productName) {
-        churnFilters.Main_Product_Name = [productName];
-      }
-      if (subProductName) {
-        churnFilters.Sub_Product_Name = [subProductName];
-      }
-      if (itemProductName) {
-        churnFilters.Product_Item_Name = [itemProductName];
-      }
-
       console.log('[useGeographicRevenueData] 🔍 Revenue filters:', JSON.stringify(revenueFilters, null, 2));
-      console.log('[useGeographicRevenueData] 🔍 Churn filters:', JSON.stringify(churnFilters, null, 2));
-
-      // Map level names for churn API
-      // Revenue API: 'overall', 'bu', 'product', 'sub_product', 'product_item'
-      // Churn API:   'overall', 'business_unit', 'main_product', 'sub_product', 'product_item'
-      const churnLevel = level === 'bu' ? 'business_unit' :
-                         level === 'product' ? 'main_product' :
-                         level;
-
-      console.log('[useGeographicRevenueData] 📊 Revenue level:', level, '| Churn level:', churnLevel);
 
       // Fetch revenue data (without customer count)
       const revenueData = await fetchRevenueMetrics(
@@ -171,23 +138,39 @@ export function useGeographicRevenueData(buId?: string | null, productName?: str
         revenueFilters
       );
 
-      // Fetch churn data (for customer count)
-      const churnData = await fetchChurnMetrics(
-        churnLevel,  // Use mapped level
-        { extra_dimensions: ['country_code'], filters: churnFilters }  // Request with dimensions and filters
-      );
+      // Build request for new geographic customer count API
+      const geoRequest: GeographicReportRequest = { group_by: 'country' };
 
+      // Date range: pass YYYYMM format directly (e.g., 202507)
+      if (dateRange.startMonth && dateRange.endMonth) {
+        geoRequest.month_from = dateRange.startMonth;
+        geoRequest.month_to = dateRange.endMonth;
+      }
+
+      // Hierarchy filters (match geography API field names)
+      if (buId && buName) {
+        geoRequest.bu = buName;
+      }
+      if (productName && (level === 'product' || level === 'sub_product')) {
+        // sub_product has no direct API filter; parent productName is the best approximation
+        geoRequest.product = productName;
+      }
+      if (itemProductName && level === 'product_item') {
+        geoRequest.product_item = itemProductName;
+      }
+
+      const geoData = await fetchGeographicCustomerReport(geoRequest);
       console.log('[useGeographicRevenueData] ✅ Received revenue data:', revenueData?.length, 'records');
-      console.log('[useGeographicRevenueData] ✅ Received churn data:', churnData?.length, 'records');
+      console.log('[useGeographicRevenueData] ✅ Received geo customer data:', geoData?.length, 'records');
 
-      // Combine revenue and churn data by country_code
+      // Combine revenue and geo customer data by country_code
       const combinedData = revenueData.map(revenueItem => {
-        // Find matching churn data for this country
-        const churnItem = churnData.find(c => c.country_code === revenueItem.country_code);
-
+        const geoItem = geoData.find(g =>
+          (g.Customer_Country_Code || '').toUpperCase() === (revenueItem.country_code || '').toUpperCase()
+        );
         return {
           ...revenueItem,
-          total_customer: churnItem?.total_customers || 0  // Get customer count from churn API
+          total_customer: geoItem?.customer_count || 0
         };
       });
 
@@ -226,7 +209,7 @@ export function useGeographicRevenueData(buId?: string | null, productName?: str
         const code = item.country_code?.toUpperCase() || 'UNKNOWN';
         const name = countryNames[code] || item.country || code;
         const customers = item.total_customer || 0;
-        const revenue = (item.total_revenue || 0) / 1000000; // Convert to Millions
+        const revenue = item.total_revenue || 0; // Raw value - formatCurrency handles M/K conversion
 
         // Aggregate if country already exists
         if (countryMap.has(code)) {

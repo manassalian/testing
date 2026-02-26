@@ -1,11 +1,14 @@
-from fastapi import APIRouter, Body, Depends, Path
+from fastapi import APIRouter, Body, Depends, Path,HTTPException
 import logging
 from sqlalchemy.ext.asyncio import AsyncSession
 from .deps import CurrentUser, get_db
+from typing import List
 from ....services.dim_geography import DimGeographyService
 from ....schemas.dim_geography import (
     DimGeographyBase,
-    DimGeographyCreate
+    DimGeographyCreate,
+    GeographicReportRequest,
+    GeographicReportRow
 )
 from ....schemas.dim_bu import ResponseModel
 
@@ -250,3 +253,25 @@ async def delete_geography(
             message="Failed to delete geography",
             error=str(e),
         )
+
+@router.post(
+    "/customer/report",
+    response_model=List[GeographicReportRow],
+    response_model_exclude_none=True,
+    summary="Geographic subscription report",
+    description=(
+        "Returns customer counts grouped by country plus an optional second "
+        "dimension. Supported `group_by` values: `country`, `country_bu`, "
+        "`country_main_product`, `country_sub_product`, `country_product_item`. "
+        "Pass `month_from` and  `month_to` (1-12) to filter by a specific month."
+    ),
+)
+async def get_geographic_report(
+    request: GeographicReportRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    try:
+        return await DimGeographyService.get_geographic_report(db=db, request=request)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+

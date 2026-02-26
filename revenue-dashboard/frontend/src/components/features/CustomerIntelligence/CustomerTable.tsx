@@ -1,66 +1,79 @@
 import React, { useState, useMemo } from 'react';
-import { ChevronDown, Columns, Grid } from 'lucide-react';
+import { ChevronDown, Columns, Grid, ExternalLink } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { cn } from '@/utils/classnames';
-export interface ProductBreakdownType {
-    name: string;
-    revenue: number;
-    itemsTotal: number;
-    status: string;
-    churnRisk: 'low' | 'medium' | 'high';
-}
 
-export interface CustomerType {
-    id: string;
-    name: string;
-    type: string;
-    since: string;
-    revenue: number;
-    revenueTrend: { type: 'up' | 'down'; value: number };
-    churnRisk: 'low' | 'medium' | 'high';
-    churnScoreProgress: number;
-    itemsTotal: number;
-    products: ProductBreakdownType[];
+export interface CustomerRevenueRow {
+    customer: string;
+    customer_name: string;
+    product_count: number;
+    products: string[];
+    product_item_count: number;
+    product_items: string[];
+    total_revenue: number;
+    average_revenue: number;
 }
 
 interface CustomerTableProps {
     searchQuery: string;
+    buFilter: string;
     productFilter: string;
     productItemFilter: string;
-    revenueMin: string;
-    revenueMax: string;
-    churnRiskFilter: 'all' | 'low' | 'medium' | 'high';
-    data: CustomerType[];
+    sortBy?: string;                                      
+    sortOrder?: string;                                   
+    data: CustomerRevenueRow[];
     totalItems: number;
     page: number;
     limit: number;
     onPageChange: (page: number) => void;
     onLimitChange: (limit: number) => void;
+    onBUFilterChange: (bu: string) => void;
+    onProductFilterChange: (product: string) => void;
+    onProductItemFilterChange: (item: string) => void;
+    onSortByChange?: (sortBy: string) => void;           
+    onSortOrderChange?: (sortOrder: string) => void;     
+    onRowClick?: (customer: CustomerRevenueRow) => void;
+    businessUnits?: string[];
+    availableProducts?: string[];
+    availableProductItems?: string[];
 }
-
-// --- REMOVE THIS COMPONENT WHEN API IS READY ---
-const UnderDevelopmentPlaceholder: React.FC = () => (
-    <div className="flex-1 flex items-center justify-center py-32">
-        <span className="text-[13px] font-medium text-slate-300 uppercase tracking-[0.3em] select-none">
-            Under Development
-        </span>
-    </div>
-);
-// ------------------------------------------
 
 export const CustomerTable: React.FC<CustomerTableProps> = ({
     searchQuery,
+    buFilter,
     productFilter,
     productItemFilter,
-    revenueMin,
-    revenueMax,
-    churnRiskFilter,
+    sortBy,                              
+    sortOrder,                           
     data,
     totalItems: externalTotalItems,
     page,
     limit,
     onPageChange,
-    onLimitChange
+    onLimitChange,
+    onBUFilterChange,
+    onProductFilterChange,
+    onProductItemFilterChange,
+    onSortByChange,                      // ✅ NEW
+    onSortOrderChange,                   // ✅ NEW
+    onRowClick,
+    businessUnits = [],
+    availableProducts = [],
+    availableProductItems = []
 }) => {
+    const navigate = useNavigate();  // ✅ NEW
+    // ✅ DEBUG: Log what data prop we received
+    console.log('[CustomerTable] PROPS RECEIVED:', {
+        dataLength: data.length,
+        dataFirstItem: data[0],
+        totalItems: externalTotalItems,
+        page,
+        limit,
+        searchQuery,
+        productFilter,
+        productItemFilter
+    });
+
     const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
     const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
     const [viewMode, setViewMode] = useState<'columns' | 'grid'>('columns');
@@ -87,44 +100,40 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
     const { filteredData, totalItems } = useMemo(() => {
         let processed = [...data];
 
+        console.log('[CustomerTable] useMemo START:', { processedLength: processed.length, data_length: data.length });
+
         if (searchQuery) {
             const query = searchQuery.toLowerCase();
             processed = processed.filter(c =>
-                c.name.toLowerCase().includes(query) ||
-                c.id.toLowerCase().includes(query)
+                c.customer_name.toLowerCase().includes(query) ||
+                c.customer.toLowerCase().includes(query)
             );
+            console.log('[CustomerTable] After search filter:', { processedLength: processed.length, searchQuery });
         }
 
-        if (productFilter !== 'All Products') {
-            processed = processed.filter(c => c.products.some(p => p.name === productFilter));
+        if (productFilter !== 'All Products' && productFilter) {
+            processed = processed.filter(c => c.products.includes(productFilter));
+            console.log('[CustomerTable] After product filter:', { processedLength: processed.length, productFilter });
         }
 
-        if (productItemFilter !== 'All Items') {
-            // Simulated filter since mock data didn't strictly map items to dropdown
-            // Just ensuring it runs some logic
-            processed = processed.filter(c => c.products.some(p => p.name.includes(productItemFilter.split(' ')[0])));
-        }
-
-        if (revenueMin !== '') {
-            processed = processed.filter(c => c.revenue >= Number(revenueMin));
-        }
-
-        if (revenueMax !== '') {
-            processed = processed.filter(c => c.revenue <= Number(revenueMax));
-        }
-
-        if (churnRiskFilter !== 'all') {
-            processed = processed.filter(c => c.churnRisk === churnRiskFilter);
+        if (productItemFilter !== 'All Items' && productItemFilter) {
+            processed = processed.filter(c => c.product_items.includes(productItemFilter));
+            console.log('[CustomerTable] After item filter:', { processedLength: processed.length, productItemFilter });
         }
 
         if (sortConfig !== null) {
             processed.sort((a, b) => {
-                let aValue: any = a[sortConfig.key as keyof CustomerType];
-                let bValue: any = b[sortConfig.key as keyof CustomerType];
+                let aValue: any = a[sortConfig.key as keyof CustomerRevenueRow];
+                let bValue: any = b[sortConfig.key as keyof CustomerRevenueRow];
 
                 if (sortConfig.key === 'products') {
-                    aValue = a.products.map(p => p.name).sort().join(', ');
-                    bValue = b.products.map(p => p.name).sort().join(', ');
+                    aValue = a.products.sort().join(', ');
+                    bValue = b.products.sort().join(', ');
+                }
+
+                if (sortConfig.key === 'product_items') {
+                    aValue = a.product_items.sort().join(', ');
+                    bValue = b.product_items.sort().join(', ');
                 }
 
                 if (aValue < bValue) return sortConfig.direction === 'asc' ? -1 : 1;
@@ -135,173 +144,223 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
 
         const filteredLength = processed.length;
 
-        // Paginate locally
-        const sliced = processed.slice((page - 1) * limit, page * limit);
+        // ✅ FIXED: Don't slice here - pagination is already handled by the parent component
+        // The parent fetches only the current page from the API, so we should display
+        // all data received without re-slicing it based on page/limit
 
-        return { filteredData: sliced, totalItems: filteredLength };
-    }, [searchQuery, productFilter, productItemFilter, revenueMin, revenueMax, churnRiskFilter, sortConfig, data, page, limit]);
+        console.log('[CustomerTable] FINAL RESULT:', {
+            processedLength: processed.length,
+            filteredLength,
+            page,
+            limit,
+            shouldNotSlice: 'Pagination already handled by parent'
+        });
 
-    const getProductTagClass = (productName: string) => {
-        if (productName.includes('Analytics')) return 'bg-brand-50 border-brand-200 text-brand-700';
-        if (productName.includes('Cloud')) return 'bg-emerald-50 border-emerald-200 text-emerald-700';
-        if (productName.includes('Pipeline')) return 'bg-amber-50 border-amber-200 text-amber-700';
-        return 'bg-purple-50 border-purple-200 text-purple-700';
-    };
+        return { filteredData: processed, totalItems: filteredLength };
+    }, [searchQuery, productFilter, productItemFilter, sortConfig, data]);
+
+    // Use external total items (from pagination) for display, not the filtered local count
+    const displayTotalItems = externalTotalItems;
 
     const formatCurrency = (val: number) => {
+        if (val >= 1000000) return `$${(val / 1000000).toFixed(2)}M`;
+        if (val >= 1000) return `$${(val / 1000).toFixed(1)}k`;
         return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(val);
     };
 
     return (
-        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm flex-1 flex flex-col">
-            {/* Toolbar */}
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 bg-slate-50/50">
-                <span className="text-[11px] text-slate-500">
-                    Showing <strong className="text-slate-900 font-bold">{data.length}</strong> of <strong className="text-slate-900 font-bold">{totalItems}</strong> customers
-                </span>
-                <div className="flex gap-2">
-                    <button
-                        onClick={() => setViewMode('columns')}
-                        className={cn(
-                            "px-2.5 py-1.5 rounded border text-[10px] font-semibold uppercase tracking-widest transition-colors shadow-sm",
-                            viewMode === 'columns'
-                                ? "bg-brand-50 border-brand-200 text-brand-700 font-bold"
-                                : "bg-white border-slate-200 text-slate-600 hover:text-brand-600 hover:border-brand-500"
-                        )}
-                    >
-                        Columns
-                    </button>
-                    <button
-                        onClick={() => setViewMode('grid')}
-                        className={cn(
-                            "flex items-center gap-1.5 px-2.5 py-1.5 rounded border text-[10px] font-semibold uppercase tracking-widest transition-colors shadow-sm",
-                            viewMode === 'grid'
-                                ? "bg-brand-50 border-brand-200 text-brand-700 font-bold"
-                                : "bg-white border-slate-200 text-slate-600 hover:text-brand-600 hover:border-brand-500"
-                        )}
-                    >
-                        <Grid size={11} />
-                        Grid
-                    </button>
+        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-md hover:shadow-lg transition-shadow flex-1 flex flex-col">
+            {/* Table Actions Header */}
+            <div className="px-6 py-5 border-b border-slate-200 bg-gradient-to-r from-slate-50/50 to-slate-50/30 backdrop-blur-sm">
+                <div className="flex items-center gap-4 mb-4 flex-wrap">
+                    <div className="ml-auto flex gap-2 items-center">
+                        <div className="flex gap-1.5 bg-slate-200/30 rounded-lg p-1">
+                            <button
+                                onClick={() => setViewMode('columns')}
+                                className={cn(
+                                    "px-3 py-1.5 rounded-md text-[11px] font-bold uppercase tracking-widest transition-all duration-200",
+                                    viewMode === 'columns'
+                                        ? "bg-white text-brand-700 shadow-sm"
+                                        : "text-slate-600 hover:text-slate-900"
+                                )}
+                            >
+                                Table
+                            </button>
+                            <button
+                                onClick={() => setViewMode('grid')}
+                                className={cn(
+                                    "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[11px] font-bold uppercase tracking-widest transition-all duration-200",
+                                    viewMode === 'grid'
+                                        ? "bg-white text-brand-700 shadow-sm"
+                                        : "text-slate-600 hover:text-slate-900"
+                                )}
+                            >
+                                <Grid size={12} />
+                                Grid
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Stats Row */}
+                <div className="flex items-center gap-8 text-sm">
+                    <div>
+                        <span className="text-[12px] text-slate-600">
+                            Showing <strong className="text-slate-900 font-bold text-[13px]">{filteredData.length}</strong> of <strong className="text-slate-900 font-bold text-[13px]">{totalItems}</strong>
+                        </span>
+                    </div>
                 </div>
             </div>
 
             {/* Table wrapper */}
             <div className="flex-1 overflow-auto custom-scrollbar flex flex-col">
-                {/* --- REMOVE THIS CONDITIONAL WHEN API IS READY --- */}
                 {data.length === 0 ? (
-                    <UnderDevelopmentPlaceholder />
+                    <div className="flex-1 flex items-center justify-center py-32">
+                        <div className="text-center">
+                            <div className="text-[14px] font-light text-slate-400 uppercase tracking-[0.2em] mb-2">
+                                No customers found
+                            </div>
+                            <div className="text-[12px] text-slate-400">Try adjusting your filters</div>
+                        </div>
+                    </div>
                 ) : viewMode === 'columns' ? (
                     <table className="w-full text-left border-collapse">
-                        <thead className="sticky top-0 bg-white shadow-[0_1px_0_var(--tw-shadow-color)] shadow-slate-200 z-10">
+                        <thead className="sticky top-0 bg-slate-50/80 backdrop-blur-sm border-b border-slate-200 z-10">
                             <tr>
-                                <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-slate-500 cursor-pointer hover:text-brand-600 transition-colors w-[110px]" onClick={() => handleSort('id')}>
-                                    Account ID {sortConfig?.key === 'id' && (sortConfig.direction === 'asc' ? '↑' : '↓')}
+                                <th className="px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-slate-700 cursor-pointer hover:text-brand-600 transition-colors w-[120px]" onClick={() => handleSort('customer')}>
+                                    <div className="flex items-center gap-2">
+                                        Account ID
+                                        {sortConfig?.key === 'customer' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
+                                    </div>
                                 </th>
-                                <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-slate-500 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('name')}>
-                                    Account Name {sortConfig?.key === 'name' && (sortConfig.direction === 'asc' ? '↑' : '↓')}
+                                <th className="px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-slate-700 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('customer_name')}>
+                                    <div className="flex items-center gap-2">
+                                        Account Name
+                                        {sortConfig?.key === 'customer_name' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
+                                    </div>
                                 </th>
-                                <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-slate-500 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('products')}>
-                                    Product Name {sortConfig?.key === 'products' && (sortConfig.direction === 'asc' ? '↑' : '↓')}
+                                <th className="px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-slate-700 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('products')}>
+                                    <div className="flex items-center gap-2">
+                                        Products
+                                        {sortConfig?.key === 'products' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
+                                    </div>
                                 </th>
-                                <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-slate-500 cursor-pointer hover:text-brand-600 transition-colors w-[120px]" onClick={() => handleSort('itemsTotal')}>
-                                    Product Item Total {sortConfig?.key === 'itemsTotal' && (sortConfig.direction === 'asc' ? '↑' : '↓')}
+                                <th className="px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-slate-700 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('product_items')}>
+                                    <div className="flex items-center gap-2">
+                                        Product Items
+                                        {sortConfig?.key === 'product_items' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
+                                    </div>
                                 </th>
-                                <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-slate-500 cursor-pointer hover:text-brand-600 transition-colors w-[140px]" onClick={() => handleSort('revenue')}>
-                                    Total Revenue {sortConfig?.key === 'revenue' && (sortConfig.direction === 'asc' ? '↑' : '↓')}
+                                <th className="px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-slate-700 cursor-pointer hover:text-brand-600 transition-colors w-[140px]" onClick={() => handleSort('total_revenue')}>
+                                    <div className="flex items-center gap-2">
+                                        Total Revenue
+                                        {sortConfig?.key === 'total_revenue' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
+                                    </div>
                                 </th>
-                                <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-slate-500 w-[150px]">
-                                    Churn Risk
-                                </th>
-                                <th className="px-4 py-3 w-[60px]"></th>
+                                <th className="px-6 py-4 w-[50px]"></th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                             {filteredData.map((customer) => {
-                                const isExpanded = expandedRows.has(customer.id);
-                                const isHighRisk = customer.churnRisk === 'high';
+                                const isExpanded = expandedRows.has(customer.customer);
 
                                 return (
-                                    <React.Fragment key={customer.id}>
+                                    <React.Fragment key={customer.customer}>
                                         <tr
-                                            className={`group cursor-pointer transition-colors ${isExpanded ? 'bg-slate-50' : 'hover:bg-slate-50'} ${isHighRisk ? 'border-l-2 border-l-rose-500' : 'border-l-2 border-l-transparent'}`}
-                                            onClick={(e) => toggleRow(customer.id, e)}
+                                            className={`group cursor-pointer transition-all duration-200 ${isExpanded ? 'bg-brand-50/50' : 'hover:bg-slate-50/60'} border-l-4 border-l-transparent hover:border-l-brand-500`}
+                                            onClick={(e) => toggleRow(customer.customer, e)}
                                         >
-                                            <td className="px-4 py-3.5 align-middle">
-                                                <div className="text-[11px] font-semibold text-slate-500 tracking-wide">
-                                                    <span className="text-brand-400 opacity-70">#</span>{customer.id.replace('#', '')}
+                                            <td className="px-6 py-4 align-middle">
+                                                <div className="text-[12px] font-semibold text-slate-600 tracking-wide font-mono">
+                                                    {customer.customer}
                                                 </div>
                                             </td>
-                                            <td className="px-4 py-3.5 align-middle">
-                                                <div className="text-[13px] font-bold text-slate-900 leading-none mb-1 group-hover:text-brand-700 transition-colors">{customer.name}</div>
-
+                                            <td className="px-6 py-4 align-middle">
+                                                <button
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        navigate(`/customer-intelligence/detail/${customer.customer}`);
+                                                        onRowClick?.(customer);
+                                                    }}
+                                                    className="flex items-center gap-2 text-[13px] font-semibold text-slate-900 hover:text-brand-700 leading-tight transition-colors group-hover:text-brand-600"
+                                                >
+                                                    {customer.customer_name}
+                                                    <ExternalLink size={13} className="text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity" />
+                                                </button>
                                             </td>
-                                            <td className="px-4 py-3.5 align-middle">
+                                            <td className="px-6 py-4 align-middle">
                                                 <div className="flex flex-wrap gap-1.5">
-                                                    {customer.products.map(p => (
-                                                        <span key={p.name} className={`px-2 py-0.5 rounded border text-[10px] font-medium whitespace-nowrap ${getProductTagClass(p.name)}`}>
-                                                            {p.name}
+                                                    {customer.products.slice(0, 2).map(p => (
+                                                        <span key={p} className="px-2.5 py-1 rounded-lg border text-[11px] font-medium whitespace-nowrap bg-blue-50 border-blue-200 text-blue-700">
+                                                            {p}
                                                         </span>
                                                     ))}
+                                                    {customer.products.length > 2 && (
+                                                        <span className="px-2.5 py-1 text-[11px] font-medium text-slate-500">+{customer.products.length - 2}</span>
+                                                    )}
                                                 </div>
                                             </td>
-                                            <td className="px-4 py-3.5 align-middle">
-                                                <div className="text-xl font-bold text-slate-900 leading-none tracking-tight">{customer.itemsTotal}</div>
-                                                <div className="text-[10px] text-slate-400 mt-0.5">items</div>
-                                            </td>
-                                            <td className="px-4 py-3.5 align-middle">
-                                                <div className="text-[14px] font-bold text-slate-900 leading-none tracking-tight mb-1">{formatCurrency(customer.revenue)}</div>
-
-                                            </td>
-                                            <td className="px-4 py-3.5 align-middle">
-                                                <div className="flex flex-col gap-1.5">
-                                                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-widest w-fit border ${customer.churnRisk === 'low' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
-                                                        customer.churnRisk === 'medium' ? 'bg-amber-50 text-amber-700 border-amber-200' :
-                                                            'bg-rose-50 text-rose-700 border-rose-200'
-                                                        }`}>
-                                                        <span className={`w-1.5 h-1.5 rounded-full bg-current ${customer.churnRisk === 'high' ? 'animate-pulse' : ''}`}></span>
-                                                        {customer.churnRisk}
-                                                    </span>
-                                                    <div className="h-1 bg-slate-100 rounded-full overflow-hidden w-[80px]">
-                                                        <div className={`h-full rounded-full transition-all duration-500 bg-current ${customer.churnRisk === 'low' ? 'text-emerald-500' :
-                                                            customer.churnRisk === 'medium' ? 'text-amber-500' :
-                                                                'text-rose-500'
-                                                            }`} style={{ width: `${customer.churnScoreProgress}%` }}></div>
-                                                    </div>
+                                            <td className="px-6 py-4 align-middle">
+                                                <div className="flex flex-wrap gap-1.5">
+                                                    {customer.product_items.slice(0, 2).map(item => (
+                                                        <span key={item} className="px-2.5 py-1 rounded-lg border text-[11px] font-medium whitespace-nowrap bg-emerald-50 border-emerald-200 text-emerald-700">
+                                                            {item}
+                                                        </span>
+                                                    ))}
+                                                    {customer.product_items.length > 2 && (
+                                                        <span className="px-2.5 py-1 text-[11px] font-medium text-slate-500">+{customer.product_items.length - 2}</span>
+                                                    )}
                                                 </div>
                                             </td>
-                                            <td className="px-4 py-3.5 align-middle text-right">
-                                                <button className="w-7 h-7 rounded border border-slate-200 flex items-center justify-center text-slate-400 hover:border-brand-500 hover:text-brand-600 hover:bg-brand-50 transition-all shadow-sm group-hover:border-slate-300 mx-auto">
-                                                    <ChevronDown size={14} className={`transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
+                                            <td className="px-6 py-4 align-middle">
+                                                <div className="text-[14px] font-bold text-slate-900 tracking-tight">{formatCurrency(customer.total_revenue)}</div>
+                                            </td>
+                                            <td className="px-6 py-4 align-middle text-right">
+                                                <button className="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 hover:border-brand-500 hover:text-brand-600 hover:bg-brand-50 transition-all shadow-sm group-hover:shadow-md">
+                                                    <ChevronDown size={16} className={`transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`} />
                                                 </button>
                                             </td>
                                         </tr>
 
                                         {/* Expanded Details */}
                                         {isExpanded && (
-                                            <tr className="bg-slate-50/50">
-                                                <td colSpan={7} className="p-0 border-b border-slate-200">
-                                                    <div className="p-5 overflow-hidden animate-in slide-in-from-top-2 fade-in duration-200">
-                                                        <div className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-3">Product Breakdown</div>
-                                                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-                                                            {customer.products.map((p, idx) => (
-                                                                <div key={idx} className="bg-white border border-slate-200 rounded-lg p-3.5 hover:border-brand-300 transition-colors shadow-sm">
-                                                                    <div className="flex justify-between items-start mb-2">
-                                                                        <span className="text-xs font-bold text-slate-900">{p.name}</span>
-                                                                        <span className={`text-[13px] font-bold tracking-tight ${p.churnRisk === 'high' ? 'text-rose-600' : p.churnRisk === 'medium' ? 'text-amber-600' : 'text-brand-600'}`}>
-                                                                            {formatCurrency(p.revenue)}
+                                            <tr className="bg-gradient-to-b from-brand-50/30 to-slate-50/50 border-b border-brand-100">
+                                                <td colSpan={6} className="p-0">
+                                                    <div className="px-6 py-5 overflow-hidden animate-in slide-in-from-top-2 fade-in duration-200">
+                                                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                                            <div className="space-y-3">
+                                                                <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600">All Products</div>
+                                                                <div className="flex flex-wrap gap-2">
+                                                                    {customer.products.map(p => (
+                                                                        <span key={p} className="px-3 py-1.5 rounded-lg border text-[12px] font-medium bg-blue-50 border-blue-200 text-blue-700">
+                                                                            {p}
                                                                         </span>
-                                                                    </div>
-
-                                                                    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-[9px] font-bold uppercase tracking-widest w-fit ${p.churnRisk === 'low' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
-                                                                        p.churnRisk === 'medium' ? 'bg-amber-50 text-amber-700 border-amber-200' :
-                                                                            'bg-rose-50 text-rose-700 border-rose-200'
-                                                                        }`}>
-                                                                        <span className="w-1.5 h-1.5 rounded-full bg-current"></span>
-                                                                        {p.churnRisk} Risk
-                                                                    </span>
+                                                                    ))}
                                                                 </div>
-                                                            ))}
+                                                            </div>
+                                                            <div className="space-y-3">
+                                                                <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600">All Product Items</div>
+                                                                <div className="flex flex-wrap gap-2">
+                                                                    {customer.product_items.map(item => (
+                                                                        <span key={item} className="px-3 py-1.5 rounded-lg border text-[12px] font-medium bg-emerald-50 border-emerald-200 text-emerald-700">
+                                                                            {item}
+                                                                        </span>
+                                                                    ))}
+                                                                </div>
+                                                            </div>
+                                                            <div className="space-y-3">
+                                                                <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600">Revenue Metrics</div>
+                                                                <div className="space-y-3">
+                                                                    <div className="bg-white rounded-lg p-3 border border-slate-200">
+                                                                        <div className="text-[11px] text-slate-600 font-semibold uppercase mb-1">Total Revenue</div>
+                                                                        <div className="text-[15px] font-bold text-brand-600">{formatCurrency(customer.total_revenue)}</div>
+                                                                    </div>
+                                                                    <div className="bg-white rounded-lg p-3 border border-slate-200">
+                                                                        <div className="text-[11px] text-slate-600 font-semibold uppercase mb-1">Avg Revenue</div>
+                                                                        <div className="text-[15px] font-bold text-slate-900">{formatCurrency(customer.average_revenue)}</div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 </td>
@@ -313,98 +372,95 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
                         </tbody>
                     </table>
                 ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 p-5">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 p-6">
                         {filteredData.map((customer) => {
-                            const isExpanded = expandedRows.has(customer.id);
-                            const isHighRisk = customer.churnRisk === 'high';
+                            const isExpanded = expandedRows.has(customer.customer);
 
                             return (
-                                <div key={customer.id} className={`flex flex-col bg-white border rounded-xl p-5 hover:border-brand-500 transition-colors shadow-sm relative group ${isHighRisk ? 'ring-1 ring-rose-500' : 'border-slate-200'}`}>
-                                    <div className="flex justify-between items-start mb-3">
+                                <button
+                                    key={customer.customer}
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        toggleRow(customer.customer, e);
+                                    }}
+                                    className="flex flex-col bg-white border border-slate-200 rounded-2xl p-5 hover:border-brand-400 hover:shadow-md transition-all duration-200 shadow-sm relative group text-left"
+                                >
+                                    {/* Header */}
+                                    <div className="flex justify-between items-start mb-4 pb-3 border-b border-slate-100">
                                         <div className="flex-1 pr-2">
-                                            <div className="text-[13px] font-bold text-slate-900 leading-none mb-1 group-hover:text-brand-700 transition-colors">{customer.name}</div>
-
-                                        </div>
-                                        <div className="text-right shrink-0">
-                                            <div className="text-[11px] font-semibold text-slate-500 tracking-wide">
-                                                <span className="text-brand-400 opacity-70">#</span>{customer.id.replace('#', '')}
+                                            <div className="text-[13px] font-bold text-slate-900 leading-tight mb-1 group-hover:text-brand-700 transition-colors">
+                                                {customer.customer_name}
+                                            </div>
+                                            <div className="text-[11px] font-mono text-slate-500">
+                                                {customer.customer}
                                             </div>
                                         </div>
                                     </div>
 
-                                    <div className="flex flex-wrap gap-1.5 mb-4">
-                                        {customer.products.map(p => (
-                                            <span key={p.name} className={`px-2 py-0.5 rounded border text-[10px] font-medium whitespace-nowrap ${getProductTagClass(p.name)}`}>
-                                                {p.name}
-                                            </span>
-                                        ))}
-                                    </div>
-
-                                    <div className="flex justify-between items-end mb-4 bg-slate-50 rounded-lg p-3">
-                                        <div>
-                                            <div className="text-[9px] uppercase tracking-widest text-slate-500 font-semibold mb-1">Total Items</div>
-                                            <div className="text-xl font-bold text-slate-900 leading-none tracking-tight">{customer.itemsTotal}</div>
-                                        </div>
-                                        <div className="text-right">
-                                            <div className="text-[9px] uppercase tracking-widest text-slate-500 font-semibold mb-1">Total Revenue</div>
-                                            <div className="text-[14px] font-bold text-slate-900 leading-none tracking-tight mb-1">{formatCurrency(customer.revenue)}</div>
-
-                                        </div>
-                                    </div>
-
-                                    <div className="flex justify-between items-center mt-auto">
-                                        <div className="flex flex-col gap-1.5 flex-1 pr-4">
-                                            <div className="flex items-center gap-2">
-                                                <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-widest border ${customer.churnRisk === 'low' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
-                                                    customer.churnRisk === 'medium' ? 'bg-amber-50 text-amber-700 border-amber-200' :
-                                                        'bg-rose-50 text-rose-700 border-rose-200'
-                                                    }`}>
-                                                    <span className={`w-1.5 h-1.5 rounded-full bg-current ${customer.churnRisk === 'high' ? 'animate-pulse' : ''}`}></span>
-                                                    {customer.churnRisk}
+                                    {/* Products */}
+                                    <div className="mb-4">
+                                        <div className="text-[10px] font-bold uppercase tracking-widest text-slate-600 mb-2">Products</div>
+                                        <div className="flex flex-wrap gap-1.5">
+                                            {customer.products.slice(0, 2).map(p => (
+                                                <span key={p} className="px-2.5 py-1 rounded-lg border text-[11px] font-medium whitespace-nowrap bg-blue-50 border-blue-200 text-blue-700">
+                                                    {p}
                                                 </span>
-                                                <div className="text-[9px] uppercase tracking-widest font-semibold text-slate-400">Churn Risk</div>
-                                            </div>
-                                            <div className="h-1 bg-slate-100 rounded-full overflow-hidden w-full max-w-[120px]">
-                                                <div className={`h-full rounded-full transition-all duration-500 bg-current ${customer.churnRisk === 'low' ? 'text-emerald-500' :
-                                                    customer.churnRisk === 'medium' ? 'text-amber-500' :
-                                                        'text-rose-500'
-                                                    }`} style={{ width: `${customer.churnScoreProgress}%` }}></div>
-                                            </div>
+                                            ))}
+                                            {customer.products.length > 2 && (
+                                                <span className="px-2.5 py-1 text-[11px] font-medium text-slate-500">+{customer.products.length - 2}</span>
+                                            )}
                                         </div>
-                                        <button onClick={(e) => toggleRow(customer.id, e)} className="w-7 h-7 shrink-0 rounded border border-slate-200 flex items-center justify-center text-slate-400 hover:border-brand-500 hover:text-brand-600 hover:bg-brand-50 transition-all shadow-sm group-hover:border-slate-300">
-                                            <ChevronDown size={14} className={`transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
-                                        </button>
                                     </div>
 
-                                    {/* Expanded Details inside Card */}
+                                    {/* Product Items Preview */}
+                                    <div className="mb-4">
+                                        <div className="text-[10px] font-bold uppercase tracking-widest text-slate-600 mb-2">Items</div>
+                                        <div className="flex flex-wrap gap-1">
+                                            {customer.product_items.slice(0, 3).map(item => (
+                                                <span key={item} className="px-2 py-0.5 rounded-lg border text-[10px] font-medium bg-emerald-50 border-emerald-200 text-emerald-700">
+                                                    {item}
+                                                </span>
+                                            ))}
+                                            {customer.product_items.length > 3 && (
+                                                <span className="px-2 py-0.5 text-[10px] font-medium text-slate-500">+{customer.product_items.length - 3}</span>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {/* Revenue Section */}
+                                    <div className="bg-gradient-to-br from-brand-50 to-blue-50 rounded-xl p-4 mb-4 border border-brand-100">
+                                        <div className="grid grid-cols-2 gap-3">
+                                            <div>
+                                                <div className="text-[10px] font-bold uppercase tracking-widest text-slate-600 mb-1">Total Revenue</div>
+                                                <div className="text-[14px] font-bold text-brand-700">{formatCurrency(customer.total_revenue)}</div>
+                                            </div>
+                                            <div className="text-right">
+                                                <div className="text-[10px] font-bold uppercase tracking-widest text-slate-600 mb-1">Avg Revenue</div>
+                                                <div className="text-[14px] font-bold text-slate-900">{formatCurrency(customer.average_revenue)}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Details Button */}
+                                    <div className="mt-auto flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 group-hover:bg-brand-50 transition-colors border border-slate-200 group-hover:border-brand-200">
+                                        <span className="text-[11px] font-bold uppercase tracking-widest text-slate-600">{isExpanded ? 'Hide Details' : 'View Details'}</span>
+                                        <ChevronDown size={14} className={`text-slate-500 group-hover:text-brand-600 transition-all duration-300 ${isExpanded ? 'rotate-180' : ''}`} />
+                                    </div>
+
+                                    {/* Expanded Details */}
                                     {isExpanded && (
                                         <div className="mt-4 pt-4 border-t border-slate-200 animate-in slide-in-from-top-2 fade-in duration-200">
-                                            <div className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-3">Product Breakdown</div>
-                                            <div className="flex flex-col gap-2">
-                                                {customer.products.map((p, idx) => (
-                                                    <div key={idx} className="bg-white border border-slate-200 rounded-lg p-3 hover:border-brand-300 transition-colors shadow-sm flex flex-col gap-2">
-                                                        <div className="flex justify-between items-start">
-                                                            <span className="text-[11px] font-bold text-slate-900">{p.name}</span>
-                                                            <span className={`text-[12px] font-bold tracking-tight ${p.churnRisk === 'high' ? 'text-rose-600' : p.churnRisk === 'medium' ? 'text-amber-600' : 'text-brand-600'}`}>
-                                                                {formatCurrency(p.revenue)}
-                                                            </span>
-                                                        </div>
-                                                        <div className="flex justify-between items-end">
-
-                                                            <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-[8px] font-bold uppercase tracking-widest ${p.churnRisk === 'low' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
-                                                                p.churnRisk === 'medium' ? 'bg-amber-50 text-amber-700 border-amber-200' :
-                                                                    'bg-rose-50 text-rose-700 border-rose-200'
-                                                                }`}>
-                                                                <span className="w-1 h-1 rounded-full bg-current"></span>
-                                                                {p.churnRisk}
-                                                            </span>
-                                                        </div>
-                                                    </div>
+                                            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600 mb-3">All Items ({customer.product_item_count})</div>
+                                            <div className="flex flex-wrap gap-1.5">
+                                                {customer.product_items.map(item => (
+                                                    <span key={item} className="px-2.5 py-1 rounded-lg border text-[11px] font-medium bg-emerald-50 border-emerald-200 text-emerald-700">
+                                                        {item}
+                                                    </span>
                                                 ))}
                                             </div>
                                         </div>
                                     )}
-                                </div>
+                                </button>
                             );
                         })}
                     </div>
@@ -413,39 +469,29 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
 
             {/* Pagination Footer */}
             {data.length > 0 && (
-                <div className="flex items-center justify-between px-5 py-3.5 border-t border-slate-200 bg-slate-50/50">
-                    <div className="text-[13px] text-slate-500">
-                        Showing rows {(page - 1) * limit + 1}–{Math.min(page * limit, totalItems)} of {totalItems}
+                <div className="flex items-center justify-between px-6 py-4 border-t border-slate-200 bg-gradient-to-r from-slate-50/50 to-slate-50/30 backdrop-blur-sm">
+                    <div className="text-[12px] text-slate-600 font-medium">
+                        Showing <span className="font-bold text-slate-900">{(page - 1) * limit + 1}–{Math.min(page * limit, displayTotalItems)}</span> of <span className="font-bold text-slate-900">{displayTotalItems}</span> customers
                     </div>
-                    <div className="flex gap-1">
+                    <div className="flex gap-2 items-center">
                         <button
                             onClick={() => onPageChange(Math.max(1, page - 1))}
                             disabled={page === 1}
-                            className="w-7 h-7 rounded border border-slate-200 flex items-center justify-center text-slate-500 text-[13px] hover:border-brand-500 hover:text-brand-600 hover:bg-brand-50 transition-colors bg-white shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-600 text-[14px] font-bold hover:border-brand-500 hover:text-brand-700 hover:bg-brand-50 transition-all shadow-sm disabled:opacity-40 disabled:cursor-not-allowed bg-white"
                         >
                             ‹
                         </button>
-                        <button className="w-7 h-7 rounded border border-brand-500 flex items-center justify-center text-brand-700 bg-brand-50 text-[13px] font-bold shadow-sm">{page}</button>
+                        <div className="flex items-center gap-2 px-3 py-1.5 bg-white border border-brand-200 rounded-lg">
+                            <span className="text-[12px] text-slate-600">Page</span>
+                            <span className="text-[13px] font-bold text-brand-700 min-w-[20px] text-center">{page}</span>
+                        </div>
                         <button
                             onClick={() => onPageChange(page + 1)}
-                            disabled={page * limit >= totalItems}
-                            className="w-7 h-7 rounded border border-slate-200 flex items-center justify-center text-slate-500 text-[13px] hover:border-brand-500 hover:text-brand-600 hover:bg-brand-50 transition-colors bg-white shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                            disabled={displayTotalItems > 0 && page * limit >= displayTotalItems}
+                            className="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-600 text-[14px] font-bold hover:border-brand-500 hover:text-brand-700 hover:bg-brand-50 transition-all shadow-sm disabled:opacity-40 disabled:cursor-not-allowed bg-white"
                         >
                             ›
                         </button>
-                    </div>
-                    <div className="flex items-center gap-2 text-[13px] text-slate-500">
-                        Rows per page:
-                        <select
-                            value={limit}
-                            onChange={(e) => onLimitChange(Number(e.target.value))}
-                            className="bg-white border border-slate-200 rounded px-2 py-1 outline-none text-slate-900 cursor-pointer shadow-sm"
-                        >
-                            <option value={8}>8</option>
-                            <option value={16}>16</option>
-                            <option value={32}>32</option>
-                            <option value={64}>64</option>
-                        </select>
                     </div>
                 </div>
             )}

@@ -1,8 +1,10 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { fetchRevenueMetrics, RevenueMetricsRequest } from '@/services/api/backendApi';
+import { useProductChurnRisk } from '@/hooks/churn/useProductChurnRisk';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDateRangeStore } from '@/store/dateRangeStore';
+import { useSelectedDivisionStore } from '@/store/selectedDivisionStore';
 import { toRevenueFilter, isDateRangeValid } from '@/utils/dateRange';
 
 export interface Product {
@@ -21,12 +23,21 @@ export interface ProductsInBUResult {
 
 /**
  * Hook: useProductsInBU
- * Retrieves all main products for a given Business Unit using the Real API.
- * POST /subscription_revenue/metrics?level=product
+ * Retrieves all main products for a given Business Unit combining:
+ * - Revenue metrics: POST /subscription_revenue/metrics?level=product (revenue, average revenue)
+ * - Churn metrics: POST /analytics/churn?level=main_product (total customers, churn rate per product)
+ *
+ * Uses churn API for customer counts and churn rates (consolidates data sources)
  */
 export const useProductsInBU = (buId: string | null): ProductsInBUResult => {
   const { isAuthenticated, localToken } = useAuth();
   const dateRange = useDateRangeStore(state => state.dateRange);
+
+  // Get division filter from store for accurate filtering
+  const divisionName = useSelectedDivisionStore(state => state.selectedDivisionName);
+
+  // Get product-level churn data with parent filters (includes total_customers and churn_rate per product)
+  const { products: productChurnData, isLoading: churnLoading } = useProductChurnRisk(buId, divisionName);
 
   const { data: apiData, isLoading } = useQuery({
     queryKey: ['products-in-bu', buId, dateRange.startMonth, dateRange.endMonth, isAuthenticated],
@@ -43,7 +54,7 @@ export const useProductsInBU = (buId: string | null): ProductsInBUResult => {
       const data = await fetchRevenueMetrics(
         'product',
         undefined, // no extra dimensions
-        ['total_revenue', 'total_customer', 'average_revenue'], // Request metrics
+        ['total_revenue', 'average_revenue'], // Request metrics (removed total_customer - using churn API instead)
         filters
       );
 
@@ -54,26 +65,34 @@ export const useProductsInBU = (buId: string | null): ProductsInBUResult => {
   });
 
   const data = useMemo(() => {
-    if (!apiData || isLoading) return [];
+    if (!apiData || isLoading || churnLoading) return [];
+
+    // Create a map of churn data for quick lookup
+    const churnMap = productChurnData.reduce((map, product) => {
+      map[product.name] = {
+        totalCustomers: product.totalCustomers,
+        churnRate: product.churnRate
+      };
+      return map;
+    }, {} as Record<string, { totalCustomers: number; churnRate: number }>);
 
     return apiData.map(item => {
-      // Calculate simplified risk/trend
-      // Note: Real API might not return churn_rate yet, so we mock risk for now or set to 0
       const revenue = item.total_revenue || 0;
-      const churnRate = 0; // TODO: Fetch from Churn API if needed
-      const risk = 0; // TODO: Calculate risk
+      const productName = item.product_name || 'Unknown';
+      const churnData = churnMap[productName];
+      const churnRate = churnData?.churnRate || 0;
 
       return {
-        id: item.product_name || 'Unknown', // Product Name is the ID
-        name: item.product_name || 'Unknown',
+        id: productName, // Product Name is the ID
+        name: productName,
         revenue: Math.round(revenue / 1000), // Thousands
-        churn: churnRate,
-        risk: risk,
+        churn: churnRate, // From churn API
+        risk: churnRate >= 10 ? 1 : churnRate >= 5 ? 0.5 : 0, // Simple risk calculation based on churn rate
         trend: 'neutral', // Placeholder
         category: 'General'
       } as Product;
     }).sort((a, b) => b.revenue - a.revenue);
-  }, [apiData, isLoading]);
+  }, [apiData, productChurnData, isLoading, churnLoading]);
 
   return { data };
 };

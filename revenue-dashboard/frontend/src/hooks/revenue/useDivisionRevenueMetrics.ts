@@ -16,6 +16,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { fetchRevenueMetrics } from '@/services/api/backendApi';
+import { useBUChurnData } from '@/hooks/churn/useBUChurnData';
 import { useDateRangeStore } from '@/store/dateRangeStore';
 import { toRevenueFilter, isDateRangeValid } from '@/utils/dateRange';
 
@@ -32,6 +33,9 @@ interface DivisionRevenueMetrics {
 export function useDivisionRevenueMetrics(divisionName: string | null | undefined): DivisionRevenueMetrics {
   // Get date range from global store
   const dateRange = useDateRangeStore(state => state.dateRange);
+
+  // Fetch churn data to get total customers (consolidates to use churn API which includes total_customers)
+  const { data: buChurnData, isLoading: churnLoading } = useBUChurnData(divisionName || null);
 
   // React Query - fetches and caches data per division and date range
   const { data, isLoading, error } = useQuery({
@@ -53,7 +57,7 @@ export function useDivisionRevenueMetrics(divisionName: string | null | undefine
       const apiData = await fetchRevenueMetrics(
         'division',
         undefined, // no extra dimensions
-        ['total_revenue', 'total_customer', 'total_product', 'total_bu', 'average_revenue'],
+        ['total_revenue', 'total_product', 'total_bu', 'average_revenue'],
         filters
       );
 
@@ -68,7 +72,6 @@ export function useDivisionRevenueMetrics(divisionName: string | null | undefine
 
       return {
         totalRevenue: divisionData.total_revenue || 0,
-        totalCustomers: divisionData.total_customer || 0,
         totalProducts: divisionData.total_product || 0,
         totalBusinessUnits: divisionData.total_bu || 0,
         averageRevenue: divisionData.average_revenue || 0,
@@ -79,14 +82,17 @@ export function useDivisionRevenueMetrics(divisionName: string | null | undefine
     gcTime: 30 * 60 * 1000,    // 30 minutes (formerly cacheTime)
   });
 
+  // Calculate total customers from churn API data
+  const totalCustomers = buChurnData.reduce((sum, bu) => sum + bu.totalCustomers, 0);
+
   // Return metrics with loading and error states
   return {
     totalRevenue: data?.totalRevenue || 0,
-    totalCustomers: data?.totalCustomers || 0,
+    totalCustomers, // From churn API (sum of all BU total_customers)
     totalProducts: data?.totalProducts || 0,
     totalBusinessUnits: data?.totalBusinessUnits || 0,
     averageRevenue: data?.averageRevenue || 0,
-    isLoading,
+    isLoading: isLoading || churnLoading,
     error: error instanceof Error ? error : null,
   };
 }

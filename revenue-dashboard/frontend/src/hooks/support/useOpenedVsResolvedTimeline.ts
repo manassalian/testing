@@ -144,14 +144,14 @@ export function useOpenedVsResolvedTimeline(params: {
       const resolvedFilters = {
         ...baseFilters,
         Status: ["Resolved"],  // Filter for resolved cases
-        Resolved_YYYYMM: [startMonth, endMonth]  // BETWEEN [start, end]
+        Opened_YYYYMM: [startMonth, endMonth]  // ✅ CORRECT: Filter by opened date (metric groups by opened_yyyymm)
       };
 
       console.log('[useOpenedVsResolvedTimeline] Resolved filters:', resolvedFilters);
 
       const resolvedData = await fetchSupportCaseMetrics(
         level,
-        'resolved_yyyymm',  // Group by resolved month
+        'opened_yyyymm',  // ✅ CORRECT: Group by opened month (same as opened cases)
         resolvedFilters
       );
 
@@ -182,7 +182,7 @@ export function useOpenedVsResolvedTimeline(params: {
 
       // Populate resolved counts
       resolvedData.forEach(item => {
-        const month = item.resolved_yyyymm;
+        const month = item.opened_yyyymm;  // ✅ CORRECT: Get opened month (both grouped by opened)
         if (month && timelineMap.has(month)) {
           const entry = timelineMap.get(month)!;
           entry.resolved = item.total_support_tickets || 0;

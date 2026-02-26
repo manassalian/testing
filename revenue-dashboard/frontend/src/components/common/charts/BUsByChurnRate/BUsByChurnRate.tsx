@@ -48,12 +48,14 @@ const CustomXAxisTick = (props: any) => {
 };
 
 const BUsByChurnRate: React.FC<BUsByChurnRateProps> = ({ divisionName, height = '100%' }) => {
-    // Note: For division level analysis, we're showing overall BU churn rates
-    // A full implementation would fetch BU-specific churn rates from the backend
-    const { churnRatePercent, isLoading, error } = useBUChurnData(null);
+    // Fetch BU-level churn data for the division
+    const { data: buList, churnRatePercent, isLoading, error } = useBUChurnData(divisionName);
 
-    // Placeholder data - in production, this would come from BU-specific API
-    const data: BUChurnData[] = [];
+    // Transform hook data to chart format
+    const data: BUChurnData[] = buList.map(bu => ({
+        name: bu.name,
+        churnRate: bu.churnRate,
+    }));
 
     const getRiskColor = (rate: number) => {
         if (rate >= 15) return '#03045e'; // high

@@ -10,16 +10,17 @@ import { formatRevenue } from '@/utils/formatters';
  * Returns KPI data for a specific Division using real API data
  *
  * Fetches from:
- * - POST /subscription_revenue/metrics?level=division (revenue metrics)
+ * - POST /subscription_revenue/metrics?level=division (revenue, products, business units, average revenue)
+ * - POST /analytics/churn?level=business_unit (total customers - sum of all BUs)
  * - POST /support_case/metric-report?level=division (support metrics)
  *
  * Shows:
- * - Total Revenue
- * - Average Revenue
- * - Total Customers
- * - Total Business Units
- * - Total Products
- * - Support Tickets (with resolution rate)
+ * - Total Revenue (from Revenue API)
+ * - Average Revenue (from Revenue API)
+ * - Total Customers (from Churn API - sum of all BU total_customers)
+ * - Total Business Units (from Revenue API)
+ * - Total Products (from Revenue API)
+ * - Support Tickets (from Support API, with resolution rate)
  */
 
 interface UseDivisionKPIsProps {

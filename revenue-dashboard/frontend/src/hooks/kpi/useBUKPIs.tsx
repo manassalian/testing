@@ -9,9 +9,12 @@ import { formatRevenue } from '@/utils/formatters';
  * useBUKPIs - Business Unit-level KPI data hook
  * Returns KPI data for a specific Business Unit using real API data
  *
- * Fetches from: POST /subscription_revenue/metrics?level=bu
- * With filter: {"bu_id": ["BU_300210"]}
+ * Fetches from:
+ * - POST /subscription_revenue/metrics?level=bu (revenue, products, average revenue)
+ * - POST /analytics/churn?level=main_product (total customers - sum of all product total_customers)
+ * - POST /support_case/metric-report?level=bu (support metrics)
  *
+ * Uses churn API for customer counts (consolidates data sources)
  * PRD Section 5.2: BU Dashboard Scorecards
  */
 

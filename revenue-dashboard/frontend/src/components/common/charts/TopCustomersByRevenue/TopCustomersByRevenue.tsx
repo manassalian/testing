@@ -16,6 +16,7 @@ interface TopCustomersByRevenueProps {
     subProductName?: string | null;
     itemProductName?: string | null;
     height?: string | number;
+    onCustomerSelect?: (customerId: string) => void;
 }
 
 const CustomXAxisTick = (props: any) => {
@@ -49,7 +50,8 @@ const TopCustomersByRevenue: React.FC<TopCustomersByRevenueProps> = ({
     productName,
     subProductName,
     itemProductName,
-    height = 580
+    height = 580,
+    onCustomerSelect
 }) => {
     // Use the existing useTopCustomers hook with appropriate filters
     const { data, isLoading } = useTopCustomers({
@@ -79,7 +81,9 @@ const TopCustomersByRevenue: React.FC<TopCustomersByRevenueProps> = ({
     };
 
     // Transform data for chart - Take Top 6 for better straight label fit
+    // Preserve customerId for drill-down capability
     const chartData = (data || []).slice(0, 6).map(customer => ({
+        id: customer.id,
         name: customer.name,
         revenue: customer.revenue
     }));
@@ -106,6 +110,13 @@ const TopCustomersByRevenue: React.FC<TopCustomersByRevenueProps> = ({
         return null;
     };
 
+    const handleBarClick = (data: any) => {
+        if (onCustomerSelect && data.id) {
+            console.log('[TopCustomersByRevenue] 🔗 Bar clicked for customer:', data.id);
+            onCustomerSelect(data.id);
+        }
+    };
+
     return (
         <div className="h-full flex flex-col">
             <div className="flex-1 min-h-[480px]">
@@ -130,16 +141,19 @@ const TopCustomersByRevenue: React.FC<TopCustomersByRevenueProps> = ({
                             tickFormatter={(value) => `$${value}k`}
                             width={70}
                         />
-                        <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(0, 180, 216, 0.05)' }} />
+                        <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(0, 180, 216, 0.05)', cursor: 'pointer' }} />
                         <Bar
                             dataKey="revenue"
                             radius={[6, 6, 0, 0]}
                             fill="#0096c7"
+                            isAnimationActive={true}
                         >
                             {chartData.map((entry, index) => (
                                 <Cell
                                     key={`cell-${index}`}
                                     fill={getRevenueColor(index)}
+                                    onClick={() => handleBarClick(entry)}
+                                    style={{ cursor: onCustomerSelect ? 'pointer' : 'default' }}
                                 />
                             ))}
                         </Bar>

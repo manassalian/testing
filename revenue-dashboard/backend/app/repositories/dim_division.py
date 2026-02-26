@@ -1,12 +1,41 @@
 import logging
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, delete,func
+from sqlalchemy import select, delete,func,distinct,exists
 from typing import List, Optional
-from ..models.silver_layer import DimDivision,DimBU
+from ..models.silver_layer import DimDivision,DimBU,FactCustomerProductBU
 from ..schemas.dim_division import DimDivisionBase, DimDivisionCreate
 
 
 class DimDivisionRepository:
+
+    @classmethod
+    async def get_active_divisions(
+            cls, db: AsyncSession
+    ) -> List[DimDivisionBase]:
+        """
+        Fetch distinct divisions that have at least one BU
+        present in fact_customer_product_bu
+        """
+
+        try:
+            query = (
+                select(DimDivision)
+                .distinct()
+                .join(DimBU, DimBU.div_id == DimDivision.div_id)
+                .where(
+                    exists().where(
+                        FactCustomerProductBU.bu_id == DimBU.bu_id
+                    )
+                )
+                .where(DimDivision.division_name.isnot(None))
+            )
+
+            result = await db.execute(query)
+            return result.scalars().all()
+
+        except Exception as e:
+            logging.error(f"Failed to fetch active divisions: {e}")
+            return []
 
     @classmethod
     async def get_all_divisions(cls, db: AsyncSession) -> List[DimDivisionBase]:
