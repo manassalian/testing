@@ -157,7 +157,7 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
         });
 
         return { filteredData: processed, totalItems: filteredLength };
-    }, [searchQuery, productFilter, productItemFilter, buFilter, sortConfig, data]);
+    }, [searchQuery, productFilter, productItemFilter, sortConfig, data]);
 
     // Use external total items (from pagination) for display, not the filtered local count
     const displayTotalItems = externalTotalItems;

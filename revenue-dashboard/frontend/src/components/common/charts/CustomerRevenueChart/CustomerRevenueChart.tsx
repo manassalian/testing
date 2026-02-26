@@ -12,6 +12,7 @@ import { useDateRangeStore } from '@/store/dateRangeStore';
 interface CustomerRevenueChartProps {
   customerId: string;
   height?: number | string;
+  productItem?: string | null;
 }
 
 const CHART_COLORS = {
@@ -22,12 +23,15 @@ const CHART_COLORS = {
   axisColor: '#64748b',
 };
 
-export const CustomerRevenueChart: React.FC<CustomerRevenueChartProps> = ({ customerId, height = 300 }) => {
+export const CustomerRevenueChart: React.FC<CustomerRevenueChartProps> = ({ customerId, height = 300, productItem }) => {
   const dateRange = useDateRangeStore(state => state.dateRange);
   const { data: monthlyRevenueData } = useCustomerMonthlyRevenue(
     customerId,
     dateRange.startMonth,
-    dateRange.endMonth
+    dateRange.endMonth,
+    null,  // bu
+    null,  // product
+    productItem  // ✅ Now passes productItem filter
   );
 
   const chartData = useMemo(() => {

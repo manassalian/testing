@@ -272,7 +272,7 @@ export const CustomerIntelligenceView: React.FC = () => {
                             >
                                 <option value="">All BUs</option>
                                 {businessUnitsList.map((bu: any) => (
-                                    <option key={bu.bu_id || bu.id} value={bu.bu_id || bu.id}>
+                                    <option key={bu.bu_id || bu.id} value={bu.bu_name || bu.name}>
                                         {bu.bu_name || bu.name}
                                     </option>
                                 ))}

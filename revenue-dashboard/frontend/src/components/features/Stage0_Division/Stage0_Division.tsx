@@ -21,7 +21,7 @@ const MonthlyTicketsRaised = lazy(() => import('@/components/common/charts/Month
 const ChannelUsage = lazy(() => import('@/components/common/charts/ChannelUsage/ChannelUsage'));
 const CaseStatusDonut = lazy(() => import('@/components/common/charts/CaseStatusDonut/CaseStatusDonut'));
 const OpenedVsResolvedTimeline = lazy(() => import('@/components/common/charts/OpenedVsResolvedTimeline/OpenedVsResolvedTimeline'));
-const BacklogTrend = lazy(() => import('@/components/common/charts/BacklogTrend/BacklogTrend'));
+// const BacklogTrend = lazy(() => import('@/components/common/charts/BacklogTrend/BacklogTrend'));
 
 import { ChartLoader } from '@/components/common';
 

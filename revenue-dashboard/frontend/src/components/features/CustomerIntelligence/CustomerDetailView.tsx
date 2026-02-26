@@ -89,7 +89,9 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({ customer
   const [activeTab, setActiveTab] = useState('revenue');
   const [loadedTabs, setLoadedTabs] = useState<Set<string>>(new Set(['revenue']));
 
-  // Product Item filter
+  // Filter states for drill-down
+  const [buFilter, setBUFilter] = useState<string | null>(null);
+  const [productFilter, setProductFilter] = useState<string | null>(null);
   const [productItemFilter, setProductItemFilter] = useState<string | null>(initialProductItem || null);
 
   // Fetch customer data with date range and drill-down filters
@@ -320,7 +322,7 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({ customer
                 <BentoGridItem size="12x4" title="Monthly Revenue Trend" description="Customer revenue over selected period" showHeader noPadding>
                   <div className="h-full w-full p-4">
                     <Suspense fallback={<ChartLoader />}>
-                      <CustomerRevenueChart customerId={customerId} height="100%" />
+                      <CustomerRevenueChart customerId={customerId} height="100%" productItem={productItemFilter} />
                     </Suspense>
                   </div>
                 </BentoGridItem>
