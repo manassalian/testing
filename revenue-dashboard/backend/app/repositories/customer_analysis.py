@@ -47,6 +47,8 @@ class CustomerAnalysisRepository:
             # Map sort_by to aggregated columns
             sort_map = {
                 "total_revenue": func.sum(SubscriptionRevenueLabeled.Revenue),
+                "division_count": func.count(distinct(SubscriptionRevenueLabeled.Division)),
+                "business_unit_count": func.count(distinct(SubscriptionRevenueLabeled.Business_Unit)),
                 "product_count": func.count(distinct(SubscriptionRevenueLabeled.Main_Product_Name)),
                 "product_item_count": func.count(distinct(SubscriptionRevenueLabeled.Product_Item_Name)),
             }
@@ -62,6 +64,18 @@ class CustomerAnalysisRepository:
                 select(
                     SubscriptionRevenueLabeled.Customer.label("customer"),
                     SubscriptionRevenueLabeled.Customer_Name.label("customer_name"),
+                    func.array_agg(
+                        distinct(SubscriptionRevenueLabeled.Division)
+                    ).label("divisions"),
+                    func.count(
+                        distinct(SubscriptionRevenueLabeled.Division)
+                    ).label("division_count"),
+                    func.array_agg(
+                        distinct(SubscriptionRevenueLabeled.Business_Unit)
+                    ).label("business_units"),
+                    func.count(
+                        distinct(SubscriptionRevenueLabeled.Business_Unit)
+                    ).label("business_unit_count"),
                     func.count(
                         distinct(SubscriptionRevenueLabeled.Main_Product_Name)
                     ).label("product_count"),
