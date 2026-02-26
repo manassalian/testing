@@ -139,6 +139,10 @@ class CustomerAnalysisRepository:
                 {
                     "customer": row.customer,
                     "customer_name": row.customer_name,
+                    "divisions": row.divisions or [],
+                    "division_count": row.division_count,
+                    "business_units": row.business_units or [],
+                    "business_unit_count": row.business_unit_count,
                     "product_count": row.product_count,
                     "products": row.products or [],
                     "product_item_count": row.product_item_count,
@@ -200,7 +204,7 @@ class CustomerAnalysisRepository:
                         SubscriptionRevenueLabeled.Customer.label("customer"),
                         SubscriptionRevenueLabeled.Customer_Name.label("customer_name"),
                         month_col.label("month"),  # cast month in select as well
-                        func.sum(SubscriptionRevenueLabeled.Revenue).label("total_revenue"),
+                        func.sum(SubscriptionRevenueLabeled.Revenue).label("total_revenue")
                     )
                     .where(and_(*filters))
                     .group_by(

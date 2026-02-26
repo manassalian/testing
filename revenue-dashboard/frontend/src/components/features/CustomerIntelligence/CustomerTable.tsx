@@ -6,6 +6,10 @@ import { cn } from '@/utils/classnames';
 export interface CustomerRevenueRow {
     customer: string;
     customer_name: string;
+    divisions?: string[];       // ✅ Business divisions (array)
+    division_count?: number;    // ✅ Division count
+    business_units?: string[];  // ✅ Business units (array)
+    business_unit_count?: number; // ✅ Business unit count
     product_count: number;
     products: string[];
     product_item_count: number;
@@ -239,6 +243,18 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
                                         {sortConfig?.key === 'customer_name' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
                                     </div>
                                 </th>
+                                <th className="px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-slate-700 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('division')}>
+                                    <div className="flex items-center gap-2">
+                                        Division
+                                        {sortConfig?.key === 'division' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
+                                    </div>
+                                </th>
+                                <th className="px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-slate-700 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('bu')}>
+                                    <div className="flex items-center gap-2">
+                                        Business Unit
+                                        {sortConfig?.key === 'bu' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
+                                    </div>
+                                </th>
                                 <th className="px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-slate-700 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('products')}>
                                     <div className="flex items-center gap-2">
                                         Products
@@ -290,6 +306,38 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
                                             </td>
                                             <td className="px-6 py-4 align-middle">
                                                 <div className="flex flex-wrap gap-1.5">
+                                                    {customer.divisions && customer.divisions.length > 0 ? (
+                                                        customer.divisions.slice(0, 1).map(d => (
+                                                            <span key={d} className="px-3 py-1.5 rounded-lg border text-[12px] font-medium whitespace-nowrap bg-purple-50 border-purple-200 text-purple-700">
+                                                                {d}
+                                                            </span>
+                                                        ))
+                                                    ) : (
+                                                        <span className="text-slate-400">—</span>
+                                                    )}
+                                                    {customer.divisions && customer.divisions.length > 1 && (
+                                                        <span className="px-2.5 py-1.5 text-[11px] font-medium text-slate-500">+{customer.divisions.length - 1}</span>
+                                                    )}
+                                                </div>
+                                            </td>
+                                            <td className="px-6 py-4 align-middle">
+                                                <div className="flex flex-wrap gap-1.5">
+                                                    {customer.business_units && customer.business_units.length > 0 ? (
+                                                        customer.business_units.slice(0, 1).map(bu => (
+                                                            <span key={bu} className="px-3 py-1.5 rounded-lg border text-[12px] font-medium whitespace-nowrap bg-indigo-50 border-indigo-200 text-indigo-700">
+                                                                {bu}
+                                                            </span>
+                                                        ))
+                                                    ) : (
+                                                        <span className="text-slate-400">—</span>
+                                                    )}
+                                                    {customer.business_units && customer.business_units.length > 1 && (
+                                                        <span className="px-2.5 py-1.5 text-[11px] font-medium text-slate-500">+{customer.business_units.length - 1}</span>
+                                                    )}
+                                                </div>
+                                            </td>
+                                            <td className="px-6 py-4 align-middle">
+                                                <div className="flex flex-wrap gap-1.5">
                                                     {customer.products.slice(0, 2).map(p => (
                                                         <span key={p} className="px-2.5 py-1 rounded-lg border text-[11px] font-medium whitespace-nowrap bg-blue-50 border-blue-200 text-blue-700">
                                                             {p}
@@ -325,9 +373,42 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
                                         {/* Expanded Details */}
                                         {isExpanded && (
                                             <tr className="bg-gradient-to-b from-brand-50/30 to-slate-50/50 border-b border-brand-100">
-                                                <td colSpan={6} className="p-0">
+                                                <td colSpan={8} className="p-0">
                                                     <div className="px-6 py-5 overflow-hidden animate-in slide-in-from-top-2 fade-in duration-200">
-                                                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                                        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                                                            <div className="space-y-3">
+                                                                <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600">Organization</div>
+                                                                <div className="space-y-2">
+                                                                    <div className="bg-white rounded-lg p-3 border border-slate-200">
+                                                                        <div className="text-[11px] text-slate-600 font-semibold uppercase mb-2">Divisions</div>
+                                                                        <div className="flex flex-wrap gap-1.5">
+                                                                            {customer.divisions && customer.divisions.length > 0 ? (
+                                                                                customer.divisions.map(d => (
+                                                                                    <span key={d} className="px-2.5 py-1 rounded-lg border text-[11px] font-medium bg-purple-50 border-purple-200 text-purple-700">
+                                                                                        {d}
+                                                                                    </span>
+                                                                                ))
+                                                                            ) : (
+                                                                                <span className="text-slate-400">—</span>
+                                                                            )}
+                                                                        </div>
+                                                                    </div>
+                                                                    <div className="bg-white rounded-lg p-3 border border-slate-200">
+                                                                        <div className="text-[11px] text-slate-600 font-semibold uppercase mb-2">Business Units</div>
+                                                                        <div className="flex flex-wrap gap-1.5">
+                                                                            {customer.business_units && customer.business_units.length > 0 ? (
+                                                                                customer.business_units.map(bu => (
+                                                                                    <span key={bu} className="px-2.5 py-1 rounded-lg border text-[11px] font-medium bg-indigo-50 border-indigo-200 text-indigo-700">
+                                                                                        {bu}
+                                                                                    </span>
+                                                                                ))
+                                                                            ) : (
+                                                                                <span className="text-slate-400">—</span>
+                                                                            )}
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
                                                             <div className="space-y-3">
                                                                 <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600">All Products</div>
                                                                 <div className="flex flex-wrap gap-2">
@@ -391,8 +472,34 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
                                             <div className="text-[13px] font-bold text-slate-900 leading-tight mb-1 group-hover:text-brand-700 transition-colors">
                                                 {customer.customer_name}
                                             </div>
-                                            <div className="text-[11px] font-mono text-slate-500">
+                                            <div className="text-[11px] font-mono text-slate-500 mb-2">
                                                 {customer.customer}
+                                            </div>
+                                            <div className="flex flex-wrap gap-2">
+                                                {customer.divisions && customer.divisions.length > 0 && (
+                                                    <>
+                                                        {customer.divisions.slice(0, 1).map(d => (
+                                                            <span key={d} className="px-2.5 py-1 rounded-lg border text-[11px] font-medium bg-purple-50 border-purple-200 text-purple-700">
+                                                                {d}
+                                                            </span>
+                                                        ))}
+                                                        {customer.divisions.length > 1 && (
+                                                            <span className="px-2.5 py-1 text-[10px] font-medium text-slate-500">+{customer.divisions.length - 1} div</span>
+                                                        )}
+                                                    </>
+                                                )}
+                                                {customer.business_units && customer.business_units.length > 0 && (
+                                                    <>
+                                                        {customer.business_units.slice(0, 1).map(bu => (
+                                                            <span key={bu} className="px-2.5 py-1 rounded-lg border text-[11px] font-medium bg-indigo-50 border-indigo-200 text-indigo-700">
+                                                                {bu}
+                                                            </span>
+                                                        ))}
+                                                        {customer.business_units.length > 1 && (
+                                                            <span className="px-2.5 py-1 text-[10px] font-medium text-slate-500">+{customer.business_units.length - 1} bu</span>
+                                                        )}
+                                                    </>
+                                                )}
                                             </div>
                                         </div>
                                     </div>

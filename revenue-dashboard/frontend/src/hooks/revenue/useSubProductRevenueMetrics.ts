@@ -51,11 +51,11 @@ export function useSubProductRevenueMetrics(subProductName: string | null | unde
         console.log('[useSubProductRevenueMetrics] Adding date filter:', filters.date_key);
       }
 
-      // Fetch sub-product-level aggregated metrics
+      // Fetch sub-product-level aggregated metrics (total_customer comes from Churn API instead)
       const apiData = await fetchRevenueMetrics(
         'sub_product',
         undefined,
-        ['total_revenue', 'total_customer', 'total_product_item', 'average_revenue'],
+        ['total_revenue', 'total_product_item', 'average_revenue'],
         filters
       );
 

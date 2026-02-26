@@ -10,7 +10,6 @@ interface DivisionStats {
     risk: string;
     businessUnits: number;
     products: number;
-    customers: number;
     averageRevenue: number;
 }
 
@@ -24,7 +23,12 @@ interface Division {
  * Custom hook for divisions data with React Query caching
  *
  * Fetches Division-level revenue metrics from POST /subscription_revenue/metrics?level=division
- * Returns: division_name, total_revenue, total_customer, total_product, total_bu, average_revenue
+ * Returns: division_name, total_revenue, total_product, total_bu, average_revenue
+ *
+ * ✅ OPTIMIZED:
+ * - Does NOT request total_customer (use useChurnData for authoritative customer counts)
+ * - Uses backend-calculated average_revenue (not frontend calculation)
+ * - Only requests metrics that are displayed in DivisionCards UI
  *
  * React Query caching: 5 min staleTime, 30 min gcTime
  */
@@ -38,7 +42,7 @@ export const useDivisions = (): Division[] => {
             const data = await fetchRevenueMetrics(
                 'division',
                 undefined,
-                ['total_revenue', 'total_customer', 'total_product', 'total_bu', 'average_revenue'],
+                ['total_revenue', 'total_product', 'total_bu', 'average_revenue'],
                 filters
             );
             return data;
@@ -70,7 +74,6 @@ export const useDivisions = (): Division[] => {
                     risk: 'Low',
                     businessUnits: div.total_bu || 0,
                     products: div.total_product || 0,
-                    customers: div.total_customer || 0,
                     averageRevenue: div.average_revenue || 0
                 }
             };

@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { BentoGrid, BentoGridItem } from '@/components/common/layout/BentoGrid';
 import { KPIGrid } from '@/components/common/widgets/KPICard';
 import { KPILoader } from '@/components/common/loaders';
-import { useCustomerMonthlyRevenue, useCustomerChurnPredictions, useCustomerCaseStatusDistribution, useCustomerOpenCasesTimeline, useCustomerResolvedCasesTimeline } from '@/hooks/useCustomerDetail';
+import { useCustomerMonthlyRevenue, useCustomerChurnPredictions, useCustomerCaseStatusDistribution, useCustomerTotalCases, useCustomerOpenCasesCount } from '@/hooks/useCustomerDetail';
 import { useDateRangeStore } from '@/store/dateRangeStore';
 import { RESPONSIVE_CONFIG } from '@/config/responsive.config';
 import DateRangeFilter from '@/components/common/widgets/DateRangeFilter/DateRangeFilter';
@@ -119,8 +119,8 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({ customer
   // ✅ ONLY fetch support case data when customerName is populated (after monthlyRevenueData loads)
   const shouldFetchCases = !isLoadingRevenue && !!customerName;
 
-  // Fetch three separate support case datasets with date range and drill-down filters
-  const { data: caseStatusData, isLoading: isLoadingCaseStatus } = useCustomerCaseStatusDistribution(
+  // ✅ DEDICATED KPI CALLS: Total cases and open cases with date filter
+  const { data: totalCasesData, isLoading: isLoadingTotalCases } = useCustomerTotalCases(
     shouldFetchCases ? customerName : '',
     dateRange.startMonth,
     dateRange.endMonth,
@@ -128,15 +128,7 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({ customer
     null,
     productItemFilter
   );
-  const { data: openCasesData, isLoading: isLoadingOpenCases } = useCustomerOpenCasesTimeline(
-    shouldFetchCases ? customerName : '',
-    dateRange.startMonth,
-    dateRange.endMonth,
-    null,
-    null,
-    productItemFilter
-  );
-  const { data: resolvedCasesData, isLoading: isLoadingResolvedCases } = useCustomerResolvedCasesTimeline(
+  const { data: openCasesData, isLoading: isLoadingOpenCases } = useCustomerOpenCasesCount(
     shouldFetchCases ? customerName : '',
     dateRange.startMonth,
     dateRange.endMonth,
@@ -145,15 +137,21 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({ customer
     productItemFilter
   );
 
-  // Combine all support case data for KPI calculations
+  // ✅ CHART DATA: Case status distribution with date filter from store
+  const { data: caseStatusData, isLoading: isLoadingCaseStatus } = useCustomerCaseStatusDistribution(
+    shouldFetchCases ? customerName : '',
+    dateRange.startMonth,
+    dateRange.endMonth,
+    null,
+    null,
+    productItemFilter
+  );
+
+  // Wrap case status data for chart display
   const supportCaseData = {
-    data: [
-      ...(caseStatusData?.data || []),
-      ...(openCasesData?.data || []),
-      ...(resolvedCasesData?.data || [])
-    ]
+    data: caseStatusData?.data || []
   };
-  const isLoadingSupport = isLoadingCaseStatus || isLoadingOpenCases || isLoadingResolvedCases;
+  const isLoadingSupport = isLoadingTotalCases || isLoadingOpenCases || isLoadingCaseStatus;
 
   // Smart prefetch: Load active tab first, then background load others after delay
   useEffect(() => {
@@ -173,8 +171,9 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({ customer
     const avgRevenue = (monthlyRevenueData?.data && monthlyRevenueData.data.length > 0)
       ? totalRevenue / monthlyRevenueData.data.length
       : 0;
-    const totalCases = supportCaseData?.data?.length || 0;
-    const openCases = supportCaseData?.data?.filter(c => c.Status === 'Open').length || 0;
+    // ✅ Use dedicated KPI hooks for accurate counts with date filter
+    const totalCases = totalCasesData?.total_cases || 0;
+    const openCases = openCasesData?.open_cases || 0;
     const highRiskProducts = churnData?.records?.filter(r => r.risk_score_category === 'High Risk').length || 0;
 
     return [
@@ -209,7 +208,7 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({ customer
         id: 'customer-open-cases',
         label: 'Open Cases',
         value: isLoadingSupport ? <KPILoader /> : openCases.toLocaleString(),
-        trend: `${((openCases / totalCases) * 100).toFixed(0)}% open`,
+        trend: `${totalCases > 0 ? ((openCases / totalCases) * 100).toFixed(0) : '0'}% open`,
         trendUp: false,
         icon: AlertCircle,
         color: 'amber' as const,
@@ -224,7 +223,7 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({ customer
         color: 'violet' as const,
       },
     ];
-  }, [monthlyRevenueData, supportCaseData, churnData, isLoadingRevenue, isLoadingSupport, isLoadingChurn]);
+  }, [monthlyRevenueData, totalCasesData, openCasesData, churnData, isLoadingRevenue, isLoadingSupport, isLoadingChurn]);
 
   // Process churn data for table (only needed for the inline table, not chart)
   const churnTableData = useMemo(() => {

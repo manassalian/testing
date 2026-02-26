@@ -129,6 +129,10 @@ export async function deleteCustomer(customerKey: string): Promise<void> {
 export interface CustomerRevenueRow {
   customer: string;
   customer_name: string;
+  divisions?: string[];        // ✅ Business divisions (array)
+  division_count?: number;     // ✅ Division count
+  business_units?: string[];   // ✅ Business units (array)
+  business_unit_count?: number; // ✅ Business unit count
   product_count: number;
   products: string[];
   product_item_count: number;
@@ -368,10 +372,121 @@ export interface CustomerCaseQueryResponse {
 }
 
 /**
+ * Fetch total support cases count for a customer with date filter
+ * POST /customer_analysis/customers/case/query
+ *
+ * **KPI METRIC**: Returns total case count across all statuses within date range
+ *
+ * @param account_name - Customer account name
+ * @param start_month - Start month (YYYYMM format)
+ * @param end_month - End month (YYYYMM format)
+ * @param bu - Optional: Business Unit filter (drill-down context)
+ * @param product - Optional: Product filter (drill-down context)
+ * @param productItem - Optional: Product Item filter (drill-down context)
+ * @returns Total case count
+ */
+export interface TotalCasesResponse {
+  total_cases: number;
+}
+
+export async function fetchCustomerTotalCases(
+  account_name: string,
+  start_month: number,
+  end_month: number,
+  bu?: string | null,
+  product?: string | null,
+  productItem?: string | null
+): Promise<TotalCasesResponse> {
+  console.log('[fetchCustomerTotalCases] Fetching for customer:', account_name, {start_month, end_month, bu, product, productItem});
+
+  const payload: any = {
+    Account_Name: account_name,
+    Opened_YYYYMM_start: start_month,
+    Opened_YYYYMM_end: end_month,
+    group_by: [],  // No grouping, just aggregated count
+    // Apply drill-down filters if provided
+    ...(bu && { ServiceBusinessUnit: bu }),
+    ...(product && { MainProductName: product }),
+    ...(productItem && { ProductItemName: productItem }),
+  };
+
+  const response = await apiFetch(
+    '/customer_analysis/customers/case/query',
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }
+  );
+
+  const data = Array.isArray(response) ? response : ((response as any)?.data || []);
+  const totalCases = data.reduce((sum: number, row: any) => sum + (row.case_count || 0), 0);
+
+  console.log('[fetchCustomerTotalCases] ✅ Total cases:', totalCases);
+  return { total_cases: totalCases };
+}
+
+/**
+ * Fetch open support cases count for a customer with date filter
+ * POST /customer_analysis/customers/case/query
+ *
+ * **KPI METRIC**: Returns count of open cases within date range
+ *
+ * @param account_name - Customer account name
+ * @param start_month - Start month (YYYYMM format)
+ * @param end_month - End month (YYYYMM format)
+ * @param bu - Optional: Business Unit filter (drill-down context)
+ * @param product - Optional: Product filter (drill-down context)
+ * @param productItem - Optional: Product Item filter (drill-down context)
+ * @returns Open cases count
+ */
+export interface OpenCasesResponse {
+  open_cases: number;
+}
+
+export async function fetchCustomerOpenCasesCount(
+  account_name: string,
+  start_month: number,
+  end_month: number,
+  bu?: string | null,
+  product?: string | null,
+  productItem?: string | null
+): Promise<OpenCasesResponse> {
+  console.log('[fetchCustomerOpenCasesCount] Fetching for customer:', account_name, {start_month, end_month, bu, product, productItem});
+
+  const payload: any = {
+    Account_Name: account_name,
+    Status: 'Open',
+    Opened_YYYYMM_start: start_month,
+    Opened_YYYYMM_end: end_month,
+    group_by: [],  // No grouping, just aggregated count
+    // Apply drill-down filters if provided
+    ...(bu && { ServiceBusinessUnit: bu }),
+    ...(product && { MainProductName: product }),
+    ...(productItem && { ProductItemName: productItem }),
+  };
+
+  const response = await apiFetch(
+    '/customer_analysis/customers/case/query',
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }
+  );
+
+  const data = Array.isArray(response) ? response : ((response as any)?.data || []);
+  const openCases = data.reduce((sum: number, row: any) => sum + (row.case_count || 0), 0);
+
+  console.log('[fetchCustomerOpenCasesCount] ✅ Open cases:', openCases);
+  return { open_cases: openCases };
+}
+
+/**
  * Fetch support cases for a specific customer - Case Status Distribution
  * POST /customer_analysis/customers/case/query
  *
  * @param account_name - Customer account name (e.g., "Psykolog Louise H. Westergaard")
+ * @param start_month - Start month (YYYYMM format) - Optional
+ * @param end_month - End month (YYYYMM format) - Optional
  * @param bu - Optional: Business Unit filter (drill-down context)
  * @param product - Optional: Product filter (drill-down context)
  * @param productItem - Optional: Product Item filter (drill-down context)
@@ -379,15 +494,20 @@ export interface CustomerCaseQueryResponse {
  */
 export async function fetchCustomerCaseStatusDistribution(
   account_name: string,
+  start_month?: number | null,
+  end_month?: number | null,
   bu?: string | null,
   product?: string | null,
   productItem?: string | null
 ): Promise<CustomerCaseQueryResponse> {
-  console.log('[fetchCustomerCaseStatusDistribution] Fetching for customer:', account_name, {bu, product, productItem});
+  console.log('[fetchCustomerCaseStatusDistribution] Fetching for customer:', account_name, {start_month, end_month, bu, product, productItem});
 
   const payload: any = {
     Account_Name: account_name,
     group_by: ["Status"],
+    // Apply date filters if provided
+    ...(start_month && { Opened_YYYYMM_start: start_month }),
+    ...(end_month && { Opened_YYYYMM_end: end_month }),
     // Apply drill-down filters if provided
     ...(bu && { ServiceBusinessUnit: bu }),
     ...(product && { MainProductName: product }),
@@ -489,9 +609,9 @@ export async function fetchCustomerResolvedCasesTimeline(
   const payload: any = {
     Account_Name: account_name,
     Status: 'Resolved',
-    Resolved_YYYYMM_start: start_month,
-    Resolved_YYYYMM_end: end_month,
-    group_by: ["Resolved_YYYYMM"],
+    Opened_YYYYMM_start: start_month,
+    Opened_YYYYMM_end: end_month,
+    group_by: ["Opened_YYYYMM"],
     // Apply drill-down filters if provided
     ...(bu && { ServiceBusinessUnit: bu }),
     ...(product && { MainProductName: product }),

@@ -3,10 +3,13 @@
  *
  * Fetches overall portfolio revenue metrics with React Query caching
  * POST /subscription_revenue/metrics?level=overall
- * Returns total_revenue and total_customer for the entire portfolio
+ * Returns total_revenue and average_revenue for the entire portfolio
+ *
+ * Note: total_customer comes from Churn API (useChurnData) for consolidated data sourcing
  *
  * Features:
  * - Date range filtering via store (defaults to 6 months)
+ * - ✅ Uses backend-calculated average_revenue (not frontend calculation)
  * - Automatic caching (5 min fresh, 30 min retention)
  * - Instant back navigation (cached data)
  * - Background refetch for stale data
@@ -21,7 +24,7 @@ import { useAuth } from '@/contexts/AuthContext';
 
 interface OverallRevenueMetrics {
   totalRevenue: number;
-  totalCustomers: number;
+  averageRevenue: number;
   isLoading: boolean;
   error: Error | null;
 }
@@ -47,7 +50,7 @@ export function useOverallRevenueMetrics(): OverallRevenueMetrics {
       const apiData = await fetchRevenueMetrics(
         'overall',
         undefined, // no extra dimensions
-        ['total_revenue', 'total_customer'],
+        ['total_revenue', 'average_revenue'],  // ✅ total_customer comes from Churn API instead
         filters // Apply date range filter
       );
 
@@ -61,7 +64,7 @@ export function useOverallRevenueMetrics(): OverallRevenueMetrics {
 
       return {
         totalRevenue: overallData.total_revenue || 0,
-        totalCustomers: overallData.total_customer || 0,
+        averageRevenue: overallData.average_revenue || 0,
       };
     },
     // Only fetch when date range is valid
@@ -71,7 +74,7 @@ export function useOverallRevenueMetrics(): OverallRevenueMetrics {
   // Return metrics with loading and error states
   return {
     totalRevenue: data?.totalRevenue || 0,
-    totalCustomers: data?.totalCustomers || 0,
+    averageRevenue: data?.averageRevenue || 0,
     isLoading: isLoading || !isDateRangeValid(dateRange),  // Show loading if date range not ready
     error: error instanceof Error ? error : null,
   };

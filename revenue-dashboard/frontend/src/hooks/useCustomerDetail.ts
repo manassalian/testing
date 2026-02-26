@@ -12,9 +12,13 @@ import {
   fetchCustomerCaseStatusDistribution,
   fetchCustomerOpenCasesTimeline,
   fetchCustomerResolvedCasesTimeline,
+  fetchCustomerTotalCases,
+  fetchCustomerOpenCasesCount,
   CustomerMonthlyRevenueResponse,
   ChurnPredictionsResponse,
   CustomerCaseQueryResponse,
+  TotalCasesResponse,
+  OpenCasesResponse,
 } from '@/services/customer';
 
 /**
@@ -109,7 +113,7 @@ export function useCustomerCaseStatusDistribution(
 
   return useQuery({
     queryKey: ['customerCaseStatusDistribution', customerName, dates.startMonth, dates.endMonth, bu, product, productItem],
-    queryFn: () => fetchCustomerCaseStatusDistribution(customerName, bu, product, productItem),
+    queryFn: () => fetchCustomerCaseStatusDistribution(customerName, dates.startMonth, dates.endMonth, bu, product, productItem),
     enabled: !!customerName && !!dates.startMonth && !!dates.endMonth,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
@@ -166,6 +170,62 @@ export function useCustomerResolvedCasesTimeline(
   return useQuery({
     queryKey: ['customerResolvedCasesTimeline', customerName, dates.startMonth, dates.endMonth, bu, product, productItem],
     queryFn: () => fetchCustomerResolvedCasesTimeline(customerName, dates.startMonth, dates.endMonth, bu, product, productItem),
+    enabled: !!customerName && !!dates.startMonth && !!dates.endMonth,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+}
+
+/**
+ * ✅ KPI METRIC: Fetch total support cases count for a customer with date filter
+ * @param customerName - Customer name
+ * @param startMonth - Start month (YYYYMM format), uses default if not provided
+ * @param endMonth - End month (YYYYMM format), uses default if not provided
+ * @param bu - Optional: Business Unit filter (drill-down context)
+ * @param product - Optional: Product filter (drill-down context)
+ * @param productItem - Optional: Product Item filter (drill-down context)
+ */
+export function useCustomerTotalCases(
+  customerName: string,
+  startMonth?: number | null,
+  endMonth?: number | null,
+  bu?: string | null,
+  product?: string | null,
+  productItem?: string | null
+) {
+  // Use provided dates or default to last 12 months
+  const dates = (startMonth && endMonth) ? { startMonth, endMonth } : getDefaultDateRange();
+
+  return useQuery({
+    queryKey: ['customerTotalCases', customerName, dates.startMonth, dates.endMonth, bu, product, productItem],
+    queryFn: () => fetchCustomerTotalCases(customerName, dates.startMonth, dates.endMonth, bu, product, productItem),
+    enabled: !!customerName && !!dates.startMonth && !!dates.endMonth,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+}
+
+/**
+ * ✅ KPI METRIC: Fetch open support cases count for a customer with date filter
+ * @param customerName - Customer name
+ * @param startMonth - Start month (YYYYMM format), uses default if not provided
+ * @param endMonth - End month (YYYYMM format), uses default if not provided
+ * @param bu - Optional: Business Unit filter (drill-down context)
+ * @param product - Optional: Product filter (drill-down context)
+ * @param productItem - Optional: Product Item filter (drill-down context)
+ */
+export function useCustomerOpenCasesCount(
+  customerName: string,
+  startMonth?: number | null,
+  endMonth?: number | null,
+  bu?: string | null,
+  product?: string | null,
+  productItem?: string | null
+) {
+  // Use provided dates or default to last 12 months
+  const dates = (startMonth && endMonth) ? { startMonth, endMonth } : getDefaultDateRange();
+
+  return useQuery({
+    queryKey: ['customerOpenCasesCount', customerName, dates.startMonth, dates.endMonth, bu, product, productItem],
+    queryFn: () => fetchCustomerOpenCasesCount(customerName, dates.startMonth, dates.endMonth, bu, product, productItem),
     enabled: !!customerName && !!dates.startMonth && !!dates.endMonth,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });

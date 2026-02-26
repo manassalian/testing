@@ -1,3 +1,4 @@
+from numpy import average
 from sqlalchemy.ext.asyncio import AsyncSession
 from ..repositories.customer_analysis import (
     CustomerAnalysisRepository

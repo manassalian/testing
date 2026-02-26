@@ -51,9 +51,9 @@ export const CustomerSupportCases: React.FC<CustomerSupportCasesProps> = ({ cust
     // Process resolved cases data
     console.log('[CustomerSupportCases] resolvedCasesData:', resolvedCasesData);
     resolvedCasesData?.data?.forEach(caseItem => {
-      // Use Resolved_YYYYMM if available, handle missing field gracefully
-      const monthKey = caseItem.Resolved_YYYYMM
-        ? String(caseItem.Resolved_YYYYMM)
+      // Use Opened_YYYYMM if available, handle missing field gracefully
+      const monthKey = caseItem.Opened_YYYYMM
+        ? String(caseItem.Opened_YYYYMM)
         : '';
 
       if (monthKey && monthKey !== 'undefined') {
