@@ -59,7 +59,7 @@ async def initialize_database(engine):
         await create_subscription_revenue_labeled_table(engine)
         await create_rf_churn_predictions_table(engine)
         # await create_mv_case_data(engine)
-        # await create_mv_subscription_user_base(engine)
+        await create_mv_subscription_user_base(engine)
 
         logging.info("Database initialization completed successfully")
 
