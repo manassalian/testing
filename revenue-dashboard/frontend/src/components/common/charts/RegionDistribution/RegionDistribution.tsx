@@ -135,7 +135,11 @@ const RegionDistribution: React.FC<RegionDistributionProps> = ({ buId, productNa
         return num.toString();
     };
 
-    const formatRevenue = (rev: number) => `$${rev.toFixed(1)}M`;
+    const formatRevenue = (rev: number): string => {
+        if (rev >= 1000000) return `$${(rev / 1000000).toFixed(1)}M`;
+        if (rev >= 1000) return `$${(rev / 1000).toFixed(0)}K`;
+        return `$${rev.toFixed(0)}`;
+    };
 
     const selectedData = selectedCountry ? data.getCountryByCode(selectedCountry) : null;
     const isOtherSelected = selectedCountry && !data.topCountries.find(c => c.code === selectedCountry);

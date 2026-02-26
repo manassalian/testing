@@ -1,11 +1,12 @@
 /**
  * useBURevenueMetrics Hook
  *
- * Fetches revenue metrics for a SPECIFIC Business Unit using filters with React Query caching
- * POST /subscription_revenue/metrics?level=bu
- * Request body: {"BU": ["BU_300210"]}
+ * Fetches revenue metrics for a SPECIFIC Business Unit combining:
+ * - Revenue API: POST /subscription_revenue/metrics?level=bu (revenue, products, average revenue)
+ * - Churn API: POST /analytics/churn?level=main_product (total customers per product)
  *
  * Returns: total_revenue, total_customer, total_product, average_revenue for that BU
+ * Uses churn API for customer counts (consolidates data sources)
  *
  * React Query benefits:
  * - Automatic caching per BU (5 min fresh, 30 min retention)
@@ -16,7 +17,9 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { fetchRevenueMetrics } from '@/services/api/backendApi';
+import { useProductChurnRisk } from '@/hooks/churn/useProductChurnRisk';
 import { useDateRangeStore } from '@/store/dateRangeStore';
+import { useSelectedDivisionStore } from '@/store/selectedDivisionStore';
 import { toRevenueFilter, isDateRangeValid } from '@/utils/dateRange';
 
 interface BURevenueMetrics {
@@ -31,6 +34,12 @@ interface BURevenueMetrics {
 export function useBURevenueMetrics(buId: string | null | undefined): BURevenueMetrics {
   // Get date range from global store
   const dateRange = useDateRangeStore(state => state.dateRange);
+
+  // Get division filter from store for accurate filtering
+  const divisionName = useSelectedDivisionStore(state => state.selectedDivisionName);
+
+  // Get product-level customer counts from churn API with parent filters (includes total_customers per product in BU)
+  const { products: productChurnData, isLoading: churnLoading } = useProductChurnRisk(buId || null, divisionName);
 
   // React Query - fetches and caches data per BU and date range
   const { data, isLoading, error } = useQuery({
@@ -48,11 +57,11 @@ export function useBURevenueMetrics(buId: string | null | undefined): BURevenueM
 
       console.log('[useBURevenueMetrics] Filters:', filters);
 
-      // Fetch with BU and date filters
+      // Fetch with BU and date filters (removed total_customer - using churn API instead)
       const apiData = await fetchRevenueMetrics(
         'bu',
         undefined, // no extra dimensions
-        ['total_revenue', 'total_customer', 'total_product', 'average_revenue'],
+        ['total_revenue', 'total_product', 'average_revenue'],
         filters
       );
 
@@ -67,7 +76,6 @@ export function useBURevenueMetrics(buId: string | null | undefined): BURevenueM
 
       return {
         totalRevenue: buData.total_revenue || 0,
-        totalCustomers: buData.total_customer || 0,
         totalProducts: buData.total_product || 0,
         averageRevenue: buData.average_revenue || 0,
       };
@@ -77,13 +85,16 @@ export function useBURevenueMetrics(buId: string | null | undefined): BURevenueM
     gcTime: 30 * 60 * 1000,    // 30 minutes (formerly cacheTime)
   });
 
+  // Calculate total customers from churn API data (sum of all products in this BU)
+  const totalCustomers = productChurnData.reduce((sum, product) => sum + product.totalCustomers, 0);
+
   // Return metrics with loading and error states
   return {
     totalRevenue: data?.totalRevenue || 0,
-    totalCustomers: data?.totalCustomers || 0,
+    totalCustomers, // From churn API (sum of all product total_customers)
     totalProducts: data?.totalProducts || 0,
     averageRevenue: data?.averageRevenue || 0,
-    isLoading,
+    isLoading: isLoading || churnLoading,
     error: error instanceof Error ? error : null,
   };
 }

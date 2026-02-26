@@ -67,15 +67,17 @@ export const CustomerIntelligenceView: React.FC = () => {
         error: error
     });
 
-    // Extract filter options locally from customer data
+    // ✅ Extract filter options from actual customer data (only show what exists)
     const businessUnits = useMemo(() => {
         const units = new Set<string>();
-        customers.forEach(c => {
-            // Assuming customer data has bu info - adjust if needed
+        businessUnitsList.forEach((bu: any) => {
+            const buName = bu?.bu_name || bu?.name;
+            if (buName) units.add(buName);
         });
-        return Array.from(units);
-    }, [customers]);
+        return Array.from(units).sort();
+    }, [businessUnitsList]);
 
+    // ✅ Extract products from customer revenue data
     const products = useMemo(() => {
         const prods = new Set<string>();
         customers.forEach(c => {
@@ -84,6 +86,7 @@ export const CustomerIntelligenceView: React.FC = () => {
         return Array.from(prods).sort();
     }, [customers]);
 
+    // ✅ Extract product items from customer revenue data
     const productItems = useMemo(() => {
         const items = new Set<string>();
         customers.forEach(c => {

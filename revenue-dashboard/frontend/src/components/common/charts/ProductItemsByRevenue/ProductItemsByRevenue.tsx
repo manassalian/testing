@@ -3,15 +3,16 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { DollarSign } from 'lucide-react';
 import { formatRevenue } from '@/utils/formatters';
 import { useProductItemRevenue } from '@/hooks/useProductItemRevenueInSubProduct';
+import { useProductItemChurnRates } from '@/hooks/churn/useProductItemChurnRates';
 import { ChartLoader } from '@/components/common';
 
 /**
  * ProductItemsByRevenue - Bar chart showing product items ranked by revenue
- * PRD Section 5.4 - Sub-Product Dashboard Chart #2
+ * Displays Top 6 product items with revenue from subscription API + customer counts from churn API
  *
  * Uses real API data from:
- * POST /subscription_revenue/metrics?level=product_item
- * Body: { "sub_product_name": ["EG Care Premium"] } or { "product_name": ["Product A"] }
+ * - Revenue: POST /subscription_revenue/metrics?level=product_item
+ * - Customers: POST /analytics/churn?level=product_item (for accurate customer counts)
  */
 
 interface ProductItemRevenueData {
@@ -56,29 +57,46 @@ const ProductItemsByRevenue: React.FC<ProductItemsByRevenueProps> = ({ subProduc
         );
     };
 
-    // Fetch product items from API
-    const { productItems, isLoading } = useProductItemRevenue(subProductName, productName);
+    // Fetch product items revenue from Revenue API
+    const { productItems: revenueItems, isLoading: revenueLoading } = useProductItemRevenue(subProductName, productName);
 
-    console.log('[ProductItemsByRevenue] Product Items from hook:', {
-        count: productItems?.length,
-        isLoading,
-        firstProductItem: productItems?.[0]?.productItemName,
-        firstRevenue: productItems?.[0]?.revenue
+    // Fetch product items customer counts from Churn API (product_item level)
+    // NOTE: Stage 2 skips sub_product and goes directly to product_item level
+    const { productItems: churnItems, isLoading: churnLoading } = useProductItemChurnRates(productName, null);  // Pass productName, null for buId (gets from store)
+
+    console.log('[ProductItemsByRevenue] Product Items from hooks:', {
+        revenueCount: revenueItems?.length,
+        churnCount: churnItems?.length,
+        isLoading: revenueLoading || churnLoading,
+        firstProductItem: revenueItems?.[0]?.productItemName,
+        firstRevenue: revenueItems?.[0]?.revenue
     });
 
-    // Transform API data to chart format - Take Top 6 for spacing
+    // Transform and merge API data - Take Top 6 by revenue
     const data: ProductItemRevenueData[] = useMemo(() => {
-        if (!productItems || productItems.length === 0) {
+        if (!revenueItems || revenueItems.length === 0) {
             console.log('[ProductItemsByRevenue] No product items to display');
             return [];
         }
 
-        // Take top 6 product items by revenue
-        const chartData = productItems.slice(0, 6).map(item => ({
-            name: item.productItemName,
-            revenue: item.revenue / 1000, // Convert to thousands for chart Y-axis
-            displayRevenue: formatRevenue(item.revenue), // Format with K/M suffix
-        }));
+        // Create a map of churn data for quick lookup
+        const churnMap = new Map(
+            churnItems.map(item => [
+                item.productItemName,
+                { totalCustomers: item.totalCustomers }
+            ])
+        );
+
+        // Take top 6 product items by revenue (with merged churn data for reference)
+        const chartData = revenueItems.slice(0, 6).map(item => {
+            const churnData = churnMap.get(item.productItemName);
+            return {
+                name: item.productItemName,
+                revenue: item.revenue / 1000, // Convert to thousands for chart Y-axis
+                displayRevenue: formatRevenue(item.revenue), // Format with K/M suffix
+                // customers: churnData?.totalCustomers || 0, // Store customer count for reference
+            };
+        });
 
         console.log('[ProductItemsByRevenue] Chart data:', {
             count: chartData.length,
@@ -86,10 +104,10 @@ const ProductItemsByRevenue: React.FC<ProductItemsByRevenueProps> = ({ subProduc
         });
 
         return chartData;
-    }, [productItems]);
+    }, [revenueItems, churnItems]);
 
     // Show loading state
-    if (isLoading) {
+    if (revenueLoading || churnLoading) {
         return <ChartLoader />;
     }
 

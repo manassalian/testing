@@ -14,7 +14,8 @@
 
 import { useMemo } from 'react';
 import { useAuthenticatedQuery } from '../useAuthenticatedQuery';
-import { fetchRevenueMetrics, fetchChurnMetrics } from '@/services/api/backendApi';
+import { fetchRevenueMetrics } from '@/services/api/backendApi';
+import { fetchGeographicCustomerReport, type GeographicReportRequest } from '@/services/geography';
 import { useDateRangeStore } from '@/store/dateRangeStore';
 import { isDateRangeValid, toRevenueFilter } from '@/utils/dateRange';
 
@@ -83,14 +84,6 @@ export function useGeographicDivisionRevenue(divisionName: string | null | undef
       const revenueFilters: any = toRevenueFilter(dateRange);
       revenueFilters.division_name = [divisionName];
 
-      const churnFilters: any = {};
-      if (dateRange.startMonth && dateRange.endMonth) {
-        const dateRangeArray = [dateRange.startMonth, dateRange.endMonth];
-        churnFilters.Month = dateRangeArray;
-        churnFilters.Churn_Month = dateRangeArray;
-      }
-      churnFilters.Division = [divisionName];
-
       const revenueData = await fetchRevenueMetrics(
         'division',
         ['country'],
@@ -98,19 +91,24 @@ export function useGeographicDivisionRevenue(divisionName: string | null | undef
         revenueFilters
       );
 
-      const churnData = await fetchChurnMetrics(
-        'division',
-        {
-          extra_dimensions: ['country_code'],
-          filters: churnFilters
-        }
-      );
+      // Build request for geographic customer count API
+      const geoRequest: GeographicReportRequest = {
+        group_by: 'country',
+        division: divisionName,
+        ...(dateRange.startMonth && dateRange.endMonth ? {
+          month_from: dateRange.startMonth,
+          month_to: dateRange.endMonth,
+        } : {}),
+      };
+      const geoData = await fetchGeographicCustomerReport(geoRequest);
 
       const combinedData = revenueData.map(revenueItem => {
-        const churnItem = churnData.find(c => c.country_code === revenueItem.country_code);
+        const geoItem = geoData.find(g =>
+          (g.Customer_Country_Code || '').toUpperCase() === (revenueItem.country_code || '').toUpperCase()
+        );
         return {
           ...revenueItem,
-          total_customer: churnItem?.total_customers || 0,
+          total_customer: geoItem?.customer_count || 0,
         };
       });
 
@@ -141,7 +139,7 @@ export function useGeographicDivisionRevenue(divisionName: string | null | undef
         const code = item.country_code?.toUpperCase() || 'UNKNOWN';
         const name = countryNames[code] || item.country || code;
         const customers = item.total_customer || 0;
-        const revenue = (item.total_revenue || 0) / 1000000;
+        const revenue = item.total_revenue || 0; // Raw value - formatCurrency handles M/K conversion
 
         if (countryMap.has(code)) {
           const existing = countryMap.get(code)!;

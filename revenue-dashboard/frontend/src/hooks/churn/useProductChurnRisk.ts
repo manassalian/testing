@@ -18,6 +18,7 @@ import { isDateRangeValid } from '@/utils/dateRange';
 export interface ProductChurnData {
   name: string;
   churnRate: number;
+  totalCustomers: number;
   riskLevel: 'high' | 'medium' | 'low';
 }
 
@@ -42,7 +43,10 @@ function getRiskLevel(churnRate: number): 'high' | 'medium' | 'low' {
  * - Loading/error states handled
  */
 export const useProductChurnRisk = (buId?: string | null, divisionName?: string | null) => {
-  const buName = useSelectedBuStore(state => state.selectedBuName);
+  const buNameFromStore = useSelectedBuStore(state => state.selectedBuName);
+  // Always use the Business Unit NAME from store, not the ID
+  // The buId parameter is only used for query key dependency tracking
+  const buName = buNameFromStore;
   const dateRange = useDateRangeStore(state => state.dateRange);
   const { isAuthenticated, localToken } = useAuth();
 
@@ -79,12 +83,11 @@ export const useProductChurnRisk = (buId?: string | null, divisionName?: string 
         .map(item => ({
           name: item.main_product || 'Unknown Product',
           churnRate: parseFloat(String(item.churn_rate_percent || 0)),
+          totalCustomers: item.total_customers || 0,
           riskLevel: getRiskLevel(parseFloat(String(item.churn_rate_percent || 0)))
         }))
         // Sort by churn rate descending (highest risk first)
-        .sort((a, b) => b.churnRate - a.churnRate)
-        // Take top 10 products
-        .slice(0, 10);
+        .sort((a, b) => b.churnRate - a.churnRate);
 
       return transformed;
     },

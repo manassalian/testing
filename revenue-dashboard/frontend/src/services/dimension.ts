@@ -73,6 +73,56 @@ export async function fetchDateDimensions(): Promise<DateDimension[]> {
 }
 
 /**
+ * Product dimension object from API
+ */
+export interface ProductDimensionData {
+  product_key: string;
+  product_name: string;
+  sub_product_name?: string;
+  product_item_name?: string;
+}
+
+/**
+ * Product Item dimension object from API
+ */
+export interface ProductItemDimensionData {
+  product_item_name: string;
+  product_name?: string;
+  [key: string]: any;
+}
+
+/**
+ * Fetch all distinct products
+ * GET /dim/products
+ */
+export async function fetchDistinctProducts(): Promise<ProductDimensionData[]> {
+  console.log('[fetchDistinctProducts] Fetching distinct products...');
+
+  const response = await apiFetch<ProductDimensionData[]>('/dim/products');
+  console.log('[fetchDistinctProducts] ✅ Received', response?.length || 0, 'products');
+
+  return response || [];
+}
+
+/**
+ * Fetch product items (optionally filtered by product)
+ * GET /dim/product/items
+ * @param product - Optional: Filter by specific product name
+ */
+export async function fetchProductItems(product?: string): Promise<ProductItemDimensionData[]> {
+  console.log('[fetchProductItems] Fetching product items...', { product });
+
+  const url = product
+    ? `/dim/product/items?${new URLSearchParams({ product }).toString()}`
+    : '/dim/product/items';
+
+  const response = await apiFetch<ProductItemDimensionData[]>(url);
+  console.log('[fetchProductItems] ✅ Received', response?.length || 0, 'product items');
+
+  return response || [];
+}
+
+/**
  * Fetch products associated with a specific Business Unit (BU)
  * GET /dim/product/bu/{bu_id}
  */

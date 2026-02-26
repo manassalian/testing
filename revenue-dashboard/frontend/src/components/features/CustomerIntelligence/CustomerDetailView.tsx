@@ -1,8 +1,6 @@
 import React, { lazy, Suspense, useState, useEffect, useMemo } from 'react';
-import { ArrowLeft, DollarSign, TrendingUp, AlertCircle, Activity, Zap } from 'lucide-react';
+import { ArrowLeft, DollarSign, TrendingUp, AlertCircle, Activity, Zap, ChevronDown } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
-
 import { BentoGrid, BentoGridItem } from '@/components/common/layout/BentoGrid';
 import { KPIGrid } from '@/components/common/widgets/KPICard';
 import { KPILoader } from '@/components/common/loaders';
@@ -20,6 +18,9 @@ const CustomerChurnRisk = lazy(() => import('@/components/common/charts/Customer
 const CustomerSupportCases = lazy(() => import('@/components/common/charts/CustomerSupportCases'));
 const CaseStatusDonut = lazy(() => import('@/components/common/charts/CaseStatusDonut'));
 
+// Import CaseStatusDistributionChart (not lazy - simple component)
+import CaseStatusDistributionChart from './CaseStatusDistributionChart';
+
 /**
  * Customer Detail View - Stage 5 Customer Inspector
  *
@@ -31,8 +32,6 @@ const CaseStatusDonut = lazy(() => import('@/components/common/charts/CaseStatus
 
 interface CustomerDetailViewProps {
   customerId: string | null;
-  bu?: string | null;
-  product?: string | null;
   productItem?: string | null;
 }
 
@@ -61,13 +60,11 @@ const CHART_COLORS = {
   colors: ['#03045e', '#023e8a', '#0077b6', '#0096c7', '#00b4d8', '#48cae4', '#90e0ef', '#ade8f4']
 };
 
-export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({ customerId, bu, product, productItem }) => {
+export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({ customerId, productItem: initialProductItem }) => {
   const navigate = useNavigate();
 
   console.log('[CustomerDetailView] customerId from props:', customerId);
-  console.log('[CustomerDetailView] bu from props:', bu);
-  console.log('[CustomerDetailView] product from props:', product);
-  console.log('[CustomerDetailView] productItem from props:', productItem);
+  console.log('[CustomerDetailView] productItem from props:', initialProductItem);
 
   // Error state when customerId is not provided
   if (!customerId) {
@@ -92,31 +89,59 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({ customer
   const [activeTab, setActiveTab] = useState('revenue');
   const [loadedTabs, setLoadedTabs] = useState<Set<string>>(new Set(['revenue']));
 
+  // Product Item filter
+  const [productItemFilter, setProductItemFilter] = useState<string | null>(initialProductItem || null);
+
   // Fetch customer data with date range and drill-down filters
-  // If from Stage 4 (drill-down context exists), apply filters; otherwise show all data
   const { data: monthlyRevenueData, isLoading: isLoadingRevenue } = useCustomerMonthlyRevenue(
     customerId,
     dateRange.startMonth,
     dateRange.endMonth,
-    bu,
-    product,
-    productItem
+    null,
+    null,
+    productItemFilter
   );
   const { data: churnData, isLoading: isLoadingChurn } = useCustomerChurnPredictions(
     customerId,
-    bu,
-    product,
-    productItem
+    null,
+    null,
+    productItemFilter
   );
 
   // Extract customer_name from monthly revenue data for case queries
-  const customerName = monthlyRevenueData?.data?.[0]?.customer_name || '';
+  // ✅ ONLY extract after monthlyRevenueData has loaded to ensure customerName is populated
+  const customerName = (isLoadingRevenue === false && monthlyRevenueData?.data?.[0]?.customer_name)
+    ? monthlyRevenueData.data[0].customer_name
+    : '';
+
+  // ✅ ONLY fetch support case data when customerName is populated (after monthlyRevenueData loads)
+  const shouldFetchCases = !isLoadingRevenue && !!customerName;
 
   // Fetch three separate support case datasets with date range and drill-down filters
-  // If from Stage 4 (drill-down context exists), apply filters; otherwise show all cases
-  const { data: caseStatusData, isLoading: isLoadingCaseStatus } = useCustomerCaseStatusDistribution(customerName, dateRange.startMonth, dateRange.endMonth, bu, product, productItem);
-  const { data: openCasesData, isLoading: isLoadingOpenCases } = useCustomerOpenCasesTimeline(customerName, dateRange.startMonth, dateRange.endMonth, bu, product, productItem);
-  const { data: resolvedCasesData, isLoading: isLoadingResolvedCases } = useCustomerResolvedCasesTimeline(customerName, dateRange.startMonth, dateRange.endMonth, bu, product, productItem);
+  const { data: caseStatusData, isLoading: isLoadingCaseStatus } = useCustomerCaseStatusDistribution(
+    shouldFetchCases ? customerName : '',
+    dateRange.startMonth,
+    dateRange.endMonth,
+    null,
+    null,
+    productItemFilter
+  );
+  const { data: openCasesData, isLoading: isLoadingOpenCases } = useCustomerOpenCasesTimeline(
+    shouldFetchCases ? customerName : '',
+    dateRange.startMonth,
+    dateRange.endMonth,
+    null,
+    null,
+    productItemFilter
+  );
+  const { data: resolvedCasesData, isLoading: isLoadingResolvedCases } = useCustomerResolvedCasesTimeline(
+    shouldFetchCases ? customerName : '',
+    dateRange.startMonth,
+    dateRange.endMonth,
+    null,
+    null,
+    productItemFilter
+  );
 
   // Combine all support case data for KPI calculations
   const supportCaseData = {
@@ -209,6 +234,24 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({ customer
     }));
   }, [churnData]);
 
+  // Extract available product items from churn data (product_item_name field)
+  const availableProductItems = useMemo(() => {
+    const items = new Set<string>();
+    // Extract from churn data
+    churnData?.records?.forEach((record: any) => {
+      if (record.product_item_name) {
+        items.add(record.product_item_name);
+      }
+    });
+    // Also extract from case data if available
+    supportCaseData?.data?.forEach((caseItem: any) => {
+      if (caseItem.ProductItemName) {
+        items.add(caseItem.ProductItemName);
+      }
+    });
+    return Array.from(items).sort();
+  }, [churnData, supportCaseData]);
+
   return (
     <div className={`min-h-screen bg-slate-50 ${RESPONSIVE_CONFIG.container.padding.mobile} ${RESPONSIVE_CONFIG.container.padding.desktop} animate-in fade-in duration-700`}>
       <div className={`${RESPONSIVE_CONFIG.container.maxWidth} mx-auto w-full ${RESPONSIVE_CONFIG.container.spacing.mobile} ${RESPONSIVE_CONFIG.container.spacing.desktop}`}>
@@ -226,20 +269,33 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({ customer
             <h1 className="text-2xl font-bold text-slate-900">{customerName || 'Customer'}</h1>
             <div className="flex gap-2 items-center text-sm text-slate-500">
               <span>{customerId}</span>
-              {(bu || product || productItem) && (
-                <>
-                  <span>•</span>
-                  <span className="text-slate-600 font-medium">
-                    Drill-down: {[bu, product, productItem].filter(Boolean).join(' > ')}
-                  </span>
-                </>
-              )}
             </div>
           </div>
         </div>
 
         {/* Date Range Filter */}
         <DateRangeFilter />
+
+        {/* Product Item Filter */}
+        <div className="mb-6 p-4 bg-white rounded-lg border border-slate-200 shadow-sm">
+          <div className="max-w-xs">
+            <label className="block text-sm font-semibold text-slate-700 mb-2">Filter by Product Item</label>
+            <div className="relative">
+              <select
+                value={productItemFilter || ''}
+                onChange={(e) => setProductItemFilter(e.target.value || null)}
+                className="appearance-none w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 cursor-pointer pr-8"
+                title="Select a Product Item or leave blank for all"
+              >
+                <option value="">All Product Items</option>
+                {availableProductItems.map(item => (
+                  <option key={item} value={item}>{item}</option>
+                ))}
+              </select>
+              <ChevronDown size={16} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            </div>
+          </div>
+        </div>
 
         {/* KPI Grid - Matching Stage 0 Style */}
         <KPIGrid kpis={kpis} />
@@ -346,7 +402,7 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({ customer
                 >
                   <div className="h-full w-full p-4">
                     <Suspense fallback={<ChartLoader />}>
-                      <CustomerSupportCases customerName={customerName} height="100%" bu={bu} product={product} productItem={productItem} />
+                      <CustomerSupportCases customerName={customerName} height="100%" bu={buFilter} product={productFilter} productItem={productItemFilter} />
                     </Suspense>
                   </div>
                 </BentoGridItem>
@@ -359,10 +415,16 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({ customer
                   showHeader
                   noPadding
                 >
-                  <div className="h-full w-full p-4 flex items-center justify-center">
-                    <Suspense fallback={<ChartLoader />}>
-                      <CaseStatusDonut productName={customerName} />
-                    </Suspense>
+                  <div className="h-full w-full p-4">
+                    {isLoadingSupport ? (
+                      <ChartLoader />
+                    ) : caseStatusData?.data && caseStatusData.data.length > 0 ? (
+                      <CaseStatusDistributionChart data={caseStatusData.data} />
+                    ) : (
+                      <div className="flex items-center justify-center h-full text-gray-400">
+                        No case status data available
+                      </div>
+                    )}
                   </div>
                 </BentoGridItem>
               </BentoGrid>

@@ -160,6 +160,8 @@ const InvestigationView: React.FC<InvestigationViewProps> = ({ activeView, scope
                 <Suspense fallback={<Stage0LoadingSkeleton />}>
                     <Stage4Item
                         itemId={scope.itemId}
+                        bu={scope.buId}
+                        product={scope.productId}
                         onCustomerSelect={actions.onCustomerSelect}
                     />
                 </Suspense>

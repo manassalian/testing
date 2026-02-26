@@ -9,7 +9,8 @@ export * from './useProductChurnData';
 export * from './useSubProductChurnData';
 export * from './useProductItemChurnData';
 
-// Chart-specific hooks
+// Chart-specific hooks (fetch ranked lists for charts)
 export * from './useMonthlyChurnRate';
-export * from './useProductItemChurnRates';
 export * from './useProductChurnRisk';
+export * from './useSubProductsByChurnRate';
+export * from './useProductItemChurnRates';

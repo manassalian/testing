@@ -33,23 +33,45 @@ export const CustomerSupportCases: React.FC<CustomerSupportCasesProps> = ({ cust
   const chartData = useMemo(() => {
     const timelineMap: { [key: string]: { opened: number; resolved: number } } = {};
 
+    // Process opened cases data
+    console.log('[CustomerSupportCases] openCasesData:', openCasesData);
     openCasesData?.data?.forEach(caseItem => {
-      const monthKey = String(caseItem.Opened_YYYYMM || '');
-      if (monthKey) {
+      // Use Opened_YYYYMM if available, handle missing field gracefully
+      const monthKey = caseItem.Opened_YYYYMM
+        ? String(caseItem.Opened_YYYYMM)
+        : '';
+
+      if (monthKey && monthKey !== 'undefined') {
         timelineMap[monthKey] = timelineMap[monthKey] || { opened: 0, resolved: 0 };
         timelineMap[monthKey].opened += caseItem.case_count || 0;
+        console.log(`[CustomerSupportCases] Added opened case for month ${monthKey}:`, caseItem.case_count);
       }
     });
 
+    // Process resolved cases data
+    console.log('[CustomerSupportCases] resolvedCasesData:', resolvedCasesData);
     resolvedCasesData?.data?.forEach(caseItem => {
-      const monthKey = String(caseItem.Resolved_YYYYMM || '');
-      if (monthKey) {
+      // Use Resolved_YYYYMM if available, handle missing field gracefully
+      const monthKey = caseItem.Resolved_YYYYMM
+        ? String(caseItem.Resolved_YYYYMM)
+        : '';
+
+      if (monthKey && monthKey !== 'undefined') {
         timelineMap[monthKey] = timelineMap[monthKey] || { opened: 0, resolved: 0 };
         timelineMap[monthKey].resolved += caseItem.case_count || 0;
+        console.log(`[CustomerSupportCases] Added resolved case for month ${monthKey}:`, caseItem.case_count);
       }
     });
 
-    return Object.entries(timelineMap)
+    console.log('[CustomerSupportCases] timelineMap:', timelineMap);
+
+    const result = Object.entries(timelineMap)
+      .sort((a, b) => {
+        // ✅ CORRECT: Sort by numeric month key (YYYYMM) for chronological order
+        const monthKeyA = parseInt(a[0]);
+        const monthKeyB = parseInt(b[0]);
+        return monthKeyA - monthKeyB;
+      })
       .map(([month, data]) => {
         const monthStr = String(month);
         const year = monthStr.substring(0, 4);
@@ -60,8 +82,10 @@ export const CustomerSupportCases: React.FC<CustomerSupportCasesProps> = ({ cust
           opened: data.opened,
           resolved: data.resolved
         };
-      })
-      .sort((a, b) => a.name.localeCompare(b.name));
+      });
+
+    console.log('[CustomerSupportCases] final chartData:', result);
+    return result;
   }, [openCasesData, resolvedCasesData]);
 
   return (

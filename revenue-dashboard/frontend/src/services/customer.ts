@@ -387,14 +387,14 @@ export async function fetchCustomerCaseStatusDistribution(
 
   const payload: any = {
     Account_Name: account_name,
-    group_by: ['Status'],
+    group_by: ["Status"],
     // Apply drill-down filters if provided
     ...(bu && { ServiceBusinessUnit: bu }),
     ...(product && { MainProductName: product }),
     ...(productItem && { ProductItemName: productItem }),
   };
 
-  const response = await apiFetch<CustomerCaseRow[]>(
+  const response = await apiFetch(
     '/customer_analysis/customers/case/query',
     {
       method: 'POST',
@@ -404,8 +404,9 @@ export async function fetchCustomerCaseStatusDistribution(
 
   console.log('[fetchCustomerCaseStatusDistribution] ✅ Raw response:', response);
   // API returns array directly, wrap in { data: [...] } format
+  const data = Array.isArray(response) ? response : ((response as any)?.data || []);
   const wrappedResponse: CustomerCaseQueryResponse = {
-    data: Array.isArray(response) ? response : response.data || []
+    data
   };
   console.log('[fetchCustomerCaseStatusDistribution] ✅ Wrapped response:', wrappedResponse);
   return wrappedResponse;
@@ -438,14 +439,14 @@ export async function fetchCustomerOpenCasesTimeline(
     Status: 'Open',
     Opened_YYYYMM_start: start_month,
     Opened_YYYYMM_end: end_month,
-    group_by: ['Opened_YYYYMM'],
+    group_by: ["Opened_YYYYMM"],
     // Apply drill-down filters if provided
     ...(bu && { ServiceBusinessUnit: bu }),
     ...(product && { MainProductName: product }),
     ...(productItem && { ProductItemName: productItem }),
   };
 
-  const response = await apiFetch<CustomerCaseRow[]>(
+  const response = await apiFetch(
     '/customer_analysis/customers/case/query',
     {
       method: 'POST',
@@ -455,8 +456,9 @@ export async function fetchCustomerOpenCasesTimeline(
 
   console.log('[fetchCustomerOpenCasesTimeline] ✅ Raw response:', response);
   // API returns array directly, wrap in { data: [...] } format
+  const data = Array.isArray(response) ? response : ((response as any)?.data || []);
   const wrappedResponse: CustomerCaseQueryResponse = {
-    data: Array.isArray(response) ? response : response.data || []
+    data
   };
   console.log('[fetchCustomerOpenCasesTimeline] ✅ Wrapped response:', wrappedResponse);
   return wrappedResponse;
@@ -489,14 +491,14 @@ export async function fetchCustomerResolvedCasesTimeline(
     Status: 'Resolved',
     Resolved_YYYYMM_start: start_month,
     Resolved_YYYYMM_end: end_month,
-    group_by: ['Resolved_YYYYMM'],
+    group_by: ["Resolved_YYYYMM"],
     // Apply drill-down filters if provided
     ...(bu && { ServiceBusinessUnit: bu }),
     ...(product && { MainProductName: product }),
     ...(productItem && { ProductItemName: productItem }),
   };
 
-  const response = await apiFetch<CustomerCaseRow[]>(
+  const response = await apiFetch(
     '/customer_analysis/customers/case/query',
     {
       method: 'POST',
@@ -506,8 +508,9 @@ export async function fetchCustomerResolvedCasesTimeline(
 
   console.log('[fetchCustomerResolvedCasesTimeline] ✅ Raw response:', response);
   // API returns array directly, wrap in { data: [...] } format
+  const data = Array.isArray(response) ? response : ((response as any)?.data || []);
   const wrappedResponse: CustomerCaseQueryResponse = {
-    data: Array.isArray(response) ? response : response.data || []
+    data
   };
   console.log('[fetchCustomerResolvedCasesTimeline] ✅ Wrapped response:', wrappedResponse);
   return wrappedResponse;

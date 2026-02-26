@@ -10,9 +10,11 @@ import { formatRevenue } from '@/utils/formatters';
  * Returns KPI data for a specific product using real API data
  *
  * Fetches from:
- * - POST /subscription_revenue/metrics?level=product
- * - POST /support_case/metric-report?level=product
+ * - POST /subscription_revenue/metrics?level=product (revenue, sub-products, product items, average revenue)
+ * - POST /analytics/churn?level=sub_product (total customers - sum of all sub-product total_customers)
+ * - POST /support_case/metric-report?level=product (support metrics)
  *
+ * Uses churn API for customer counts (consolidates data sources)
  * PRD Section 5.3: Product Dashboard Scorecards
  */
 export const useProductKPIs = (productName?: string): KPICardProps[] => {

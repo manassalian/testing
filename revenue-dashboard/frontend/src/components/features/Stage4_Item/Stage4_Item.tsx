@@ -35,15 +35,18 @@ import { CustomerData } from '@/hooks/useTopCustomers';
 
 interface Stage4ItemProps {
     itemId: string | null | undefined;
+    bu?: string | null;
+    product?: string | null;
     onCustomerSelect: (customer: CustomerData) => void;
 }
 
-const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, onCustomerSelect }) => {
+const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, bu, product, onCustomerSelect }) => {
     // itemId contains the product item name
     const itemProductName = itemId || undefined;
     const navigate = useNavigate();
 
     console.log('[Stage4Item] 🎯 Rendered with itemId:', itemId, '→ itemProductName:', itemProductName);
+    console.log('[Stage4Item] 📍 Drill-down context: bu=', bu, 'product=', product);
 
     const [activeTab, setActiveTab] = useState('revenue');
     const [loadedTabs, setLoadedTabs] = useState<Set<string>>(new Set(['revenue'])); // Load active tab immediately
@@ -51,15 +54,21 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, onCustomerSe
 
     // Create drill-down callback to navigate to customer detail view
     const handleCustomerSelect = useCallback((customerId: string) => {
-        console.log('[Stage4Item] 🔗 Drilling down to customer:', customerId, 'with product item:', itemProductName);
+        console.log('[Stage4Item] 🔗 Drilling down to customer:', customerId, 'with drill-down:', { bu, product, productItem: itemProductName });
 
-        // Navigate to customer detail view with product item as query param
+        // Navigate to customer detail view with all drill-down context as query params
         let url = `/customer-intelligence/detail/${customerId}`;
-        if (itemProductName) {
-            url += `?productItem=${encodeURIComponent(itemProductName)}`;
+        const params = new URLSearchParams();
+        if (bu) params.append('bu', bu);
+        if (product) params.append('product', product);
+        if (itemProductName) params.append('productItem', itemProductName);
+
+        const queryString = params.toString();
+        if (queryString) {
+            url += `?${queryString}`;
         }
         navigate(url);
-    }, [itemProductName, navigate]);
+    }, [bu, product, itemProductName, navigate]);
 
     // Smart prefetch: Load active tab first, then background load others after delay
     useEffect(() => {

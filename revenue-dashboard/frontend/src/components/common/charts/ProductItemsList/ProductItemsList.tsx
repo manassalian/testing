@@ -3,16 +3,17 @@ import { ChevronRight, ArrowUpDown, ArrowUp, ArrowDown, Search } from 'lucide-re
 import { cn } from '@/utils/classnames';
 import { formatRevenue } from '@/utils/formatters';
 import { useProductItemRevenue } from '@/hooks/useProductItemRevenueInSubProduct';
+import { useProductItemChurnRates } from '@/hooks/churn/useProductItemChurnRates';
 import { ChartLoader } from '@/components/common';
 
 /**
  * ProductItemsList - Interactive list of product items with drill-down capability
  * Shows key metrics for each product item with click-through navigation
- * PRD Section 5.4 - Sub-Product Dashboard Chart #1
+ * Combines revenue data (Revenue API) + customer counts (Churn API)
  *
  * Uses real API data from:
- * POST /subscription_revenue/metrics?level=product_item
- * Body: { "sub_product_name": ["EG Care Premium"] } or { "product_name": ["Product A"] }
+ * - Revenue: POST /subscription_revenue/metrics?level=product_item
+ * - Customers: POST /analytics/churn?level=product_item (for accurate customer counts)
  */
 
 interface ProductItem {
@@ -36,25 +37,43 @@ interface ProductItemsListProps {
 const ProductItemsList: React.FC<ProductItemsListProps> = ({ subProductName, productName, onProductItemClick, searchQuery = '' }) => {
     console.log('[ProductItemsList] Rendered with filters:', { subProductName, productName });
 
-    // Fetch product items from API
-    const { productItems: apiProductItems, isLoading } = useProductItemRevenue(subProductName, productName);
+    // Fetch product items revenue data from Revenue API
+    const { productItems: apiProductItems, isLoading: revenueLoading } = useProductItemRevenue(subProductName, productName);
+
+    // Fetch product items customer counts from Churn API (product_item level)
+    // NOTE: Stage 2 skips sub_product and goes directly to product_item level
+    const { productItems: churnProductItems, isLoading: churnLoading } = useProductItemChurnRates(productName, null);  // Pass productName, null for buId (gets from store)
 
     // Sorting state
     const [sortField, setSortField] = useState<SortField>('revenue');
     const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
 
-    // Transform API data to component format
+    // Transform and merge API data from both sources
     const productItems: ProductItem[] = useMemo(() => {
         if (!apiProductItems || apiProductItems.length === 0) return [];
 
-        return apiProductItems.map((productItem) => ({
-            id: productItem.productItemName,
-            name: productItem.productItemName,
-            revenue: productItem.revenue,
-            revenueDisplay: formatRevenue(productItem.revenue),
-            customers: productItem.customers,
-        }));
-    }, [apiProductItems]);
+        // Create a map of churn data for quick lookup by product item name
+        const churnMap = new Map(
+            churnProductItems.map(item => [
+                item.productItemName,
+                { customers: item.totalCustomers }
+            ])
+        );
+
+        // Merge revenue data with churn customer counts
+        return apiProductItems.map((productItem) => {
+            const churnData = churnMap.get(productItem.productItemName);
+            const customerCount = churnData?.customers || productItem.customers || 0;
+
+            return {
+                id: productItem.productItemName,
+                name: productItem.productItemName,
+                revenue: productItem.revenue,
+                revenueDisplay: formatRevenue(productItem.revenue),
+                customers: customerCount,  // ✅ Use churn API customer count (more accurate)
+            };
+        });
+    }, [apiProductItems, churnProductItems]);
 
     // Sort product items
     const sortedProductItems = useMemo(() => {
@@ -114,8 +133,8 @@ const ProductItemsList: React.FC<ProductItemsListProps> = ({ subProductName, pro
         );
     }, [sortedProductItems, searchQuery]);
 
-    // Show loading state
-    if (isLoading) {
+    // Show loading state (wait for both revenue and churn data)
+    if (revenueLoading || churnLoading) {
         return <ChartLoader />;
     }
 
