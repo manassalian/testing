@@ -16,6 +16,8 @@ import { enrichItemData } from '@/components/storage/widgets/ItemInsights';
 import { useProductsInBU, useSubProducts, useProductItems, useBusinessUnits } from '@/hooks';
 import { useDistinctBusinessUnits } from '@/hooks/useDistinctBusinessUnits';
 import { useDistinctProducts } from '@/hooks/useDistinctProducts';
+import { useDistinctBusinessUnits } from '@/hooks/useDistinctBusinessUnits';
+import { useDistinctProducts } from '@/hooks/useDistinctProducts';
 import { useAuth } from '@/contexts/AuthContext';
 import { LandingPage } from '@/components/features/Landing/LandingPage';
 import { useSelectedBuStore } from '@/store/selectedBuStore';
@@ -75,6 +77,9 @@ const App: React.FC = () => {
     // 1. Resolve BU ID from params.buSlug using Dimension API (faster)
     const { businessUnits: distinctBUs } = useDistinctBusinessUnits();
     const buOptions = useMemo(() => {
+        if (!distinctBUs || distinctBUs.length === 0) return [];
+        return distinctBUs.map(bu => ({ id: bu.bu_id, name: bu.bu_name }));
+    }, [distinctBUs]);
         if (!distinctBUs || distinctBUs.length === 0) return [];
         return distinctBUs.map(bu => ({ id: bu.bu_id, name: bu.bu_name }));
     }, [distinctBUs]);
@@ -184,8 +189,13 @@ const App: React.FC = () => {
 
     // Fetch product items with metrics for dashboard display (separate from dropdown data)
     const { data: productItemsWithMetrics } = useProductItems(scope.productId);
+    // Fetch product items with metrics for dashboard display (separate from dropdown data)
+    const { data: productItemsWithMetrics } = useProductItems(scope.productId);
 
     const enrichedItemMetrics = useMemo(() => {
+        if (!productItemsWithMetrics || productItemsWithMetrics.length === 0) return [];
+        return enrichItemData(productItemsWithMetrics);
+    }, [productItemsWithMetrics]);
         if (!productItemsWithMetrics || productItemsWithMetrics.length === 0) return [];
         return enrichItemData(productItemsWithMetrics);
     }, [productItemsWithMetrics]);

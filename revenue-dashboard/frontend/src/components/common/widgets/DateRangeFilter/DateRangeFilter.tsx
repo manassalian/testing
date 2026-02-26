@@ -8,8 +8,15 @@
  * - Temporary date selection (doesn't trigger APIs immediately)
  * - Apply button to commit changes and trigger API refetch
  * - Cancel button to revert to current applied dates
+ *
+ * Features:
+ * - Temporary date selection (doesn't trigger APIs immediately)
+ * - Apply button to commit changes and trigger API refetch
+ * - Cancel button to revert to current applied dates
  */
 
+import React, { useEffect, useState } from 'react';
+import { Check, X } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { useAuthenticatedQuery } from '@/hooks/useAuthenticatedQuery';
@@ -39,7 +46,39 @@ const DateRangeFilter: React.FC = () => {
 
   // ✅ Get applied date range from store (currently active)
   const appliedDateRange = useDateRangeStore(state => state.dateRange);
+  // ✅ Get applied date range from store (currently active)
+  const appliedDateRange = useDateRangeStore(state => state.dateRange);
   const setDateRange = useDateRangeStore(state => state.setDateRange);
+
+  // 🆕 Local state for temporary date selection (not applied yet)
+  const [tempStartMonth, setTempStartMonth] = useState<number | null>(null);
+  const [tempEndMonth, setTempEndMonth] = useState<number | null>(null);
+
+  // Sync temp state with applied state when applied dates change
+  useEffect(() => {
+    setTempStartMonth(appliedDateRange.startMonth);
+    setTempEndMonth(appliedDateRange.endMonth);
+  }, [appliedDateRange.startMonth, appliedDateRange.endMonth]);
+
+  // Check if dates have changed (pending apply)
+  const hasPendingChanges =
+    tempStartMonth !== appliedDateRange.startMonth ||
+    tempEndMonth !== appliedDateRange.endMonth;
+
+  // Apply button handler - commits temp dates to store
+  const handleApply = () => {
+    if (tempStartMonth && tempEndMonth) {
+      setDateRange({ startMonth: tempStartMonth, endMonth: tempEndMonth });
+      console.log('[DateRangeFilter] ✅ Applied new date range:', { tempStartMonth, tempEndMonth });
+    }
+  };
+
+  // Cancel button handler - reverts to applied dates
+  const handleCancel = () => {
+    setTempStartMonth(appliedDateRange.startMonth);
+    setTempEndMonth(appliedDateRange.endMonth);
+    console.log('[DateRangeFilter] ❌ Cancelled changes, reverted to applied dates');
+  };
 
   // 🆕 Local state for temporary date selection (not applied yet)
   const [tempStartMonth, setTempStartMonth] = useState<number | null>(null);
@@ -93,8 +132,12 @@ const DateRangeFilter: React.FC = () => {
       datesLength: dates?.length,
       startMonth: appliedDateRange.startMonth,
       endMonth: appliedDateRange.endMonth
+      startMonth: appliedDateRange.startMonth,
+      endMonth: appliedDateRange.endMonth
     });
 
+    // Initialize if dates are available AND date range is invalid/empty
+    if (dates && dates.length > 0 && (!appliedDateRange.startMonth || !appliedDateRange.endMonth)) {
     // Initialize if dates are available AND date range is invalid/empty
     if (dates && dates.length > 0 && (!appliedDateRange.startMonth || !appliedDateRange.endMonth)) {
       const sortedDates = [...dates].sort((a, b) => b.date_key - a.date_key);
@@ -110,6 +153,7 @@ const DateRangeFilter: React.FC = () => {
         console.log('[DateRangeFilter] ✅ Date range set! APIs should trigger now.');
       }
     }
+  }, [dates, appliedDateRange.startMonth, appliedDateRange.endMonth, setDateRange]);
   }, [dates, appliedDateRange.startMonth, appliedDateRange.endMonth, setDateRange]);
 
   // Show loading while auth is initializing or dates are loading
@@ -139,7 +183,9 @@ const DateRangeFilter: React.FC = () => {
         <Selector
           label="From Month"
           value={tempStartMonth?.toString() || null}
+          value={tempStartMonth?.toString() || null}
           options={monthOptions}
+          onChange={(val) => setTempStartMonth(parseInt(val))}
           onChange={(val) => setTempStartMonth(parseInt(val))}
         />
       </div>
@@ -148,7 +194,9 @@ const DateRangeFilter: React.FC = () => {
         <Selector
           label="To Month"
           value={tempEndMonth?.toString() || null}
+          value={tempEndMonth?.toString() || null}
           options={monthOptions}
+          onChange={(val) => setTempEndMonth(parseInt(val))}
           onChange={(val) => setTempEndMonth(parseInt(val))}
         />
       </div>
@@ -196,7 +244,13 @@ const DateRangeFilter: React.FC = () => {
         )}
 
         {/* Current Applied Range Display */}
+        {/* Current Applied Range Display */}
         <div className="text-xs text-slate-600 text-center">
+          {hasPendingChanges && (
+            <span className="text-amber-600 font-semibold">Pending: </span>
+          )}
+          {tempStartMonth && tempEndMonth
+            ? `${formatMonth(tempStartMonth)} - ${formatMonth(tempEndMonth)}`
           {hasPendingChanges && (
             <span className="text-amber-600 font-semibold">Pending: </span>
           )}

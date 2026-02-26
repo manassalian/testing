@@ -66,6 +66,21 @@ const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, upda
         }
     }, [mainProductName, activeTab]);
 
+    // Smart prefetch: Load active tab first, then background load others after delay
+    useEffect(() => {
+        if (mainProductName) {
+            // Mark active tab as loaded immediately
+            setLoadedTabs(prev => new Set(prev).add(activeTab));
+
+            // Background load other tabs after 300ms delay
+            const timer = setTimeout(() => {
+                setLoadedTabs(new Set(['revenue', 'churn', 'support']));
+            }, 300);
+
+            return () => clearTimeout(timer);
+        }
+    }, [mainProductName, activeTab]);
+
     return (
         <div className={`min-h-screen bg-slate-50 ${RESPONSIVE_CONFIG.container.padding.mobile} ${RESPONSIVE_CONFIG.container.padding.desktop} animate-in fade-in duration-700`}>
             <div className={`${RESPONSIVE_CONFIG.container.maxWidth} mx-auto w-full ${RESPONSIVE_CONFIG.container.spacing.mobile} ${RESPONSIVE_CONFIG.container.spacing.desktop}`}>
@@ -143,7 +158,7 @@ const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, upda
                                     </div>
                                 </BentoGridItem>
                             </BentoGrid>
-                        </div>
+                    </div>
                     )}
 
                     {/* --- TAB 2: CHURN RISK ANALYSIS --- */}
@@ -180,7 +195,7 @@ const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, upda
                                     </div>
                                 </BentoGridItem>
                             </BentoGrid>
-                        </div>
+                    </div>
                     )}
 
                     {/* --- TAB 3: SUPPORT CASES --- */}
@@ -223,7 +238,7 @@ const Stage2Product: React.FC<Stage2ProductProps> = React.memo(({ subItems, upda
                                     </div>
                                 </BentoGridItem>
                             </BentoGrid>
-                        </div>
+                    </div>
                     )}
                 </div>
             </div>
