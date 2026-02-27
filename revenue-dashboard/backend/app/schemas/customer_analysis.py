@@ -5,6 +5,10 @@ from typing import List,Optional
 class CustomerRevenueItem(BaseModel):
     customer: str
     customer_name: Optional[str] = None
+    divisions: Optional[List[str]] = None
+    division_count: Optional[int] = None
+    business_units: Optional[List[str]] = None
+    business_unit_count: Optional[int] = None
     product_count: int
     products: List[str]
     product_item_count: int

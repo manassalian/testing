@@ -81,24 +81,14 @@ const DivisionCards: React.FC<DivisionCardsProps> = ({ onDivisionSelect }) => {
                         </div>
                     </div>
 
-                    {/* Footer: Metrics (Business Units and Products) */}
-                    <div className="grid grid-cols-2 gap-4 pt-4 border-t border-slate-50">
-                        <div className="flex flex-col">
-                            <span className="text-lg font-black text-brand-900 group-hover:text-brand-700 transition-colors">
-                                {division.stats.businessUnits}
-                            </span>
-                            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">
-                                Business Units
-                            </span>
-                        </div>
-                        <div className="flex flex-col border-l border-slate-50 pl-4">
-                            <span className="text-lg font-black text-brand-900 group-hover:text-brand-700 transition-colors">
-                                {division.stats.products}
-                            </span>
-                            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">
-                                Products
-                            </span>
-                        </div>
+                    {/* Footer: Metrics (Business Units only) */}
+                    <div className="flex flex-col pt-4 border-t border-slate-50">
+                        <span className="text-lg font-black text-brand-900 group-hover:text-brand-700 transition-colors">
+                            {division.stats.businessUnits}
+                        </span>
+                        <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">
+                            Business Units
+                        </span>
                     </div>
 
                     {/* Decorative Arrow */}

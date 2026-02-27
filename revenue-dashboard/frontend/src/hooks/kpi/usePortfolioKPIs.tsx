@@ -3,23 +3,28 @@ import { DollarSign, TrendingUp, Users, Ticket, CheckCircle } from 'lucide-react
 import { KPICardProps, KPILoader } from '@/components/common';
 import { useOverallRevenueMetrics } from '../revenue/useOverallRevenueMetrics';
 import { useOverallSupportMetrics } from '../support/useOverallSupportMetrics';
+import { useChurnData } from '../churn/useChurnData';
 import { formatRevenue } from '@/utils/formatters';
 
 /**
  * usePortfolioKPIs - Portfolio-level KPI data hook
  * Returns KPI data for the entire portfolio using real API data
  *
+ * ✅ OPTIMIZED:
+ * 1. Reuses churn API cache from ChurnDistribution chart (totalCustomers)
+ * 2. Uses backend-calculated average_revenue (not frontend calculation)
+ *
  * Fetches from:
- *   POST /subscription_revenue/metrics?level=overall  (revenue)
- *   POST /support_case/metric-report?level=overall    (support)
+ *   POST /subscription_revenue/metrics?level=overall  (revenue + averageRevenue - trigger immediately)
+ *   POST /analytics/churn?level=overall              (churn - already called for ChurnDistribution, reuse cache)
+ *   POST /support_case/metric-report?level=overall    (support - trigger immediately)
  *
  * PRD Section 5.1: Portfolio Overview Scorecards
  */
 export function usePortfolioKPIs(): KPICardProps[] {
-    const { totalRevenue, totalCustomers, isLoading: revenueLoading } = useOverallRevenueMetrics();
+    const { totalRevenue, averageRevenue, isLoading: revenueLoading } = useOverallRevenueMetrics();  // ✅ Get backend-calculated averageRevenue
+    const { totalCustomers, isLoading: churnLoading } = useChurnData(); // ✅ Reuse churn API cache (already called for ChurnDistribution)
     const { totalTickets, resolutionRate, isLoading: supportLoading } = useOverallSupportMetrics();
-
-    const averageRevenue = totalCustomers > 0 ? totalRevenue / totalCustomers : 0;
 
     return useMemo(() => [
         {
@@ -43,7 +48,7 @@ export function usePortfolioKPIs(): KPICardProps[] {
         {
             id: 'portfolio-total-customers',
             label: 'Total Customers',
-            value: revenueLoading ? <KPILoader /> : totalCustomers.toLocaleString(),
+            value: churnLoading ? <KPILoader /> : totalCustomers.toLocaleString(),
             trend: 'active customers',
             trendUp: true,
             icon: Users,
@@ -67,5 +72,5 @@ export function usePortfolioKPIs(): KPICardProps[] {
             icon: CheckCircle,
             color: 'rose' as const,
         },
-    ], [totalRevenue, averageRevenue, totalCustomers, revenueLoading, totalTickets, resolutionRate, supportLoading]);
+    ], [totalRevenue, averageRevenue, totalCustomers, revenueLoading, churnLoading, totalTickets, resolutionRate, supportLoading]);
 }
