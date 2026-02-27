@@ -123,17 +123,12 @@ const AuthLoadingScreen: React.FC = () => {
                     Redirecting to
                 </span>
 
-                <div className="flex items-center gap-3 md:gap-4 animate-in fade-in zoom-in-95 duration-1000 fill-mode-both">
-                    {/* Brand Logo Asset */}
+                <div className="animate-in fade-in zoom-in-95 duration-1000 fill-mode-both">
                     <img
-                        src="/assets/logo.png"
-                        alt="EG Logo"
-                        className="w-10 h-10 md:w-12 md:h-12 object-contain"
+                        src="/assets/logo.svg"
+                        alt="EG Insights Logo"
+                        className="h-14 md:h-16 w-auto object-contain"
                     />
-
-                    <span className="text-3xl md:text-4xl font-bold text-brand-950 tracking-tighter">
-                        EG INSIGHTS
-                    </span>
                 </div>
             </div>
         </div>

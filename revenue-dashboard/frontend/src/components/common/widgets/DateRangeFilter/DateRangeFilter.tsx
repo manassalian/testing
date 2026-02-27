@@ -8,15 +8,8 @@
  * - Temporary date selection (doesn't trigger APIs immediately)
  * - Apply button to commit changes and trigger API refetch
  * - Cancel button to revert to current applied dates
- *
- * Features:
- * - Temporary date selection (doesn't trigger APIs immediately)
- * - Apply button to commit changes and trigger API refetch
- * - Cancel button to revert to current applied dates
  */
 
-import React, { useEffect, useState } from 'react';
-import { Check, X } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { useAuthenticatedQuery } from '@/hooks/useAuthenticatedQuery';
@@ -41,46 +34,14 @@ function formatMonth(monthKey: number): string {
 }
 
 const DateRangeFilter: React.FC = () => {
-  // ✅ Get authentication state
+  // Get authentication state
   const { isAuthenticated, localToken, loading: authLoading } = useAuth();
 
   // ✅ Get applied date range from store (currently active)
   const appliedDateRange = useDateRangeStore(state => state.dateRange);
-  // ✅ Get applied date range from store (currently active)
-  const appliedDateRange = useDateRangeStore(state => state.dateRange);
   const setDateRange = useDateRangeStore(state => state.setDateRange);
 
-  // 🆕 Local state for temporary date selection (not applied yet)
-  const [tempStartMonth, setTempStartMonth] = useState<number | null>(null);
-  const [tempEndMonth, setTempEndMonth] = useState<number | null>(null);
-
-  // Sync temp state with applied state when applied dates change
-  useEffect(() => {
-    setTempStartMonth(appliedDateRange.startMonth);
-    setTempEndMonth(appliedDateRange.endMonth);
-  }, [appliedDateRange.startMonth, appliedDateRange.endMonth]);
-
-  // Check if dates have changed (pending apply)
-  const hasPendingChanges =
-    tempStartMonth !== appliedDateRange.startMonth ||
-    tempEndMonth !== appliedDateRange.endMonth;
-
-  // Apply button handler - commits temp dates to store
-  const handleApply = () => {
-    if (tempStartMonth && tempEndMonth) {
-      setDateRange({ startMonth: tempStartMonth, endMonth: tempEndMonth });
-      console.log('[DateRangeFilter] ✅ Applied new date range:', { tempStartMonth, tempEndMonth });
-    }
-  };
-
-  // Cancel button handler - reverts to applied dates
-  const handleCancel = () => {
-    setTempStartMonth(appliedDateRange.startMonth);
-    setTempEndMonth(appliedDateRange.endMonth);
-    console.log('[DateRangeFilter] ❌ Cancelled changes, reverted to applied dates');
-  };
-
-  // 🆕 Local state for temporary date selection (not applied yet)
+  // Local state for temporary date selection (not applied yet)
   const [tempStartMonth, setTempStartMonth] = useState<number | null>(null);
   const [tempEndMonth, setTempEndMonth] = useState<number | null>(null);
 
@@ -132,12 +93,8 @@ const DateRangeFilter: React.FC = () => {
       datesLength: dates?.length,
       startMonth: appliedDateRange.startMonth,
       endMonth: appliedDateRange.endMonth
-      startMonth: appliedDateRange.startMonth,
-      endMonth: appliedDateRange.endMonth
     });
 
-    // Initialize if dates are available AND date range is invalid/empty
-    if (dates && dates.length > 0 && (!appliedDateRange.startMonth || !appliedDateRange.endMonth)) {
     // Initialize if dates are available AND date range is invalid/empty
     if (dates && dates.length > 0 && (!appliedDateRange.startMonth || !appliedDateRange.endMonth)) {
       const sortedDates = [...dates].sort((a, b) => b.date_key - a.date_key);
@@ -153,7 +110,6 @@ const DateRangeFilter: React.FC = () => {
         console.log('[DateRangeFilter] ✅ Date range set! APIs should trigger now.');
       }
     }
-  }, [dates, appliedDateRange.startMonth, appliedDateRange.endMonth, setDateRange]);
   }, [dates, appliedDateRange.startMonth, appliedDateRange.endMonth, setDateRange]);
 
   // Show loading while auth is initializing or dates are loading
@@ -183,10 +139,9 @@ const DateRangeFilter: React.FC = () => {
         <Selector
           label="From Month"
           value={tempStartMonth?.toString() || null}
-          value={tempStartMonth?.toString() || null}
           options={monthOptions}
           onChange={(val) => setTempStartMonth(parseInt(val))}
-          onChange={(val) => setTempStartMonth(parseInt(val))}
+          disableTooltip={true}
         />
       </div>
 
@@ -194,37 +149,49 @@ const DateRangeFilter: React.FC = () => {
         <Selector
           label="To Month"
           value={tempEndMonth?.toString() || null}
-          value={tempEndMonth?.toString() || null}
           options={monthOptions}
           onChange={(val) => setTempEndMonth(parseInt(val))}
-          onChange={(val) => setTempEndMonth(parseInt(val))}
+          disableTooltip={true}
         />
       </div>
 
-      <div className="flex items-center h-10">
-        {/* Apply & Cancel Buttons (show when changes pending) */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 ml-auto">
+        {/* Current Applied Range Display */}
+        <div className="flex flex-col items-start sm:items-end gap-1.5">
+          {hasPendingChanges && (
+            <span className="w-full text-center py-1 bg-amber-50 text-amber-700 text-xs font-bold uppercase tracking-widest rounded-md border border-amber-200 leading-none">
+              Pending
+            </span>
+          )}
+          <div className="text-sm font-semibold text-slate-700 whitespace-nowrap leading-none">
+            {tempStartMonth && tempEndMonth
+              ? `${formatMonth(tempStartMonth)} - ${formatMonth(tempEndMonth)}`
+              : 'Loading...'}
+          </div>
+        </div>
+
+        {/* Action Buttons */}
         {hasPendingChanges ? (
-          <div className="flex gap-2 h-full">
+          <div className="flex gap-2">
             <button
               onClick={handleApply}
               disabled={!tempStartMonth || !tempEndMonth}
-              className="flex items-center gap-2 px-4 h-full text-[13px] font-extrabold uppercase tracking-tight text-white bg-brand-600 hover:bg-brand-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-xl transition-all whitespace-nowrap"
+              className="flex items-center gap-2 px-4 h-14 text-sm font-bold uppercase tracking-tight text-white bg-brand-600 hover:bg-brand-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-xl transition-all whitespace-nowrap shadow-sm hover:shadow-md"
               title="Apply date range and refresh data"
             >
-              <Check size={16} />
+              <Check size={18} />
               Apply
             </button>
             <button
               onClick={handleCancel}
-              className="flex items-center gap-2 px-4 h-full text-[13px] font-extrabold uppercase tracking-tight text-brand-600 hover:text-brand-700 hover:bg-brand-50 border-2 border-brand-200 rounded-xl transition-all whitespace-nowrap"
+              className="flex items-center gap-2 px-4 h-14 text-sm font-bold uppercase tracking-tight text-brand-600 hover:text-brand-700 hover:bg-brand-50 border-2 border-brand-200 rounded-xl transition-all whitespace-nowrap"
               title="Cancel changes"
             >
-              <X size={16} />
+              <X size={18} />
               Cancel
             </button>
           </div>
         ) : (
-          /* Reset Button (show when no changes pending) */
           <button
             onClick={() => {
               // Reset to last 6 months
@@ -237,27 +204,11 @@ const DateRangeFilter: React.FC = () => {
                 }
               }
             }}
-            className="px-6 h-full text-[13px] font-extrabold uppercase tracking-tight text-brand-600 hover:text-brand-700 bg-white border-2 border-brand-200 hover:bg-brand-50 rounded-xl transition-all whitespace-nowrap flex items-center justify-center hover:shadow-sm"
+            className="px-5 h-14 text-sm font-bold uppercase tracking-tight text-brand-600 hover:text-brand-700 bg-white border-2 border-brand-200 hover:bg-brand-50 rounded-xl transition-all whitespace-nowrap shadow-sm hover:shadow-md"
           >
             Reset to Last 6 Months
           </button>
         )}
-
-        {/* Current Applied Range Display */}
-        {/* Current Applied Range Display */}
-        <div className="text-xs text-slate-600 text-center">
-          {hasPendingChanges && (
-            <span className="text-amber-600 font-semibold">Pending: </span>
-          )}
-          {tempStartMonth && tempEndMonth
-            ? `${formatMonth(tempStartMonth)} - ${formatMonth(tempEndMonth)}`
-          {hasPendingChanges && (
-            <span className="text-amber-600 font-semibold">Pending: </span>
-          )}
-          {tempStartMonth && tempEndMonth
-            ? `${formatMonth(tempStartMonth)} - ${formatMonth(tempEndMonth)}`
-            : 'Loading...'}
-        </div>
       </div>
     </div>
   );

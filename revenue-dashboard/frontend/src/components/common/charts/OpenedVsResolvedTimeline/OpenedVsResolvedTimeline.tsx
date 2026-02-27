@@ -62,7 +62,7 @@ const OpenedVsResolvedTimeline: React.FC<OpenedVsResolvedTimelineProps> = ({
   }
 
   return (
-    <div className="w-full h-full flex flex-col">
+    <div className="relative w-full h-full flex flex-col">
       {/* Chart */}
       <div className="relative flex-1">
         <ResponsiveContainer width="100%" height="100%">

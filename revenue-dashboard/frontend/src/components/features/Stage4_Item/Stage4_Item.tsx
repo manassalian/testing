@@ -1,5 +1,7 @@
 import React, { lazy, Suspense, useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import ChartInfoButton from '@/components/common/widgets/ChartInfoButton/ChartInfoButton';
+import { CHART_INFO } from '@/config/chartDescriptions';
 import { BentoGrid, BentoGridItem } from '@/components/common/layout/BentoGrid';
 import { KPIGrid } from '@/components/common/widgets/KPICard';
 import { useItemKPIs } from '@/hooks/useItemKPIs';
@@ -21,7 +23,6 @@ const TopCustomersByRevenue = lazy(() => import('@/components/common/charts/TopC
 const RevenueTrend = lazy(() => import('@/components/common/charts/RevenueTrend/RevenueTrend'));
 const MonthlyChurnRate = lazy(() => import('@/components/common/charts/MonthlyChurnRate/MonthlyChurnRate'));
 const OpenVsClosedTickets = lazy(() => import('@/components/common/charts/OpenVsClosedTickets/OpenVsClosedTickets'));
-const MonthlyTicketsRaised = lazy(() => import('@/components/common/charts/MonthlyTicketsRaised/MonthlyTicketsRaised'));
 const MonthlyTicketsRaised = lazy(() => import('@/components/common/charts/MonthlyTicketsRaised/MonthlyTicketsRaised'));
 const RegionDistribution = lazy(() => import('@/components/common/charts/RegionDistribution/RegionDistribution'));
 const ChannelUsage = lazy(() => import('@/components/common/charts/ChannelUsage/ChannelUsage'));
@@ -50,7 +51,6 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, bu, product,
     console.log('[Stage4Item] 📍 Drill-down context: bu=', bu, 'product=', product);
 
     const [activeTab, setActiveTab] = useState('revenue');
-    const [loadedTabs, setLoadedTabs] = useState<Set<string>>(new Set(['revenue'])); // Load active tab immediately
     const [loadedTabs, setLoadedTabs] = useState<Set<string>>(new Set(['revenue'])); // Load active tab immediately
     const kpis = useItemKPIs(itemId);
 
@@ -114,33 +114,32 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, bu, product,
 
                 {/* Analytics Bento Grid - Option B: 7 Graphs */}
                 {/* Dynamic Tab Navigation Segment */}
-                <TabNavigation
-                    activeTab={activeTab}
-                    onTabChange={setActiveTab}
-                    tabs={[
-                        { id: 'revenue', label: 'Revenue Metrics' },
-                        { id: 'churn', label: 'Churn Risk Analysis' },
-                        { id: 'support', label: 'Support Cases' }
-                    ]}
-                />
+                <div className="relative">
+                    <TabNavigation
+                        activeTab={activeTab}
+                        onTabChange={setActiveTab}
+                        tabs={[
+                            { id: 'revenue', label: 'Revenue Metrics' },
+                            { id: 'churn', label: 'Churn Risk Analysis' },
+                            { id: 'support', label: 'Support Cases' }
+                        ]}
+                    />
+                </div>
 
                 <div className="mt-6">
                     {/* --- TAB 1: REVENUE METRICS --- */}
                     {/* ✅ OPTIMIZED PREFETCH: Load active tab first, background load others after 300ms */}
                     {loadedTabs.has('revenue') && (
                         <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'revenue' ? 'hidden' : ''}`}>
-                    {/* ✅ OPTIMIZED PREFETCH: Load active tab first, background load others after 300ms */}
-                    {loadedTabs.has('revenue') && (
-                        <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'revenue' ? 'hidden' : ''}`}>
                             <BentoGrid>
                                 {/* Row 1: Top Risk Customers (6x3) + Top Customers by Revenue (6x3) */}
-                                <BentoGridItem size="6x3" title="Top Risk Customers" description="Customers at highest churn risk" showHeader noPadding>
+                                <BentoGridItem size="6x3" title="Top Risk Customers" showHeader noPadding>
                                     <Suspense fallback={<ChartLoader />}>
                                         <TopCustomersTable itemProductName={itemProductName} onCustomerSelect={handleCustomerSelect} />
                                     </Suspense>
                                 </BentoGridItem>
 
-                                <BentoGridItem size="6x3" title="Top Customers by Revenue" description="Highest revenue contributors" showHeader noPadding>
+                                <BentoGridItem size="6x3" title="Top Customers by Revenue" showHeader noPadding headerAction={<ChartInfoButton info={CHART_INFO.topCustomersByRevenue} />}>
                                     <div className="h-[580px] w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
                                             <TopCustomersByRevenue itemProductName={itemProductName} height="100%" onCustomerSelect={handleCustomerSelect} />
@@ -149,7 +148,7 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, bu, product,
                                 </BentoGridItem>
 
                                 {/* Row 2: Monthly Revenue Trend (6x3) + Geographic Distribution (6x3) */}
-                                <BentoGridItem size="6x3" title="Monthly Revenue Trend" description="Revenue trends for this product item" showHeader noPadding>
+                                <BentoGridItem size="6x3" title="Revenue Trend" showHeader noPadding headerAction={<ChartInfoButton info={CHART_INFO.revenueTrend} />}>
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
                                             <RevenueTrend itemProductName={itemProductName} height="100%" />
@@ -157,7 +156,7 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, bu, product,
                                     </div>
                                 </BentoGridItem>
 
-                                <BentoGridItem size="6x3" title="Geographic Distribution" description="Regional usage of this item" showHeader noPadding>
+                                <BentoGridItem size="6x3" title="Regional Distribution" showHeader noPadding headerAction={<ChartInfoButton info={CHART_INFO.regionDistribution} />}>
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
                                             <RegionDistribution itemProductName={itemProductName} />
@@ -171,11 +170,9 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, bu, product,
                     {/* --- TAB 2: CHURN RISK ANALYSIS --- */}
                     {loadedTabs.has('churn') && (
                         <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'churn' ? 'hidden' : ''}`}>
-                    {loadedTabs.has('churn') && (
-                        <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'churn' ? 'hidden' : ''}`}>
                             <BentoGrid>
                                 {/* Row 1: Monthly Churn Timeline (8x3) + Overall Churn Distribution (4x3) */}
-                                <BentoGridItem size="8x3" title="Monthly Churn Timeline" description="Churn trends over time" showHeader noPadding>
+                                <BentoGridItem size="8x3" title="Monthly Churn Rate" showHeader noPadding headerAction={<ChartInfoButton info={CHART_INFO.monthlyChurnRate} />}>
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
                                             <MonthlyChurnRate itemProductName={itemProductName} height="100%" />
@@ -183,14 +180,14 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, bu, product,
                                     </div>
                                 </BentoGridItem>
 
-                                <BentoGridItem size="4x3" title="Overall Churn Distribution" description="Cumulative churn status distribution" showHeader noPadding>
+                                <BentoGridItem size="4x3" title="Churn Distribution" showHeader noPadding headerAction={<ChartInfoButton info={CHART_INFO.churnDistribution} />}>
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
                                             <ChurnDistribution productItemName={itemProductName} />
                                         </Suspense>
                                     </div>
                                 </BentoGridItem>
-                                <BentoGridItem size="6x3" title="Customer Risk Distribution" description="Current risk status" showHeader noPadding>
+                                <BentoGridItem size="6x3" title="Customer Risk Buckets" showHeader noPadding headerAction={<ChartInfoButton info={CHART_INFO.riskBucketChart} />}>
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
                                             <RiskBucketChart itemProductName={itemProductName} height="100%" />
@@ -204,21 +201,17 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, bu, product,
                     {/* --- TAB 3: SUPPORT CASES --- */}
                     {loadedTabs.has('support') && (
                         <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'support' ? 'hidden' : ''}`}>
-                    {loadedTabs.has('support') && (
-                        <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'support' ? 'hidden' : ''}`}>
                             <BentoGrid>
                                 {/* Row 1: Monthly Ticket Volume (8x3) + Channel Usage (4x3) */}
-                                <BentoGridItem size="8x3" title="Monthly Tickets Raised" description="Ticket volume trends for this product item" showHeader noPadding>
-                                <BentoGridItem size="8x3" title="Monthly Tickets Raised" description="Ticket volume trends for this product item" showHeader noPadding>
+                                <BentoGridItem size="8x3" title="Monthly Tickets Raised" showHeader noPadding headerAction={<ChartInfoButton info={CHART_INFO.monthlyTicketsRaised} />}>
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
-                                            <MonthlyTicketsRaised itemProductName={itemProductName} />
                                             <MonthlyTicketsRaised itemProductName={itemProductName} />
                                         </Suspense>
                                     </div>
                                 </BentoGridItem>
 
-                                <BentoGridItem size="4x3" title="Channel Usage" description="Support channels for this item" showHeader noPadding>
+                                <BentoGridItem size="4x3" title="Channel Usage" showHeader noPadding headerAction={<ChartInfoButton info={CHART_INFO.channelUsage} />}>
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
                                             <ChannelUsage itemProductName={itemProductName} height="100%" />
@@ -227,7 +220,7 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, bu, product,
                                 </BentoGridItem>
 
                                 {/* Row 2: Case Status (3x3) + Opened vs Resolved (6x3) + Risk Distribution (3x3) */}
-                                <BentoGridItem size="4x3" title="Case Status Distribution" description="Overall breakdown of all case statuses" showHeader noPadding>
+                                <BentoGridItem size="4x3" title="Case Status" showHeader noPadding headerAction={<ChartInfoButton info={CHART_INFO.caseStatusDonut} />}>
                                     <div className="h-full w-full p-4 flex items-center justify-center">
                                         <Suspense fallback={<ChartLoader />}>
                                             <CaseStatusDonut itemProductName={itemProductName} />
@@ -235,7 +228,7 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, bu, product,
                                     </div>
                                 </BentoGridItem>
 
-                                <BentoGridItem size="8x3" title="Opened vs Resolved Cases by Month" description="Timeline showing monthly trends of opened and resolved support cases" showHeader noPadding>
+                                <BentoGridItem size="8x3" title="Opened vs Resolved Timeline" showHeader noPadding headerAction={<ChartInfoButton info={CHART_INFO.openedVsResolvedTimeline} />}>
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
                                             <OpenedVsResolvedTimeline itemProductName={itemProductName} height="100%" />

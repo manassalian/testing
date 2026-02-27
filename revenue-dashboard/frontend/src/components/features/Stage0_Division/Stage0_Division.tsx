@@ -1,5 +1,7 @@
 import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { Search } from 'lucide-react';
+import ChartInfoButton from '@/components/common/widgets/ChartInfoButton/ChartInfoButton';
+import { CHART_INFO } from '@/config/chartDescriptions';
 
 import { BentoGrid, BentoGridItem } from '@/components/common/layout/BentoGrid';
 import { KPIGrid } from '@/components/common/widgets/KPICard';
@@ -72,15 +74,17 @@ const Stage0Division: React.FC<Stage0DivisionProps> = React.memo(({ divisionName
                 <KPIGrid kpis={kpis} />
 
                 {/* Dynamic Tab Navigation Segment */}
-                <TabNavigation
-                    activeTab={activeTab}
-                    onTabChange={setActiveTab}
-                    tabs={[
-                        { id: 'revenue', label: 'Revenue Metrics' },
-                        { id: 'churn', label: 'Churn Risk Analysis' },
-                        { id: 'support', label: 'Support Cases' }
-                    ]}
-                />
+                <div className="relative">
+                    <TabNavigation
+                        activeTab={activeTab}
+                        onTabChange={setActiveTab}
+                        tabs={[
+                            { id: 'revenue', label: 'Revenue Metrics' },
+                            { id: 'churn', label: 'Churn Risk Analysis' },
+                            { id: 'support', label: 'Support Cases' }
+                        ]}
+                    />
+                </div>
 
                 <div className="mt-6">
                     {/* --- TAB 1: REVENUE METRICS --- */}
@@ -89,9 +93,9 @@ const Stage0Division: React.FC<Stage0DivisionProps> = React.memo(({ divisionName
                             <BentoGrid gap="md">
                                 {/* Row 1: Top Business Units List (8x4) + Business Units by Revenue (4x4) */}
                                 <BentoGridItem
-                                    size="8x4"
+                                    size="6x4"
                                     title="Business Units"
-                                    description="Interactive list of business units in this division"
+
                                     showHeader
                                     noPadding
                                 >
@@ -101,11 +105,12 @@ const Stage0Division: React.FC<Stage0DivisionProps> = React.memo(({ divisionName
                                 </BentoGridItem>
 
                                 <BentoGridItem
-                                    size="4x4"
-                                    title="Top BUs by Revenue"
-                                    description="Bar chart ranking business units"
+                                    size="6x3"
+                                    title="Business Units by Revenue"
+
                                     showHeader
                                     noPadding
+                                    headerAction={<ChartInfoButton info={CHART_INFO.busByRevenue} />}
                                 >
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
@@ -117,10 +122,11 @@ const Stage0Division: React.FC<Stage0DivisionProps> = React.memo(({ divisionName
                                 {/* Row 2: Geographic Distribution (6x4) + Monthly Revenue (6x3) */}
                                 <BentoGridItem
                                     size="6x4"
-                                    title="Geographic Distribution"
-                                    description="Map showing customers + revenue by region"
+                                    title="Regional Distribution"
+
                                     showHeader
                                     noPadding
+                                    headerAction={<ChartInfoButton info={CHART_INFO.regionDistribution} />}
                                 >
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
@@ -131,10 +137,11 @@ const Stage0Division: React.FC<Stage0DivisionProps> = React.memo(({ divisionName
 
                                 <BentoGridItem
                                     size="6x3"
-                                    title="Monthly Revenue"
-                                    description="Area/Line chart for division revenue trends"
+                                    title="Revenue Trend"
+
                                     showHeader
                                     noPadding
+                                    headerAction={<ChartInfoButton info={CHART_INFO.revenueTrend} />}
                                 >
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
@@ -154,9 +161,10 @@ const Stage0Division: React.FC<Stage0DivisionProps> = React.memo(({ divisionName
                                 <BentoGridItem
                                     size="12x3"
                                     title="Business Units by Churn Rate"
-                                    description="Risk-ranked business units"
+
                                     showHeader
                                     noPadding
+                                    headerAction={<ChartInfoButton info={CHART_INFO.busByChurnRate} />}
                                 >
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
@@ -169,9 +177,10 @@ const Stage0Division: React.FC<Stage0DivisionProps> = React.memo(({ divisionName
                                 <BentoGridItem
                                     size="4x3"
                                     title="Churn Distribution"
-                                    description="Churned vs Active customers"
+
                                     showHeader
                                     noPadding
+                                    headerAction={<ChartInfoButton info={CHART_INFO.churnDistribution} />}
                                 >
                                     <div className="h-full w-full p-4 flex items-center justify-center">
                                         <Suspense fallback={<ChartLoader />}>
@@ -182,10 +191,11 @@ const Stage0Division: React.FC<Stage0DivisionProps> = React.memo(({ divisionName
 
                                 <BentoGridItem
                                     size="8x3"
-                                    title="Monthly Churn Rate Timeline"
-                                    description="Time series churn analysis"
+                                    title="Monthly Churn Rate"
+
                                     showHeader
                                     noPadding
+                                    headerAction={<ChartInfoButton info={CHART_INFO.monthlyChurnRate} />}
                                 >
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
@@ -206,9 +216,10 @@ const Stage0Division: React.FC<Stage0DivisionProps> = React.memo(({ divisionName
                                 <BentoGridItem
                                     size="8x3"
                                     title="Monthly Tickets Raised"
-                                    description="Ticket volume trends"
+
                                     showHeader
                                     noPadding
+                                    headerAction={<ChartInfoButton info={CHART_INFO.monthlyTicketsRaised} />}
                                 >
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
@@ -220,9 +231,10 @@ const Stage0Division: React.FC<Stage0DivisionProps> = React.memo(({ divisionName
                                 <BentoGridItem
                                     size="4x3"
                                     title="Channel Usage"
-                                    description="Distribution of customer channels"
+
                                     showHeader
                                     noPadding
+                                    headerAction={<ChartInfoButton info={CHART_INFO.channelUsage} />}
                                 >
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
@@ -234,10 +246,11 @@ const Stage0Division: React.FC<Stage0DivisionProps> = React.memo(({ divisionName
                                 {/* Row 2: Case Status (6x3) + Opened vs Resolved (6x3) */}
                                 <BentoGridItem
                                     size="6x3"
-                                    title="Case Status Distribution"
-                                    description="Breakdown of ticket statuses"
+                                    title="Case Status"
+
                                     showHeader
                                     noPadding
+                                    headerAction={<ChartInfoButton info={CHART_INFO.caseStatusDonut} />}
                                 >
                                     <div className="h-full w-full p-4 flex items-center justify-center">
                                         <Suspense fallback={<ChartLoader />}>
@@ -249,9 +262,10 @@ const Stage0Division: React.FC<Stage0DivisionProps> = React.memo(({ divisionName
                                 <BentoGridItem
                                     size="6x3"
                                     title="Opened vs Resolved Timeline"
-                                    description="Resolution timeline analysis"
+
                                     showHeader
                                     noPadding
+                                    headerAction={<ChartInfoButton info={CHART_INFO.openedVsResolvedTimeline} />}
                                 >
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
@@ -263,7 +277,7 @@ const Stage0Division: React.FC<Stage0DivisionProps> = React.memo(({ divisionName
                                 {/* <BentoGridItem
                                     size="12x3"
                                     title="Support Ticket Backlog Trend"
-                                    description="Opened vs Resolved vs Cumulative Backlog"
+
                                     showHeader
                                     noPadding
                                 >

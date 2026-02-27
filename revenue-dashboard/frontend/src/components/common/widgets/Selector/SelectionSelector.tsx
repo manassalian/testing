@@ -70,11 +70,11 @@ const SelectionSelector: React.FC<SelectionSelectorProps> = ({ label, value, opt
                     )}
                 >
                     <div className="flex items-center gap-2 min-w-0 flex-1">
-                        <span className="text-[12px] font-extrabold text-slate-500 uppercase tracking-tight whitespace-nowrap shrink-0">
+                        <span className="text-[12px] font-bold text-slate-500 uppercase tracking-tight whitespace-nowrap shrink-0">
                             {label}
                         </span>
                         <div className="w-px h-4 bg-slate-200 shrink-0" />
-                        <span className={cn('text-[12px] font-extrabold uppercase tracking-tight truncate flex-1 text-left', value ? 'text-brand-800' : 'text-slate-400')}>
+                        <span className={cn('text-[12px] font-bold uppercase tracking-tight truncate flex-1 text-left', value ? 'text-brand-800' : 'text-slate-400')}>
                             {selectedOption ? selectedOption.name : `ALL`}
                         </span>
                     </div>
@@ -137,7 +137,7 @@ const SelectionSelector: React.FC<SelectionSelectorProps> = ({ label, value, opt
                                         >
                                             <div className="flex flex-col items-start overflow-hidden">
                                                 <span className={cn(
-                                                    'text-[10px] font-extrabold uppercase tracking-tight truncate w-full',
+                                                    'text-[10px] font-bold uppercase tracking-tight truncate w-full',
                                                     value === opt.id ? 'text-brand-700' : 'text-slate-600 group-hover:text-brand-800'
                                                 )}>
                                                     {opt.name}

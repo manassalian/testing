@@ -48,7 +48,8 @@ const MonthlyChurnRate: React.FC<MonthlyChurnRateProps> = ({
   }
 
   return (
-    <ResponsiveContainer width="100%" height="100%">
+    <div className="relative w-full h-full">
+      <ResponsiveContainer width="100%" height="100%">
       <LineChart
         data={data}
         margin={{ top: 20, right: 30, left: 20, bottom: 10 }}
@@ -91,6 +92,7 @@ const MonthlyChurnRate: React.FC<MonthlyChurnRateProps> = ({
         />
       </LineChart>
     </ResponsiveContainer>
+    </div>
   );
 };
 

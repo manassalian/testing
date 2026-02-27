@@ -1,6 +1,6 @@
+import React from 'react';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { useCaseStatusBreakdown } from '@/hooks';
-
 import { ChartLoader } from '@/components/common';
 
 interface CaseStatusDonutProps {
@@ -75,14 +75,14 @@ const CaseStatusDonut: React.FC<CaseStatusDonutProps> = ({
   // Custom legend content
   const CustomLegend = ({ payload }: any) => {
     return (
-      <div className="flex flex-wrap justify-center gap-3 pt-2">
+      <div className="grid grid-cols-3 gap-x-6 gap-y-2 pt-3 px-2">
         {payload.map((entry: any, index: number) => (
-          <div key={`legend-${index}`} className="flex items-center gap-1.5">
+          <div key={`legend-${index}`} className="flex items-center gap-2">
             <div
-              className="w-2.5 h-2.5 rounded-full"
+              className="w-3 h-3 rounded-full flex-shrink-0"
               style={{ backgroundColor: entry.payload.color }}
             />
-            <span className="text-xs font-semibold text-slate-700">
+            <span className="text-sm font-semibold text-slate-700 truncate">
               {entry.value} ({entry.payload.value})
             </span>
           </div>
@@ -92,7 +92,7 @@ const CaseStatusDonut: React.FC<CaseStatusDonutProps> = ({
   };
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-center p-2">
+    <div className="relative w-full h-full flex flex-col items-center justify-center p-2">
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
           <Pie

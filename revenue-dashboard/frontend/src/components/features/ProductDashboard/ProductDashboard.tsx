@@ -70,8 +70,8 @@ const ProductDashboard: React.FC = React.memo(() => {
                     {/* Row 1: Monthly Revenue (6x2) + Monthly Churn Timeline (6x2) */}
                     <BentoGridItem
                         size="6x2"
-                        title="Monthly Revenue"
-                        description="Revenue trends for this product"
+                        title="Revenue Trend"
+
                         showHeader
                         noPadding
                     >
@@ -85,7 +85,7 @@ const ProductDashboard: React.FC = React.memo(() => {
                     <BentoGridItem
                         size="6x2"
                         title="Monthly Churn Timeline"
-                        description="Churn trends over time"
+
                         showHeader
                         noPadding
                     >
@@ -100,7 +100,7 @@ const ProductDashboard: React.FC = React.memo(() => {
                     <BentoGridItem
                         size="4x2"
                         title="Open vs Closed Tickets"
-                        description="Ticket status breakdown"
+
                         showHeader
                         noPadding
                     >
@@ -113,8 +113,8 @@ const ProductDashboard: React.FC = React.memo(() => {
 
                     <BentoGridItem
                         size="4x2"
-                        title="Geographic Revenue + Churn"
-                        description="Regional performance with churn overlay"
+                        title="Regional Distribution"
+
                         showHeader
                         noPadding
                     >
@@ -128,7 +128,7 @@ const ProductDashboard: React.FC = React.memo(() => {
                     <BentoGridItem
                         size="4x2"
                         title="Channel Usage"
-                        description="Channel distribution for this product"
+
                         showHeader
                         noPadding
                     >

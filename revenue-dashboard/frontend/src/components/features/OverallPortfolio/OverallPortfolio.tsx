@@ -1,5 +1,7 @@
 import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { BarChart3 } from 'lucide-react';
+import ChartInfoButton from '@/components/common/widgets/ChartInfoButton/ChartInfoButton';
+import { CHART_INFO } from '@/config/chartDescriptions';
 import { KPIGrid } from '@/components/common/widgets/KPICard';
 import { usePortfolioKPIs } from '@/hooks/usePortfolioKPIs';
 import { RESPONSIVE_CONFIG, getResponsiveClasses } from '@/config/responsive.config';
@@ -59,15 +61,17 @@ const OverallPortfolio: React.FC = React.memo(() => {
                 <KPIGrid kpis={kpis} />
 
                 {/* Dynamic Tab Navigation Segment */}
-                <TabNavigation
-                    activeTab={activeTab}
-                    onTabChange={setActiveTab}
-                    tabs={[
-                        { id: 'revenue', label: 'Revenue Metrics' },
-                        { id: 'churn', label: 'Churn Risk Analysis' },
-                        { id: 'support', label: 'Support Cases' }
-                    ]}
-                />
+                <div className="relative">
+                    <TabNavigation
+                        activeTab={activeTab}
+                        onTabChange={setActiveTab}
+                        tabs={[
+                            { id: 'revenue', label: 'Revenue Metrics' },
+                            { id: 'churn', label: 'Churn Risk Analysis' },
+                            { id: 'support', label: 'Support Cases' }
+                        ]}
+                    />
+                </div>
 
                 <div className="mt-6">
                     {/* --- TAB 1: REVENUE METRICS --- */}
@@ -78,10 +82,11 @@ const OverallPortfolio: React.FC = React.memo(() => {
                                 {/* Row 1: Monthly Revenue (6x4) + Geographic Map (6x4) */}
                                 <BentoGridItem
                                     size="6x3"
-                                    title="Monthly Revenue"
-                                    description="Area chart showing revenue trends"
+                                    title="Revenue Trend"
+
                                     showHeader
                                     noPadding
+                                    headerAction={<ChartInfoButton info={CHART_INFO.revenueTrend} />}
                                 >
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
@@ -92,10 +97,11 @@ const OverallPortfolio: React.FC = React.memo(() => {
 
                                 <BentoGridItem
                                     size="6x3"
-                                    title="Geographic Customer & Revenue Count"
-                                    description="Map showing regional distribution"
+                                    title="Regional Distribution"
+
                                     showHeader
                                     noPadding
+                                    headerAction={<ChartInfoButton info={CHART_INFO.regionDistribution} />}
                                 >
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
@@ -114,10 +120,11 @@ const OverallPortfolio: React.FC = React.memo(() => {
                                 {/* Row 1: Churn Distribution (4x4) + Monthly Churn Rate (8x4) */}
                                 <BentoGridItem
                                     size="4x3" // Updated to 4x4
-                                    title="Overall Churn Distribution"
-                                    description="Pie chart showing churn breakdown"
+                                    title="Churn Distribution"
+
                                     showHeader
                                     noPadding
+                                    headerAction={<ChartInfoButton info={CHART_INFO.churnDistribution} />}
                                 >
                                     <div className="h-full w-full p-4 flex items-center justify-center">
                                         <Suspense fallback={<ChartLoader />}>
@@ -129,9 +136,10 @@ const OverallPortfolio: React.FC = React.memo(() => {
                                 <BentoGridItem
                                     size="8x3" // Updated to 8x4
                                     title="Monthly Churn Rate"
-                                    description="Line chart of churn trends"
+
                                     showHeader
                                     noPadding
+                                    headerAction={<ChartInfoButton info={CHART_INFO.monthlyChurnRate} />}
                                 >
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
@@ -151,9 +159,10 @@ const OverallPortfolio: React.FC = React.memo(() => {
                                 <BentoGridItem
                                     size="8x3" // Updated to 8x3
                                     title="Monthly Tickets Raised"
-                                    description="Bar chart of support volume"
+
                                     showHeader
                                     noPadding
+                                    headerAction={<ChartInfoButton info={CHART_INFO.monthlyTicketsRaised} />}
                                 >
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
@@ -164,10 +173,11 @@ const OverallPortfolio: React.FC = React.memo(() => {
 
                                 <BentoGridItem
                                     size="4x3" // Updated to 4x3
-                                    title="Case Status Distribution"
-                                    description="Overall breakdown of all case statuses"
+                                    title="Case Status"
+
                                     showHeader
                                     noPadding
+                                    headerAction={<ChartInfoButton info={CHART_INFO.caseStatusDonut} />}
                                 >
                                     <div className="h-full w-full p-4 flex items-center justify-center">
                                         <Suspense fallback={<ChartLoader />}>
@@ -179,10 +189,11 @@ const OverallPortfolio: React.FC = React.memo(() => {
                                 {/* Row 2: Opened vs Resolved (12x3) */}
                                 <BentoGridItem
                                     size="12x3" // Updated to 12x3
-                                    title="Opened vs Resolved Cases by Month"
-                                    description="Timeline showing monthly trends"
+                                    title="Opened vs Resolved Timeline"
+
                                     showHeader
                                     noPadding
+                                    headerAction={<ChartInfoButton info={CHART_INFO.openedVsResolvedTimeline} />}
                                 >
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>

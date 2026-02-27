@@ -134,7 +134,7 @@ const ProductsList: React.FC<ProductsListProps> = ({ buId, onProductClick, searc
         <div className="h-full flex flex-col">
             {/* Header with Sortable Columns */}
             <div className="px-4 py-2 border-b-2 border-slate-200 bg-slate-50/50">
-                <div className="grid grid-cols-12 gap-2 text-xs font-bold text-slate-600 uppercase tracking-wider">
+                <div className="grid grid-cols-12 gap-2 text-sm font-bold text-slate-600 uppercase tracking-wider">
                     {/* Product Name - Sortable */}
                     <button
                         onClick={() => handleSort('name')}
@@ -176,7 +176,7 @@ const ProductsList: React.FC<ProductsListProps> = ({ buId, onProductClick, searc
                             <div className="grid grid-cols-12 gap-2 items-center">
                                 {/* Name */}
                                 <div className="col-span-6 flex items-center gap-2">
-                                    <span className="text-sm font-bold text-slate-800 truncate group-hover:text-brand-700 transition-colors">
+                                    <span className="text-[14px] font-bold text-slate-800 truncate group-hover:text-brand-700 transition-colors">
                                         {product.name}
                                     </span>
                                     <ChevronRight
@@ -187,12 +187,12 @@ const ProductsList: React.FC<ProductsListProps> = ({ buId, onProductClick, searc
 
                                 {/* Revenue */}
                                 <div className="col-span-3 text-right">
-                                    <span className="text-sm font-bold text-slate-800">{product.revenueDisplay}</span>
+                                    <span className="text-[14px] font-bold text-slate-800">{product.revenueDisplay}</span>
                                 </div>
 
                                 {/* Customers */}
                                 <div className="col-span-3 text-right">
-                                    <span className="text-sm font-semibold text-slate-600">
+                                    <span className="text-[14px] font-semibold text-slate-600">
                                         {product.customers.toLocaleString()}
                                     </span>
                                 </div>

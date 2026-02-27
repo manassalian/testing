@@ -121,7 +121,7 @@ const ChannelUsage: React.FC<ChannelUsageProps> = ({ divisionName, buId, product
     };
 
     return (
-        <div className="w-full h-full flex items-center justify-center">
+        <div className="relative w-full h-full flex items-center justify-center">
             <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                     <Pie
