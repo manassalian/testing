@@ -55,7 +55,10 @@ const CustomXAxisTick = (props: any) => {
 const ProductsByRevenue: React.FC<ProductsByRevenueProps> = ({ buId, height = '100%', onProductClick }) => {
     console.log('[ProductsByRevenue] Rendered with buId:', buId);
 
-    // Fetch products for this BU from API
+    // ✅ Fetch products for this BU from API
+    // Returns separate loading states:
+    // - isLoading: Revenue API (chart displays when this is false)
+    // - churnLoading: Churn API (customer counts load independently)
     const { products, isLoading } = useProductRevenueInBU(buId);
 
     console.log('[ProductsByRevenue] Products from hook:', {

@@ -15,7 +15,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { fetchRevenueMetrics } from '@/services/api/backendApi';
-import { useSubProductsByChurnRate } from '@/hooks/churn/useSubProductsByChurnRate';
+import { useChurnData } from '@/hooks/churn/useChurnData';
 import { useDateRangeStore } from '@/store/dateRangeStore';
 import { useSelectedDivisionStore } from '@/store/selectedDivisionStore';
 import { useSelectedBuStore } from '@/store/selectedBuStore';
@@ -28,6 +28,7 @@ interface ProductRevenueMetrics {
   totalProductItems: number;
   averageRevenue: number;
   isLoading: boolean;
+  churnLoading: boolean;
   error: Error | null;
 }
 
@@ -45,8 +46,8 @@ export function useProductRevenueMetrics(productName: string | null | undefined)
   const divisionName = useSelectedDivisionStore(state => state.selectedDivisionName);
   const buName = useSelectedBuStore(state => state.selectedBuName);
 
-  // Get sub-product-level customer counts from churn API with ALL parent filters (includes total_customers per sub-product)
-  const { data: subProductChurnData, isLoading: churnLoading } = useSubProductsByChurnRate(productName || null, divisionName, buName);
+  // Fetch churn data to get total customers (uses product-level aggregation)
+  const churnData = useChurnData({ productName: productName || null, divisionName, buName });
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['product-revenue-metrics', productName, dateRange.startMonth, dateRange.endMonth],
@@ -101,16 +102,20 @@ export function useProductRevenueMetrics(productName: string | null | undefined)
     gcTime: 30 * 60 * 1000,
   });
 
-  // Calculate total customers from churn API data (sum of all sub-products in this product)
-  const totalCustomers = subProductChurnData.reduce((sum, subProduct) => sum + subProduct.totalCustomers, 0);
+  // Get total customers from product-level aggregated churn data
+  const totalCustomers = churnData.totalCustomers;
 
+  // Return metrics with SEPARATE loading states to allow parallel loading
+  // - isLoading: Revenue API loading state (KPI revenue values show when true)
+  // - churnLoading: Churn API loading state (Customer count KPI loads separately)
   return {
     totalRevenue: data?.totalRevenue || 0,
-    totalCustomers, // From churn API (sum of all sub-product total_customers)
+    totalCustomers, // From churn API product-level aggregation
     totalSubProducts: data?.totalSubProducts || 0,
     totalProductItems: data?.totalProductItems || 0,
     averageRevenue: data?.averageRevenue || 0,
-    isLoading: isLoading || churnLoading,
-    error: error instanceof Error ? error : null,
+    isLoading, // ✅ Only revenue loading state (not combined)
+    churnLoading: churnData.isLoading, // ✅ Separate churn loading state
+    error: error instanceof Error ? error : churnData.error,
   };
 }

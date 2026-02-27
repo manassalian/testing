@@ -30,11 +30,12 @@ export const useDivisionKPIs = ({ divisionName }: UseDivisionKPIsProps): KPICard
     // IMPORTANT: Call useMemo FIRST to maintain consistent hook order
     // This must match the original implementation's hook call order
 
-    // Fetch division-specific revenue metrics (filtered by division_name)
+    // ✅ Fetch division-specific revenue metrics (filtered by division_name)
+    // Returns SEPARATE loading states: isLoading (revenue) and churnLoading (customers)
     // Always call this hook, even if divisionName is null (hook handles it internally)
-    const { totalRevenue, totalCustomers, totalBusinessUnits, averageRevenue, isLoading } = useDivisionRevenueMetrics(divisionName);
+    const { totalRevenue, totalCustomers, totalBusinessUnits, averageRevenue, isLoading, churnLoading } = useDivisionRevenueMetrics(divisionName);
 
-    // Fetch division-specific support metrics (for support tickets KPI)
+    // ✅ Fetch division-specific support metrics (for support tickets KPI)
     const { totalTickets, resolutionRate, isLoading: supportLoading } = useDivisionSupportMetrics(divisionName);
 
     // Memoize the KPIs array
@@ -63,7 +64,7 @@ export const useDivisionKPIs = ({ divisionName }: UseDivisionKPIsProps): KPICard
             {
                 id: 'division-total-customers',
                 label: 'Total Customers',
-                value: isLoading ? <KPILoader /> : totalCustomers.toLocaleString(),
+                value: churnLoading ? <KPILoader /> : totalCustomers.toLocaleString(),  // ✅ Use churnLoading, not isLoading
                 trend: 'active customers',
                 trendUp: true,
                 icon: Users,
@@ -88,7 +89,7 @@ export const useDivisionKPIs = ({ divisionName }: UseDivisionKPIsProps): KPICard
                 color: 'amber' as const,
             },
         ];
-    }, [divisionName, totalRevenue, totalCustomers, totalBusinessUnits, averageRevenue, isLoading, totalTickets, resolutionRate, supportLoading]);
+    }, [divisionName, totalRevenue, totalCustomers, totalBusinessUnits, averageRevenue, isLoading, churnLoading, totalTickets, resolutionRate, supportLoading]);
 
     return kpis;
 };

@@ -26,11 +26,12 @@ export const useBUKPIs = ({ buId }: UseBUKPIsProps): KPICardProps[] => {
     // IMPORTANT: Call useMemo FIRST to maintain consistent hook order
     // This must match the original implementation's hook call order
 
-    // Fetch BU-specific revenue metrics (filtered by bu_id)
+    // ✅ Fetch BU-specific revenue metrics (filtered by bu_id)
+    // Returns SEPARATE loading states: isLoading (revenue) and churnLoading (customers)
     // Always call this hook, even if buId is null (hook handles it internally)
-    const { totalRevenue, totalCustomers, totalProducts, averageRevenue, isLoading } = useBURevenueMetrics(buId);
+    const { totalRevenue, totalCustomers, totalProducts, averageRevenue, isLoading, churnLoading } = useBURevenueMetrics(buId);
 
-    // Fetch BU-specific support metrics (gets buName from store internally)
+    // ✅ Fetch BU-specific support metrics (gets buName from store internally)
     const supportMetrics = useBUSupportMetrics();
 
     // Memoize the KPIs array
@@ -59,7 +60,7 @@ export const useBUKPIs = ({ buId }: UseBUKPIsProps): KPICardProps[] => {
             {
                 id: 'bu-total-customers',
                 label: 'Total Customers',
-                value: isLoading ? <KPILoader /> : totalCustomers.toLocaleString(),
+                value: churnLoading ? <KPILoader /> : totalCustomers.toLocaleString(),  // ✅ Use churnLoading, not isLoading
                 trend: 'active customers',
                 trendUp: true,
                 icon: Users,
@@ -93,7 +94,7 @@ export const useBUKPIs = ({ buId }: UseBUKPIsProps): KPICardProps[] => {
                 color: 'rose' as const,
             },
         ];
-    }, [buId, totalRevenue, totalCustomers, totalProducts, averageRevenue, isLoading, supportMetrics]);
+    }, [buId, totalRevenue, totalCustomers, totalProducts, averageRevenue, isLoading, churnLoading, supportMetrics]);
 
     return kpis;
 };

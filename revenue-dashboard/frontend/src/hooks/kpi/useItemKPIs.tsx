@@ -24,7 +24,7 @@ export function useItemKPIs(itemProductName?: string | null): KPICardProps[] {
     const { totalTickets, resolutionRate, isLoading: supportLoading } =
         useProductItemSupportMetrics(itemProductName);
 
-    const { churnRatePercent, isLoading: churnLoading } =
+    const { churnRatePercent, totalCustomers: churnTotalCustomers, isLoading: churnLoading } =
         useChurnData({ productItemName: itemProductName });
 
     return useMemo(() => [
@@ -58,7 +58,7 @@ export function useItemKPIs(itemProductName?: string | null): KPICardProps[] {
         {
             id: 'item-total-customers',
             label: 'Total Customers',
-            value: revenueLoading ? <KPILoader /> : totalCustomers.toLocaleString(),
+            value: churnLoading ? <KPILoader /> : churnTotalCustomers.toLocaleString(),
             trend: 'active customers',
             trendUp: true,
             icon: Users,
@@ -82,5 +82,5 @@ export function useItemKPIs(itemProductName?: string | null): KPICardProps[] {
             icon: CheckCircle,
             color: 'violet' as const,
         },
-    ], [totalRevenue, averageRevenue, totalCustomers, revenueLoading, totalTickets, resolutionRate, supportLoading, churnRatePercent, churnLoading]);
+    ], [totalRevenue, averageRevenue, revenueLoading, totalTickets, resolutionRate, supportLoading, churnRatePercent, churnTotalCustomers, churnLoading]);
 }

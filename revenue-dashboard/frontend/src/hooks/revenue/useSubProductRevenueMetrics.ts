@@ -27,10 +27,16 @@ interface SubProductRevenueMetrics {
 }
 
 /**
- * Fetch Sub-Product-level revenue metrics with date range filtering
+ * Fetch Sub-Product-level revenue metrics ONLY (no churn data)
+ *
+ * ✅ SEPARATED CONCERN: This hook fetches revenue metrics without waiting for Churn API
+ * Components should fetch churn data separately using useSubProductChurnData() for parallel loading
+ *
  * @param subProductName - Sub-Product name to filter by (e.g., "EG Care Premium")
  */
-export function useSubProductRevenueMetrics(subProductName: string | null | undefined): SubProductRevenueMetrics {
+export function useSubProductRevenueMetrics(
+  subProductName: string | null | undefined
+): SubProductRevenueMetrics {
   console.log('[useSubProductRevenueMetrics] Hook called with subProductName:', subProductName);
 
   // Get date range from store
@@ -51,11 +57,11 @@ export function useSubProductRevenueMetrics(subProductName: string | null | unde
         console.log('[useSubProductRevenueMetrics] Adding date filter:', filters.date_key);
       }
 
-      // Fetch sub-product-level aggregated metrics (total_customer comes from Churn API instead)
+      // ✅ OPTIMIZED: Fetch sub-product-level revenue metrics ONLY (removed total_customer)
       const apiData = await fetchRevenueMetrics(
         'sub_product',
         undefined,
-        ['total_revenue', 'total_product_item', 'average_revenue'],
+        ['total_revenue', 'total_product_item', 'average_revenue'],  // ✅ Revenue only (not total_customer)
         filters
       );
 
@@ -65,7 +71,6 @@ export function useSubProductRevenueMetrics(subProductName: string | null | unde
         console.warn('[useSubProductRevenueMetrics] No data for Sub-Product:', subProductName);
         return {
           totalRevenue: 0,
-          totalCustomers: 0,
           totalProductItems: 0,
           averageRevenue: 0,
         };
@@ -76,7 +81,6 @@ export function useSubProductRevenueMetrics(subProductName: string | null | unde
 
       const metrics = {
         totalRevenue: subProductData.total_revenue || 0,
-        totalCustomers: subProductData.total_customer || 0,
         totalProductItems: subProductData.total_product_item || 0,
         averageRevenue: subProductData.average_revenue || 0,
       };
@@ -89,9 +93,12 @@ export function useSubProductRevenueMetrics(subProductName: string | null | unde
     gcTime: 30 * 60 * 1000,
   });
 
+  // ✅ REVENUE ONLY - No churn data merged
+  // Component should handle churn data separately via useSubProductChurnData()
+
   return {
     totalRevenue: data?.totalRevenue || 0,
-    totalCustomers: data?.totalCustomers || 0,
+    totalCustomers: 0,  // ⚠️ Component must fetch separately to avoid blocking
     totalProductItems: data?.totalProductItems || 0,
     averageRevenue: data?.averageRevenue || 0,
     isLoading,
