@@ -38,6 +38,7 @@ export interface EuropeRegionData {
   totalCustomers: number;
   totalRevenue: number;
   isLoading: boolean;
+  error: Error | null;
   getCountryByCode: (code: string) => CountryData | undefined;
 }
 
@@ -193,6 +194,7 @@ export function useGeographicRevenueData(buId?: string | null, productName?: str
         totalCustomers: 0,
         totalRevenue: 0,
         isLoading,
+        error,
         getCountryByCode: () => undefined
       };
     }
@@ -254,6 +256,7 @@ export function useGeographicRevenueData(buId?: string | null, productName?: str
       totalCustomers: allCountries.reduce((s, c) => s + c.customers, 0),
       totalRevenue: allCountries.reduce((s, c) => s + c.revenue, 0),
       isLoading,
+      error,
       getCountryByCode: (code: string) => allCountries.find(c => c.code === code)
     };
 
@@ -265,5 +268,5 @@ export function useGeographicRevenueData(buId?: string | null, productName?: str
     });
 
     return result;
-  }, [apiData, isLoading]);
+  }, [apiData, isLoading, error]);
 }

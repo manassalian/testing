@@ -27,14 +27,14 @@ export interface ChurnMetricApiResponse {
 }
 
 export interface ChurnFilter {
-  Month?: number[];
+  Month?: number[];  // ✅ Timeline API parameter (YYYYMM format)
+  Churn_Month?: number[];  // ✅ Timeline API parameter (YYYYMM format) - REQUIRED with Month
   Business_Unit?: string[];
   Customer_Country_Code?: string[];
   Main_Product_Name?: string[];
   Sub_Product_Name?: string[];
   Product_Item_Name?: string[];
   Churn_Status?: string[];
-  Churn_Month?: number[];
 }
 
 export interface ChurnMetricResponse {

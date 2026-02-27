@@ -65,29 +65,12 @@ export const useProductsInBU = (buId: string | null): ProductsInBUResult => {
     gcTime: 30 * 60 * 1000,     // 30 minutes cache retention
   });
 
-  // First: Return revenue data immediately when revenue API loads (don't wait for churn)
-  const revenueData = useMemo(() => {
-    if (!apiData || isLoading) return [];
-
-    return apiData.map(item => {
-      const revenue = item.total_revenue || 0;
-      const productName = item.product_name || 'Unknown';
-
-      return {
-        id: productName, // Product Name is the ID
-        name: productName,
-        revenue: Math.round(revenue / 1000), // Thousands
-        churn: 0, // Placeholder - will be updated when churn loads
-        risk: 0, // Placeholder - will be updated when churn loads
-        trend: 'neutral',
-        category: 'General'
-      } as Product;
-    }).sort((a, b) => b.revenue - a.revenue);
-  }, [apiData, isLoading]);
-
-  // Second: Update churn and risk when churn data loads (independent)
+  // Combine revenue and churn data only when BOTH APIs are ready
   const data = useMemo(() => {
-    if (churnLoading) return revenueData; // Show revenue data while churn loads
+    // ⚠️ WAIT for both APIs to complete before returning data
+    if (isLoading || churnLoading) return []; // Return empty while loading
+
+    if (!apiData || !productChurnData) return [];
 
     // Create a map of churn data for quick lookup
     const churnMap = productChurnData.reduce((map, product) => {
@@ -98,17 +81,23 @@ export const useProductsInBU = (buId: string | null): ProductsInBUResult => {
       return map;
     }, {} as Record<string, { totalCustomers: number; churnRate: number }>);
 
-    return revenueData.map(item => {
-      const churnData = churnMap[item.name];
+    return apiData.map(item => {
+      const revenue = item.total_revenue || 0;
+      const productName = item.product_name || 'Unknown';
+      const churnData = churnMap[productName];
       const churnRate = churnData?.churnRate || 0;
 
       return {
-        ...item,
-        churn: churnRate, // From churn API
-        risk: churnRate >= 10 ? 1 : churnRate >= 5 ? 0.5 : 0 // Risk calculation based on churn rate
-      };
-    });
-  }, [revenueData, productChurnData, churnLoading]);
+        id: productName,
+        name: productName,
+        revenue: Math.round(revenue / 1000), // Thousands
+        churn: churnRate, // ✅ Always has correct value (not 0)
+        risk: churnRate >= 10 ? 1 : churnRate >= 5 ? 0.5 : 0, // ✅ Correct risk value
+        trend: 'neutral',
+        category: 'General'
+      } as Product;
+    }).sort((a, b) => b.revenue - a.revenue);
+  }, [apiData, productChurnData, isLoading, churnLoading]);
 
   return { data };
 };

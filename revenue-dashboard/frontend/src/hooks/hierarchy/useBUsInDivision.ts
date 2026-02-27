@@ -60,23 +60,12 @@ export const useBUsInDivision = (divisionName: string | null): BUsInDivisionResu
     gcTime: 30 * 60 * 1000,     // 30 minutes cache retention
   });
 
-  // First: Return revenue data immediately when revenue API loads (don't wait for churn)
-  const revenueData = useMemo(() => {
-    if (!apiData || isLoading) return [];
-
-    return apiData.map(item => ({
-      id: item.bu_id || 'Unknown',
-      name: item.bu_name || 'Unknown',
-      revenue: item.total_revenue || 0,
-      customers: 0, // Placeholder - will be updated when churn loads
-      products: item.total_product || 0,
-      averageRevenue: item.average_revenue || 0
-    })).sort((a, b) => b.revenue - a.revenue);
-  }, [apiData, isLoading]);
-
-  // Second: Update customer counts when churn data loads (independent)
+  // Combine revenue and churn data only when BOTH APIs are ready
   const data = useMemo(() => {
-    if (churnLoading) return revenueData; // Show revenue data while churn loads
+    // ⚠️ WAIT for both APIs to complete before returning data
+    if (isLoading || churnLoading) return []; // Return empty while loading
+
+    if (!apiData || !buChurnData) return [];
 
     // Merge churn data with revenue data
     const churnMap = buChurnData.reduce((map, bu) => {
@@ -84,11 +73,15 @@ export const useBUsInDivision = (divisionName: string | null): BUsInDivisionResu
       return map;
     }, {} as Record<string, number>);
 
-    return revenueData.map(item => ({
-      ...item,
-      customers: churnMap[item.name] || 0 // Get from churn API data
-    }));
-  }, [revenueData, buChurnData, churnLoading]);
+    return apiData.map(item => ({
+      id: item.bu_id || 'Unknown',
+      name: item.bu_name || 'Unknown',
+      revenue: item.total_revenue || 0,
+      customers: churnMap[item.name] || 0, // ✅ Always has correct value (not 0)
+      products: item.total_product || 0,
+      averageRevenue: item.average_revenue || 0
+    })).sort((a, b) => b.revenue - a.revenue);
+  }, [apiData, buChurnData, isLoading, churnLoading]);
 
   return { data };
 };

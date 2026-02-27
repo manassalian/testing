@@ -30,7 +30,7 @@ interface ChurnDataParams {
   productItemName?: string | null;
 }
 
-interface ChurnDataResult {
+export interface ChurnDataResult {
   // For KPI
   churnRatePercent: number;
   churnedCustomers: number;

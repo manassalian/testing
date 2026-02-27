@@ -818,20 +818,26 @@ Get churn metrics aggregated by level.
 **Endpoint:** `POST /api/v1/analytics/churn?level={level}`
 
 **Parameters:**
-- `level: 'overall' | 'business_unit' | 'main_product' | 'sub_product' | 'product_item'` - Aggregation level
+- `level: 'overall' | 'division' | 'business_unit' | 'main_product' | 'sub_product' | 'product_item'` - Aggregation level
 - `request?: ChurnRequest` - Optional request with extra_dimensions and filters
+
+**Filter Parameters:**
+- `Month: number[]` - Date range in YYYYMM format (e.g., [202507, 202512])
+- `Business_Unit?: string[]` - Filter by business unit
+- `Main_Product_Name?: string[]` - Filter by main product
+- `Sub_Product_Name?: string[]` - Filter by sub-product
+- `Product_Item_Name?: string[]` - Filter by product item
 
 **Response:** `ChurnMetricResponse[]`
 
 **Example:**
 ```typescript
-import { getChurnMetrics } from '@/services/churn';
+import { fetchChurnMetrics } from '@/services/churn';
 
-const metrics = await getChurnMetrics('bu', {
+const metrics = await fetchChurnMetrics('main_product', {
   extra_dimensions: ['country_code'],
   filters: {
-    Business_Unit: ['BU001'],
-    Month: [202401, 202412]
+    Month: [202507, 202512]
   }
 });
 ```
@@ -843,18 +849,37 @@ Get churn rate timeline.
 **Endpoint:** `POST /api/v1/analytics/churn/rate/timeline?level={level}`
 
 **Parameters:**
-- `level: 'overall' | 'business_unit' | 'main_product' | 'sub_product' | 'product_item'` - Aggregation level
-- `filters?: ChurnFilter` - Optional filter criteria
+- `level: 'overall' | 'division' | 'business_unit' | 'main_product' | 'sub_product' | 'product_item'` - Aggregation level
+- `filters: ChurnFilter` - Filter criteria (REQUIRED - see below)
 
-**Response:** `any` (Chronological churn rate data)
+**Filter Parameters (REQUIRED):**
+- `Month: number[]` ⚠️ **REQUIRED** - Date range in YYYYMM format (e.g., [202507, 202512])
+- `Churn_Month: number[]` ⚠️ **REQUIRED** - Churn month range in YYYYMM format (e.g., [202507, 202512])
+
+**Filter Parameters (OPTIONAL):**
+- `Business_Unit?: string[]` - Filter by business unit
+- `Main_Product_Name?: string[]` - Filter by main product
+- `Sub_Product_Name?: string[]` - Filter by sub-product
+- `Product_Item_Name?: string[]` - Filter by product item
+- `Customer_Country_Code?: string[]` - Filter by country code
+
+**Response:** `ChurnTimelineResponse[]` (Array of chronological churn rate data)
 
 **Example:**
 ```typescript
-import { getChurnRateTimeline } from '@/services/churn';
+import { fetchChurnTimeline } from '@/services/churn';
 
-const timeline = await getChurnRateTimeline('bu', {
-  Business_Unit: ['BU001'],
-  Month: [202401, 202412]
+// ✅ CORRECT: Business unit level timeline with both Month and Churn_Month
+const timeline = await fetchChurnTimeline('business_unit', {
+  Month: [202507, 202512],
+  Churn_Month: [202507, 202512],
+  Business_Unit: ['EG Construction']
+});
+
+// ✅ CORRECT: Main product level timeline
+const timeline = await fetchChurnTimeline('main_product', {
+  Month: [202507, 202512],
+  Churn_Month: [202507, 202512]
 });
 ```
 

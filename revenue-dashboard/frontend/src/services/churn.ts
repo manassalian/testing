@@ -50,20 +50,22 @@ export async function fetchChurnMetrics(
 
 /**
  * Get churn rate timeline
- * 
+ *
  * POST /api/v1/analytics/churn/rate/timeline?level={level}
- * 
+ *
  * Returns a chronological view of churn rates, optionally filtered by various attributes.
- * 
+ * ⚠️ IMPORTANT: Timeline API requires BOTH 'Month' AND 'Churn_Month' parameters
+ *
  * @param level - Aggregation level: 'overall' | 'division' | 'business_unit' | 'main_product' | 'sub_product' | 'product_item'
- * @param filters - Optional filter criteria
+ * @param filters - Filter criteria with Month and Churn_Month (both required)
  * @returns Promise<any> - Chronological churn rate data
  *
  * @example
  * ```typescript
- * const timeline = await fetchChurnTimeline('division', {
- *   Division: ['Construction, Property & Infrastructure'],
- *   Churn_Month: [202401, 202412]
+ * const timeline = await fetchChurnTimeline('business_unit', {
+ *   Month: [202507, 202512],
+ *   Churn_Month: [202507, 202512],
+ *   Business_Unit: ['EG Construction']
  * });
  * ```
  */

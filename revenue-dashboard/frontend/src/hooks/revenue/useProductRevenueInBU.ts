@@ -93,7 +93,10 @@ export function useProductRevenueInBU(buId: string | null | undefined) {
   });
 
   // ✅ MERGE: Combine revenue data with churn data (customer counts)
+  // ⚠️ WAIT for BOTH APIs to complete before returning products
   const products = useMemo(() => {
+    // Don't return data until both APIs are ready
+    if (revenueLoading || churnLoading) return [];
     if (!apiData || apiData.length === 0) return [];
 
     // Create a map of churn data for quick lookup by product name
@@ -104,9 +107,9 @@ export function useProductRevenueInBU(buId: string | null | undefined) {
 
     // Transform API response and merge with churn data
     const transformed: ProductRevenue[] = apiData.map(item => ({
-      productName: item.product_name || item.product || 'Unknown Product',
+      productName: item.product_name || 'Unknown Product',
       revenue: item.total_revenue || 0,
-      customers: churnMap[item.product_name || item.product || 'Unknown Product'] || 0,  // ✅ From Churn API
+      customers: churnMap[item.product_name || 'Unknown Product'] || 0,  // ✅ From Churn API (always has value)
     }));
 
     // Sort by revenue descending (highest first)
@@ -120,15 +123,13 @@ export function useProductRevenueInBU(buId: string | null | undefined) {
     });
 
     return sorted;
-  }, [apiData, productChurnData]);
+  }, [apiData, productChurnData, revenueLoading, churnLoading]);
 
-  // ✅ SEPARATE LOADING STATES for parallel loading
-  // - isLoading: Revenue API (products display as soon as available)
-  // - churnLoading: Churn API (customer counts load independently)
+  // ✅ COMBINED LOADING STATE - Only show data when both are ready
   return {
     products,
-    isLoading: revenueLoading,  // ✅ Only revenue loading (NOT combined)
-    churnLoading,  // ✅ Separate churn loading state
+    isLoading: revenueLoading || churnLoading,  // ✅ Wait for both
+    churnLoading,  // ✅ For reference if needed
     error: null,
   } as UseProductRevenueInBUReturn;
 }
