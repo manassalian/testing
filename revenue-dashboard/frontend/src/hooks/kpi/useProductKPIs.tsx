@@ -18,10 +18,11 @@ import { formatRevenue } from '@/utils/formatters';
  * PRD Section 5.3: Product Dashboard Scorecards
  */
 export const useProductKPIs = (productName?: string): KPICardProps[] => {
-    // Fetch Product-specific revenue metrics (filtered by product_name)
-    const { totalRevenue, totalCustomers, totalSubProducts, totalProductItems, averageRevenue, isLoading: revenueLoading } = useProductRevenueMetrics(productName);
+    // ✅ Fetch Product-specific revenue metrics (filtered by product_name)
+    // Returns SEPARATE loading states: isLoading (revenue) and churnLoading (customers)
+    const { totalRevenue, totalCustomers, totalSubProducts, totalProductItems, averageRevenue, isLoading: revenueLoading, churnLoading } = useProductRevenueMetrics(productName);
 
-    // Fetch Product-specific support metrics
+    // ✅ Fetch Product-specific support metrics
     const supportMetrics = useProductSupportMetrics(productName);
 
     // Memoize the KPIs array
@@ -75,7 +76,7 @@ export const useProductKPIs = (productName?: string): KPICardProps[] => {
                 color: 'amber' as const,
             },
         ];
-    }, [productName, totalRevenue, totalCustomers, totalSubProducts, averageRevenue, revenueLoading, supportMetrics]);
+    }, [productName, totalRevenue, totalCustomers, totalSubProducts, averageRevenue, revenueLoading, churnLoading, supportMetrics]);
 
     return kpis;
 };

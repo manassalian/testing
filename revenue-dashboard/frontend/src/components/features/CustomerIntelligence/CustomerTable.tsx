@@ -255,6 +255,18 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
                                         {sortConfig?.key === 'bu' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
                                     </div>
                                 </th>
+                                <th className="px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-slate-700 cursor-pointer hover:text-brand-600 transition-colors w-[100px]" onClick={() => handleSort('division_count')}>
+                                    <div className="flex items-center gap-2">
+                                        Divisions
+                                        {sortConfig?.key === 'division_count' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
+                                    </div>
+                                </th>
+                                <th className="px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-slate-700 cursor-pointer hover:text-brand-600 transition-colors w-[100px]" onClick={() => handleSort('business_unit_count')}>
+                                    <div className="flex items-center gap-2">
+                                        Bus. Units
+                                        {sortConfig?.key === 'business_unit_count' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
+                                    </div>
+                                </th>
                                 <th className="px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-slate-700 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('products')}>
                                     <div className="flex items-center gap-2">
                                         Products
@@ -337,6 +349,16 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
                                                 </div>
                                             </td>
                                             <td className="px-6 py-4 align-middle">
+                                                <div className="text-[13px] font-semibold text-slate-900 text-center">
+                                                    {customer.division_count || 0}
+                                                </div>
+                                            </td>
+                                            <td className="px-6 py-4 align-middle">
+                                                <div className="text-[13px] font-semibold text-slate-900 text-center">
+                                                    {customer.business_unit_count || 0}
+                                                </div>
+                                            </td>
+                                            <td className="px-6 py-4 align-middle">
                                                 <div className="flex flex-wrap gap-1.5">
                                                     {customer.products.slice(0, 2).map(p => (
                                                         <span key={p} className="px-2.5 py-1 rounded-lg border text-[11px] font-medium whitespace-nowrap bg-blue-50 border-blue-200 text-blue-700">
@@ -373,7 +395,7 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
                                         {/* Expanded Details */}
                                         {isExpanded && (
                                             <tr className="bg-gradient-to-b from-brand-50/30 to-slate-50/50 border-b border-brand-100">
-                                                <td colSpan={8} className="p-0">
+                                                <td colSpan={10} className="p-0">
                                                     <div className="px-6 py-5 overflow-hidden animate-in slide-in-from-top-2 fade-in duration-200">
                                                         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                                                             <div className="space-y-3">
