@@ -35,7 +35,7 @@ export const useBUsInDivision = (divisionName: string | null): BUsInDivisionResu
   const { data: buChurnData, isLoading: churnLoading } = useBUChurnData(divisionName);
 
   const { data: apiData, isLoading } = useQuery({
-    queryKey: ['bus-in-division', divisionName, dateRange.startMonth, dateRange.endMonth, isAuthenticated],
+    queryKey: ['bus-in-division', divisionName, dateRange.startMonth, dateRange.endMonth],
     queryFn: async () => {
       if (!divisionName) return [];
 
@@ -56,7 +56,8 @@ export const useBUsInDivision = (divisionName: string | null): BUsInDivisionResu
       return data;
     },
     enabled: isAuthenticated && !!localToken && !!divisionName && isDateRangeValid(dateRange),
-    staleTime: 5 * 60 * 1000,
+    staleTime: 10 * 60 * 1000,  // 10 minutes - BU metrics batched daily
+    gcTime: 30 * 60 * 1000,     // 30 minutes cache retention
   });
 
   // First: Return revenue data immediately when revenue API loads (don't wait for churn)

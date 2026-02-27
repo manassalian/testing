@@ -53,7 +53,7 @@ export function useSubProductSupportMetrics(subProductName: string | null | unde
 
       console.log('[useSubProductSupportMetrics] Filters:', filters);
 
-      const apiData = await fetchSupportCaseMetrics('sub_product', null, filters);
+      const apiData = await fetchSupportCaseMetrics('sub_product', undefined, filters);
       console.log('[useSubProductSupportMetrics] Received data:', apiData);
 
       // Find the matching sub-product in response or use first item
@@ -81,7 +81,7 @@ export function useSubProductSupportMetrics(subProductName: string | null | unde
       };
     },
     enabled: isAuthenticated && !!localToken && !!subProductName && isDateRangeValid(dateRange),  // Only fetch when authenticated, token exists, subProductName provided, and date range valid
-    staleTime: 5 * 60 * 1000,
+    staleTime: 10 * 60 * 1000,  // 10 minutes - support metrics batched daily
     gcTime: 30 * 60 * 1000,
   });
 

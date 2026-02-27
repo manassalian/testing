@@ -48,7 +48,7 @@ export function useRiskPredictions(params: {
   const { data, isLoading, error } = useAuthenticatedQuery({
     queryKey: ['risk-predictions', selectedBuName, itemProductName, offset, limit],
     enabled: !!itemProductName, // Only fetch when product item is selected
-    staleTime: 5 * 60 * 1000,  // 5 minutes
+    staleTime: 15 * 60 * 1000,  // 15 minutes - risk predictions update daily
     queryFn: async () => {
       console.log('[useRiskPredictions] 🚀 Fetching risk predictions for:', itemProductName);
 

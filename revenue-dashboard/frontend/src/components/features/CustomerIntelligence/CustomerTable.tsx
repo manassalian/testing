@@ -130,6 +130,17 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
                 let aValue: any = a[sortConfig.key as keyof CustomerRevenueRow];
                 let bValue: any = b[sortConfig.key as keyof CustomerRevenueRow];
 
+                // Handle array fields by joining and sorting
+                if (sortConfig.key === 'divisions') {
+                    aValue = a.divisions?.sort().join(', ') || '';
+                    bValue = b.divisions?.sort().join(', ') || '';
+                }
+
+                if (sortConfig.key === 'business_units') {
+                    aValue = a.business_units?.sort().join(', ') || '';
+                    bValue = b.business_units?.sort().join(', ') || '';
+                }
+
                 if (sortConfig.key === 'products') {
                     aValue = a.products.sort().join(', ');
                     bValue = b.products.sort().join(', ');
@@ -140,6 +151,14 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
                     bValue = b.product_items.sort().join(', ');
                 }
 
+                // Handle numeric fields for proper numeric sorting
+                if (['product_count', 'product_item_count', 'division_count', 'business_unit_count', 'total_revenue'].includes(sortConfig.key)) {
+                    const aNum = typeof aValue === 'number' ? aValue : 0;
+                    const bNum = typeof bValue === 'number' ? bValue : 0;
+                    return sortConfig.direction === 'asc' ? aNum - bNum : bNum - aNum;
+                }
+
+                // String comparison for text fields
                 if (aValue < bValue) return sortConfig.direction === 'asc' ? -1 : 1;
                 if (aValue > bValue) return sortConfig.direction === 'asc' ? 1 : -1;
                 return 0;
@@ -243,16 +262,16 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
                                         {sortConfig?.key === 'customer_name' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
                                     </div>
                                 </th>
-                                <th className="px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-slate-700 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('division')}>
+                                <th className="px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-slate-700 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('divisions')}>
                                     <div className="flex items-center gap-2">
                                         Division
-                                        {sortConfig?.key === 'division' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
+                                        {sortConfig?.key === 'divisions' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
                                     </div>
                                 </th>
-                                <th className="px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-slate-700 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('bu')}>
+                                <th className="px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-slate-700 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('business_units')}>
                                     <div className="flex items-center gap-2">
                                         Business Unit
-                                        {sortConfig?.key === 'bu' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
+                                        {sortConfig?.key === 'business_units' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
                                     </div>
                                 </th>
                                 <th className="px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-slate-700 cursor-pointer hover:text-brand-600 transition-colors w-[100px]" onClick={() => handleSort('division_count')}>
@@ -265,6 +284,18 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
                                     <div className="flex items-center gap-2">
                                         Bus. Units
                                         {sortConfig?.key === 'business_unit_count' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
+                                    </div>
+                                </th>
+                                <th className="px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-slate-700 cursor-pointer hover:text-brand-600 transition-colors w-[80px]" onClick={() => handleSort('product_count')}>
+                                    <div className="flex items-center gap-2">
+                                        Products
+                                        {sortConfig?.key === 'product_count' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
+                                    </div>
+                                </th>
+                                <th className="px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-slate-700 cursor-pointer hover:text-brand-600 transition-colors w-[80px]" onClick={() => handleSort('product_item_count')}>
+                                    <div className="flex items-center gap-2">
+                                        Items
+                                        {sortConfig?.key === 'product_item_count' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
                                     </div>
                                 </th>
                                 <th className="px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-slate-700 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('products')}>
@@ -359,6 +390,16 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
                                                 </div>
                                             </td>
                                             <td className="px-6 py-4 align-middle">
+                                                <div className="text-[13px] font-semibold text-slate-900 text-center">
+                                                    {customer.product_count || 0}
+                                                </div>
+                                            </td>
+                                            <td className="px-6 py-4 align-middle">
+                                                <div className="text-[13px] font-semibold text-slate-900 text-center">
+                                                    {customer.product_item_count || 0}
+                                                </div>
+                                            </td>
+                                            <td className="px-6 py-4 align-middle">
                                                 <div className="flex flex-wrap gap-1.5">
                                                     {customer.products.slice(0, 2).map(p => (
                                                         <span key={p} className="px-2.5 py-1 rounded-lg border text-[11px] font-medium whitespace-nowrap bg-blue-50 border-blue-200 text-blue-700">
@@ -395,7 +436,7 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
                                         {/* Expanded Details */}
                                         {isExpanded && (
                                             <tr className="bg-gradient-to-b from-brand-50/30 to-slate-50/50 border-b border-brand-100">
-                                                <td colSpan={10} className="p-0">
+                                                <td colSpan={12} className="p-0">
                                                     <div className="px-6 py-5 overflow-hidden animate-in slide-in-from-top-2 fade-in duration-200">
                                                         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                                                             <div className="space-y-3">

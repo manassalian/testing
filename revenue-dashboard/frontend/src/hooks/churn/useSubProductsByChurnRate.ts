@@ -40,7 +40,7 @@ export function useSubProductsByChurnRate(productName: string | null, divisionNa
 
       // Build filters with ALL parent filters + date range
       const filters: Record<string, any> = {
-        Churn_Month: [dateRange.startMonth, dateRange.endMonth],
+        Month: [dateRange.startMonth, dateRange.endMonth],
       };
 
       // Pass parent filters if provided

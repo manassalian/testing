@@ -38,7 +38,7 @@ export const useDistinctBusinessUnits = () => {
       return response;
     },
     enabled: isAuthenticated && !!localToken,
-    staleTime: 10 * 60 * 1000,  // 10 minutes (BU list doesn't change often)
+    staleTime: 30 * 60 * 1000,  // 30 minutes - BU names rarely change (dimension data)
     gcTime: 30 * 60 * 1000,      // 30 minutes cache retention
   });
 

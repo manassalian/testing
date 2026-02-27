@@ -60,7 +60,7 @@ export function useBUSupportMetrics(): SupportMetrics {
       };
 
       console.log('[useBUSupportMetrics] 🔵 SENDING REQUEST with filters:', JSON.stringify(filters));
-      const apiData = await fetchSupportCaseMetrics('bu', null, filters);
+      const apiData = await fetchSupportCaseMetrics('bu', undefined, filters);
       console.log('[useBUSupportMetrics] ✅ Received data:', apiData);
 
       // Find the matching BU in response
@@ -84,7 +84,7 @@ export function useBUSupportMetrics(): SupportMetrics {
       };
     },
     enabled: isAuthenticated && !!localToken && !!buName && isDateRangeValid(dateRange),  // Only fetch when authenticated and date range valid
-    staleTime: 5 * 60 * 1000,  // 5 minutes
+    staleTime: 10 * 60 * 1000,  // 10 minutes - support metrics batched daily
     gcTime: 30 * 60 * 1000,    // 30 minutes (formerly cacheTime)
   });
 

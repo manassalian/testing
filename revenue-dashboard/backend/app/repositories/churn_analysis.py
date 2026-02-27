@@ -51,6 +51,7 @@ class ChurnMetricRepository:
 
                 if isinstance(value, list) and len(value) == 2 and col_name in ["Month", "Churn_Month"]:
                     condition = cast(column_attr, Integer).between(value[0], value[1])
+                    conditions.append(condition)
                 elif isinstance(value, list):
                     conditions.append(column_attr.in_(value))
                 else:
