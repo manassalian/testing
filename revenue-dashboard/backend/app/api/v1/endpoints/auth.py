@@ -109,29 +109,20 @@ async def login(session: AsyncSession = Depends(get_db), client_user=Depends(Tok
             user_email=email,
         )
 
-        # Build response with optional BU mapping
-        response_content = {
+        if not bu_mapping:
+            raise HTTPException(
+                status_code=404,
+                detail="BU mapping not found for user",
+            )
+
+        response = JSONResponse(content={
             "access_token": access_token,
             "token_type": "bearer",
-        }
-        
-        if bu_mapping:
-            response_content.update({
-                "bu_id": bu_mapping.bu_id,
-                "bu_name": bu_mapping.bu_name,
-                "div_id": bu_mapping.div_id,
-                "div_name": bu_mapping.div_name
-            })
-        else:
-            logger.warning(f"No BU mapping found for user: {email}")
-            response_content.update({
-                "bu_id": None,
-                "bu_name": None,
-                "div_id": None,
-                "div_name": None
-            })
-
-        response = JSONResponse(content=response_content)
+            "bu_id"    : bu_mapping.bu_id,
+            "bu_name"  : bu_mapping.bu_name,
+            "div_id"   : bu_mapping.div_id,
+            "div_name" : bu_mapping.div_name
+        })
 
         return response
     except Exception:

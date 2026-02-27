@@ -76,13 +76,7 @@ async def initialize_database(engine):
 async def lifespan(app: FastAPI):
     try:
         from .db.session import engine, dispose_engine
-        
-        # Skip initialization if SKIP_DB_INIT environment variable is set
-        if not settings.SKIP_DB_INIT:
-            await initialize_database(engine)
-        else:
-            logging.info("Skipping database initialization (SKIP_DB_INIT=true)")
-            
+        await initialize_database(engine)
         yield
         await dispose_engine()
     except Exception as e:
@@ -106,4 +100,3 @@ app.add_middleware(
 
 
 app.include_router(api_router)
-

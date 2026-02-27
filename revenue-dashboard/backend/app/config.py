@@ -34,7 +34,6 @@ class Settings(BaseSettings):
     KEYCLOAK_CLIENT_SECRET: str
     ENCRYPTION_KEY: str
     FRONTEND_CORS_URL: str
-    SKIP_DB_INIT: bool = False  # Set to True to skip database initialization on startup
 
     model_config = SettingsConfigDict(
         env_file=str(BASE_DIR.parent / '.env'),
