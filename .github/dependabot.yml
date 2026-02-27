@@ -1,0 +1,15 @@
+version: 2
+
+updates:
+
+  # Scans all workflow files under .github/workflows/ and opens PRs to update
+  # pinned commit SHAs when a new version tag is published.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "github-actions"

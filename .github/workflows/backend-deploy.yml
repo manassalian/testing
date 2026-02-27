@@ -8,13 +8,14 @@ on:
     paths:
       - 'revenue-dashboard/backend/**'
 
-permissions:
-  id-token: write
-  contents: read
+concurrency:
+  group: deploy-backend-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment:
       name: dev
 
@@ -24,33 +25,33 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4
 
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v3
+        uses: aws-actions/configure-aws-credentials@50ac8dd1e1b10d09dac7b8727528b91bed831ac0  # v3
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: eu-central-1
 
       - name: Login to Amazon ECR
         id: login-ecr
-        uses: aws-actions/amazon-ecr-login@v1
+        uses: aws-actions/amazon-ecr-login@2fc7aceee09e9e4a7105c0d060c656fad0b4f63d  # v1
 
       - name: Build, tag, and push image to Amazon ECR
         env:
-          ECR_REGISTRY: 457087769501.dkr.ecr.eu-central-1.amazonaws.com
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           ECR_REPOSITORY: aicoe/dev/insights/backend
         run: |
           SHORT_SHA=${GITHUB_SHA::7}
 
           docker build \
-            -t $ECR_REGISTRY/$ECR_REPOSITORY:latest \
-            -t $ECR_REGISTRY/$ECR_REPOSITORY:sha-$SHORT_SHA \
+            -t "$ECR_REGISTRY/$ECR_REPOSITORY:latest" \
+            -t "$ECR_REGISTRY/$ECR_REPOSITORY:sha-$SHORT_SHA" \
             -f revenue-dashboard/backend/Dockerfile \
             revenue-dashboard/backend/
 
-          docker push $ECR_REGISTRY/$ECR_REPOSITORY:latest
-          docker push $ECR_REGISTRY/$ECR_REPOSITORY:sha-$SHORT_SHA
+          docker push "$ECR_REGISTRY/$ECR_REPOSITORY:latest"
+          docker push "$ECR_REGISTRY/$ECR_REPOSITORY:sha-$SHORT_SHA"
 
       - name: Force new ECS deployment
         run: |
@@ -58,3 +59,7 @@ jobs:
             --cluster insights \
             --service insights-backend-service-yfaa5agg \
             --force-new-deployment
+
+          aws ecs wait services-stable \
+            --cluster insights \
+            --services insights-backend-service-yfaa5agg
