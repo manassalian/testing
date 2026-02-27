@@ -15,12 +15,12 @@
  */
 
 import { useAuthenticatedQuery } from '../useAuthenticatedQuery';
-import { fetchChurnTimeline } from '@/services/api/backendApi';
+import { fetchChurnTimeline } from '@/services/churn';
 import { useDateRangeStore } from '@/store/dateRangeStore';
 import { useSelectedBuStore } from '@/store/selectedBuStore';
 import { useActiveStageStore } from '@/store/activeStageStore';
 import { isDateRangeValid } from '@/utils/dateRange';
-import { MonthlyChurnData } from '@/types/churn';
+import { MonthlyChurnData, ChurnTimelineResponse } from '@/types/churn';
 import ChurnMapper from '@/services/mapper/churn';
 
 interface MonthlyChurnRateResult {
@@ -144,7 +144,7 @@ export function useMonthlyChurnRate(buName?: string | null, productName?: string
 
       // Use mapper to convert snake_case → camelCase
       const monthlyData: MonthlyChurnData[] = apiData
-        .map(item => ChurnMapper.toMonthlyChurnDataFromTimeline(item))
+        .map((item: ChurnTimelineResponse) => ChurnMapper.toMonthlyChurnDataFromTimeline(item))
         .sort((a, b) => a.month - b.month);  // Sort chronologically
 
       if (import.meta.env.DEV) {

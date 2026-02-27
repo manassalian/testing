@@ -13,6 +13,7 @@ import type {
   ChurnRequest,
   ChurnFilter,
 } from './types/api';
+import type { ChurnTimelineResponse } from './types/churn';
 
 /**
  * Get churn metrics aggregated by level
@@ -72,10 +73,10 @@ export async function fetchChurnMetrics(
 export async function fetchChurnTimeline(
   level: 'overall' | 'division' | 'business_unit' | 'main_product' | 'sub_product' | 'product_item',
   filters?: ChurnFilter
-): Promise<any> {
+): Promise<ChurnTimelineResponse[]> {
   const url = `/analytics/churn/rate/timeline?level=${level}`;
 
-  return apiFetch<any>(url, {
+  return apiFetch<ChurnTimelineResponse[]>(url, {
     method: 'POST',
     body: JSON.stringify(filters || {}),
   });

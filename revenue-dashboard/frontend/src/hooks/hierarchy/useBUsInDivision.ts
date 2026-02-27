@@ -77,7 +77,7 @@ export const useBUsInDivision = (divisionName: string | null): BUsInDivisionResu
       id: item.bu_id || 'Unknown',
       name: item.bu_name || 'Unknown',
       revenue: item.total_revenue || 0,
-      customers: churnMap[item.name] || 0, // ✅ Always has correct value (not 0)
+      customers: churnMap[item.bu_name] || 0, // ✅ Match revenue API bu_name with churn data
       products: item.total_product || 0,
       averageRevenue: item.average_revenue || 0
     })).sort((a, b) => b.revenue - a.revenue);
