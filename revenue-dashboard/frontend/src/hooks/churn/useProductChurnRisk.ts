@@ -51,7 +51,7 @@ export const useProductChurnRisk = (buId?: string | null, divisionName?: string 
   const { isAuthenticated, localToken } = useAuth();
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['product-churn-risk', divisionName, buName, dateRange.startMonth, dateRange.endMonth, isAuthenticated],
+    queryKey: ['product-churn-risk', divisionName, buName, dateRange.startMonth, dateRange.endMonth],
     queryFn: async () => {
       console.log('[useProductChurnRisk] Fetching product churn data for BU:', buName);
 
@@ -69,7 +69,7 @@ export const useProductChurnRisk = (buId?: string | null, divisionName?: string 
 
       // Filter by Date Range
       if (isDateRangeValid(dateRange)) {
-        filters.Churn_Month = [dateRange.startMonth, dateRange.endMonth];
+        filters.Month = [dateRange.startMonth, dateRange.endMonth];
       }
 
       console.log('[useProductChurnRisk] Filters:', filters);
@@ -92,7 +92,8 @@ export const useProductChurnRisk = (buId?: string | null, divisionName?: string 
       return transformed;
     },
     enabled: isAuthenticated && !!localToken && (!!buName || !!divisionName) && isDateRangeValid(dateRange),
-    staleTime: 5 * 60 * 1000,  // 5 minutes
+    staleTime: 10 * 60 * 1000,  // 10 minutes - churn data batched daily
+    gcTime: 30 * 60 * 1000,     // 30 minutes cache retention
   });
 
   return {

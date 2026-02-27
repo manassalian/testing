@@ -166,7 +166,7 @@ export interface CustomerRevenueFilters {
   product?: string;        // ✅ Product filter for global filtering
   product_item?: string;   // ✅ Product item filter for global filtering
   bu?: string;             // ✅ NEW: Business unit filter
-  sort_by?: string;        // ✅ NEW: Sort by field (total_revenue, product_count, product_item_count)
+  sort_by?: string;        // ✅ NEW: Sort by field (total_revenue, product_count, product_item_count, division_count, business_unit_count)
   sort_order?: string;     // ✅ NEW: Sort order (asc, desc)
 }
 

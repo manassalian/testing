@@ -31,7 +31,7 @@ export const useDistinctProducts = (buId?: string | null) => {
       return await fetchProductsByBU(buId);
     },
     enabled: isAuthenticated && !!localToken,
-    staleTime: 10 * 60 * 1000,  // 10 minutes (product list doesn't change often)
+    staleTime: 30 * 60 * 1000,  // 30 minutes - product names rarely change (dimension data)
     gcTime: 30 * 60 * 1000,      // 30 minutes cache retention
   });
 

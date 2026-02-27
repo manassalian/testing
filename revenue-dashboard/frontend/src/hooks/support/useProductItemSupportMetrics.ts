@@ -53,7 +53,7 @@ export function useProductItemSupportMetrics(itemName: string | null | undefined
 
       console.log('[useProductItemSupportMetrics] Filters:', filters);
 
-      const apiData = await fetchSupportCaseMetrics('product_item', null, filters);
+      const apiData = await fetchSupportCaseMetrics('product_item', undefined, filters);
       console.log('[useProductItemSupportMetrics] Received data:', apiData);
 
       // Find the matching product item in response or use first item
@@ -81,7 +81,7 @@ export function useProductItemSupportMetrics(itemName: string | null | undefined
       };
     },
     enabled: isAuthenticated && !!localToken && !!itemName && isDateRangeValid(dateRange),  // Only fetch when authenticated, token exists, itemName provided, and date range valid
-    staleTime: 5 * 60 * 1000,
+    staleTime: 10 * 60 * 1000,  // 10 minutes - support metrics batched daily
     gcTime: 30 * 60 * 1000,
   });
 

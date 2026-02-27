@@ -325,6 +325,8 @@ export const CustomerIntelligenceView: React.FC = () => {
                                 <option value="total_revenue">By Revenue</option>
                                 <option value="product_count">By Products</option>
                                 <option value="product_item_count">By Items</option>
+                                <option value="division_count">By Division Count</option>
+                                <option value="business_unit_count">By Business Unit Count</option>
                             </select>
                             <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                         </div>

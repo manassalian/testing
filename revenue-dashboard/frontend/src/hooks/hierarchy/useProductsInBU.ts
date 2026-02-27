@@ -40,7 +40,7 @@ export const useProductsInBU = (buId: string | null): ProductsInBUResult => {
   const { products: productChurnData, isLoading: churnLoading } = useProductChurnRisk(buId, divisionName);
 
   const { data: apiData, isLoading } = useQuery({
-    queryKey: ['products-in-bu', buId, dateRange.startMonth, dateRange.endMonth, isAuthenticated],
+    queryKey: ['products-in-bu', buId, dateRange.startMonth, dateRange.endMonth],
     queryFn: async () => {
       if (!buId) return [];
 
@@ -61,7 +61,8 @@ export const useProductsInBU = (buId: string | null): ProductsInBUResult => {
       return data;
     },
     enabled: isAuthenticated && !!localToken && !!buId && isDateRangeValid(dateRange),
-    staleTime: 5 * 60 * 1000,
+    staleTime: 10 * 60 * 1000,  // 10 minutes - product metrics batched daily
+    gcTime: 30 * 60 * 1000,     // 30 minutes cache retention
   });
 
   // First: Return revenue data immediately when revenue API loads (don't wait for churn)

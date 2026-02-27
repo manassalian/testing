@@ -66,7 +66,7 @@ export function useProductItemChurnRates(productName?: string | null | undefined
 
       // Add date range filter: Send [start, end] for BETWEEN clause
       if (isDateRangeValid(dateRange)) {
-        filters.Churn_Month = [dateRange.startMonth, dateRange.endMonth];
+        filters.Month = [dateRange.startMonth, dateRange.endMonth];
       }
 
       console.log('[useProductItemChurnRates] Request filters:', JSON.stringify(filters));

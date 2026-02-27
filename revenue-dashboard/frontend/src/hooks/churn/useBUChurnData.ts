@@ -40,7 +40,7 @@ export function useBUChurnData(divisionName: string | null): BUChurnDataResult {
 
       // Build filters with division and date range
       const filters: Record<string, any> = {
-        Churn_Month: [dateRange.startMonth, dateRange.endMonth],
+        Month: [dateRange.startMonth, dateRange.endMonth],
       };
 
       if (divisionName) {

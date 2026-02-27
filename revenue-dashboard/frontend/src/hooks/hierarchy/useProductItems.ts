@@ -35,7 +35,7 @@ export const useProductItems = (productName: string | null): ProductItemsResult 
   const dateRange = useDateRangeStore(state => state.dateRange);
 
   const { data: apiData, isLoading } = useQuery({
-    queryKey: ['product-items', productName, dateRange.startMonth, dateRange.endMonth, isAuthenticated],
+    queryKey: ['product-items', productName, dateRange.startMonth, dateRange.endMonth],
     queryFn: async () => {
       if (!productName) return [];
 
@@ -56,7 +56,8 @@ export const useProductItems = (productName: string | null): ProductItemsResult 
       return data;
     },
     enabled: isAuthenticated && !!localToken && !!productName && isDateRangeValid(dateRange),
-    staleTime: 5 * 60 * 1000,
+    staleTime: 10 * 60 * 1000,  // 10 minutes - product metrics batched daily
+    gcTime: 30 * 60 * 1000,     // 30 minutes cache retention
   });
 
   const data = useMemo(() => {
@@ -79,9 +80,8 @@ export const useProductItems = (productName: string | null): ProductItemsResult 
         delta: (name.length % 20) - 8 // Placeholder delta
       };
     })
-      .sort((a, b) => b.revenue - a.revenue)
-      .slice(0, 15); // Top 15 items default? Or leave all. Let's return all.
-    // Removed slice to show all items as per real data.
+      .sort((a, b) => b.revenue - a.revenue);
+    // Return all items sorted by revenue descending
 
   }, [apiData, isLoading]);
 
