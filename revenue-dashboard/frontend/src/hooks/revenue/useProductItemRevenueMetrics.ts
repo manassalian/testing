@@ -27,7 +27,11 @@ interface RevenueMetrics {
 }
 
 /**
- * Fetch Product Item-level revenue metrics with date range filtering
+ * Fetch Product Item-level revenue metrics ONLY (no churn data)
+ *
+ * ✅ SEPARATED CONCERN: This hook fetches revenue metrics without waiting for Churn API
+ * Components should fetch churn data separately using useProductItemChurnData() for parallel loading
+ *
  * @param itemProductName - Product Item name to filter by
  */
 export function useProductItemRevenueMetrics(itemProductName: string | null | undefined): RevenueMetrics {
@@ -74,11 +78,11 @@ export function useProductItemRevenueMetrics(itemProductName: string | null | un
 
       console.log('[useProductItemRevenueMetrics] 🔍 Final filters being sent to API:', JSON.stringify(filters, null, 2));
 
-      // Fetch revenue metrics with total_revenue and total_customer
+      // ✅ OPTIMIZED: Fetch product item-level revenue metrics ONLY (removed total_customer)
       const apiData = await fetchRevenueMetrics(
         'product_item',
         [],  // No extra dimensions needed
-        ['total_revenue', 'total_customer', 'average_revenue'],
+        ['total_revenue', 'average_revenue'],  // ✅ Revenue only (not total_customer)
         filters
       );
 
@@ -96,15 +100,13 @@ export function useProductItemRevenueMetrics(itemProductName: string | null | un
       // API returns aggregated metrics in first record
       const metrics = apiData[0];
 
-      console.log('[useProductItemRevenueMetrics] ✅ Transformed metrics:', {
+      console.log('[useProductItemRevenueMetrics] ✅ Transformed revenue metrics:', {
         totalRevenue: metrics.total_revenue,
-        totalCustomers: metrics.total_customer,
         averageRevenue: metrics.average_revenue
       });
 
       return {
         totalRevenue: metrics.total_revenue || 0,
-        totalCustomers: metrics.total_customer || 0,
         averageRevenue: metrics.average_revenue || 0,
       };
     },
@@ -113,9 +115,12 @@ export function useProductItemRevenueMetrics(itemProductName: string | null | un
     gcTime: 30 * 60 * 1000,
   });
 
+  // ✅ REVENUE ONLY - No churn data merged
+  // Component should handle churn data separately via useProductItemChurnData()
+
   return {
     totalRevenue: data?.totalRevenue || 0,
-    totalCustomers: data?.totalCustomers || 0,
+    totalCustomers: 0,  // ⚠️ Component must fetch separately to avoid blocking
     averageRevenue: data?.averageRevenue || 0,
     isLoading,
     error: error instanceof Error ? error : null,

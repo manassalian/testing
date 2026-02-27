@@ -36,7 +36,7 @@ export const useDivisions = (): Division[] => {
     const { isAuthenticated, localToken } = useAuth();
 
     const { data: divisionData, isLoading } = useQuery({
-        queryKey: ['divisions', isAuthenticated],
+        queryKey: ['divisions'],
         queryFn: async () => {
             const filters = {};
             const data = await fetchRevenueMetrics(
@@ -48,7 +48,7 @@ export const useDivisions = (): Division[] => {
             return data;
         },
         enabled: isAuthenticated && !!localToken,
-        staleTime: 5 * 60 * 1000,
+        staleTime: 30 * 60 * 1000,  // 30 minutes - division names rarely change (dimension data)
         gcTime: 30 * 60 * 1000,
         refetchOnMount: false,
         refetchOnWindowFocus: false,

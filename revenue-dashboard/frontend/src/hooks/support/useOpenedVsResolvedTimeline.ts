@@ -95,7 +95,7 @@ export function useOpenedVsResolvedTimeline(params: {
   const { data, isLoading, error } = useAuthenticatedQuery({
     queryKey: ['opened-vs-resolved-timeline', level, divisionName, effectiveBuName, productName, subProductName, itemProductName, dateRange.startMonth, dateRange.endMonth],
     enabled: activeStage === requiredStage && isDateRangeValid(dateRange),
-    staleTime: 5 * 60 * 1000,  // 5 minutes
+    staleTime: 10 * 60 * 1000,  // 10 minutes - support metrics batched daily
     queryFn: async () => {
       console.log('[useOpenedVsResolvedTimeline] 🚀 Fetching timeline for level:', level);
 

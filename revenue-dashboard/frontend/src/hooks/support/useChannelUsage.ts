@@ -63,7 +63,7 @@ export function useChannelUsage(divisionName?: string | null, buId?: string | nu
     queryKey: ['channel-usage', level, divisionName, buName, productName, subProductName, itemProductName, dateRange.startMonth, dateRange.endMonth],
     // Only fetch when active stage matches required stage AND date range is valid
     enabled: activeStage === requiredStage && isDateRangeValid(dateRange),
-    staleTime: 5 * 60 * 1000,  // 5 minutes
+    staleTime: 10 * 60 * 1000,  // 10 minutes - support metrics batched daily
     queryFn: async () => {
       console.log('[useChannelUsage] 🚀 Fetching channel usage for level:', level);
 

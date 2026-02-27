@@ -35,7 +35,10 @@ interface ProductsListProps {
 const ProductsList: React.FC<ProductsListProps> = ({ buId, onProductClick, searchQuery = '' }) => {
     console.log('[ProductsList] Rendered with buId:', buId);
 
-    // Fetch products for this BU from API
+    // ✅ Fetch products for this BU from API
+    // Returns separate loading states:
+    // - isLoading: Revenue API (products display when this is false)
+    // - churnLoading: Churn API (customer counts update as they arrive)
     const { products: apiProducts, isLoading } = useProductRevenueInBU(buId);
 
     // Sorting state

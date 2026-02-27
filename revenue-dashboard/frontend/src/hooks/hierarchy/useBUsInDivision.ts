@@ -35,7 +35,7 @@ export const useBUsInDivision = (divisionName: string | null): BUsInDivisionResu
   const { data: buChurnData, isLoading: churnLoading } = useBUChurnData(divisionName);
 
   const { data: apiData, isLoading } = useQuery({
-    queryKey: ['bus-in-division', divisionName, dateRange.startMonth, dateRange.endMonth, isAuthenticated],
+    queryKey: ['bus-in-division', divisionName, dateRange.startMonth, dateRange.endMonth],
     queryFn: async () => {
       if (!divisionName) return [];
 
@@ -56,28 +56,39 @@ export const useBUsInDivision = (divisionName: string | null): BUsInDivisionResu
       return data;
     },
     enabled: isAuthenticated && !!localToken && !!divisionName && isDateRangeValid(dateRange),
-    staleTime: 5 * 60 * 1000,
+    staleTime: 10 * 60 * 1000,  // 10 minutes - BU metrics batched daily
+    gcTime: 30 * 60 * 1000,     // 30 minutes cache retention
   });
 
-  const data = useMemo(() => {
-    if (!apiData || isLoading || churnLoading) return [];
-
-    // Merge revenue data with churn data (customer counts)
-    // Create a map of churn data for quick lookup
-    const churnMap = buChurnData.reduce((map, bu) => {
-      map[bu.name] = bu.totalCustomers;
-      return map;
-    }, {} as Record<string, number>);
+  // First: Return revenue data immediately when revenue API loads (don't wait for churn)
+  const revenueData = useMemo(() => {
+    if (!apiData || isLoading) return [];
 
     return apiData.map(item => ({
       id: item.bu_id || 'Unknown',
       name: item.bu_name || 'Unknown',
       revenue: item.total_revenue || 0,
-      customers: churnMap[item.bu_name || 'Unknown'] || 0, // Get from churn API data
+      customers: 0, // Placeholder - will be updated when churn loads
       products: item.total_product || 0,
       averageRevenue: item.average_revenue || 0
     })).sort((a, b) => b.revenue - a.revenue);
-  }, [apiData, buChurnData, isLoading, churnLoading]);
+  }, [apiData, isLoading]);
+
+  // Second: Update customer counts when churn data loads (independent)
+  const data = useMemo(() => {
+    if (churnLoading) return revenueData; // Show revenue data while churn loads
+
+    // Merge churn data with revenue data
+    const churnMap = buChurnData.reduce((map, bu) => {
+      map[bu.name] = bu.totalCustomers;
+      return map;
+    }, {} as Record<string, number>);
+
+    return revenueData.map(item => ({
+      ...item,
+      customers: churnMap[item.name] || 0 // Get from churn API data
+    }));
+  }, [revenueData, buChurnData, churnLoading]);
 
   return { data };
 };

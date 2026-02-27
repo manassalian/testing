@@ -3,28 +3,33 @@ import { DollarSign, TrendingUp, CheckCircle, Ticket, Package } from 'lucide-rea
 import { KPICardProps, KPILoader } from '@/components/common';
 import { useSubProductRevenueMetrics } from '../revenue/useSubProductRevenueMetrics';
 import { useSubProductSupportMetrics } from '../support/useSubProductSupportMetrics';
+import { useSubProductChurnData } from '../churn/useSubProductChurnData';
 import { formatRevenue } from '@/utils/formatters';
 
 /**
  * useSubProductKPIs - Sub-Product-level KPI data hook
  * Returns KPI data for a specific sub-product using real API data
  *
- * Fetches from:
+ * Fetches from (in PARALLEL):
  * - POST /subscription_revenue/metrics?level=sub_product
  * - POST /support_case/metric-report?level=sub_product
+ * - POST /analytics/churn?level=sub_product
  *
  * PRD Section 5.4: Sub-Product Dashboard Scorecards
  */
-export function useSubProductKPIs(subProductName?: string): KPICardProps[] {
-    // Fetch Sub-Product-specific revenue metrics (filtered by sub_product_name)
-    const { totalRevenue, totalCustomers, totalProductItems, averageRevenue, isLoading: revenueLoading } = useSubProductRevenueMetrics(subProductName);
+export function useSubProductKPIs(subProductName?: string, productName?: string): KPICardProps[] {
+    // ✅ Fetch Sub-Product revenue metrics (INDEPENDENT - no blocking)
+    const { totalRevenue, totalProductItems, averageRevenue, isLoading: revenueLoading } = useSubProductRevenueMetrics(subProductName);
 
-    // Fetch Sub-Product-specific support metrics
+    // ✅ Fetch Sub-Product support metrics (INDEPENDENT - in parallel)
     const supportMetrics = useSubProductSupportMetrics(subProductName);
+
+    // ✅ Fetch Sub-Product churn metrics (INDEPENDENT - in parallel)
+    const { totalCustomers, isLoading: churnLoading } = useSubProductChurnData(productName || null, subProductName || null);
 
     // Memoize the KPIs array
     const kpis = useMemo(() => {
-        console.log('[useSubProductKPIs] Generating KPIs for Sub-Product:', subProductName, 'Revenue:', totalRevenue);
+        console.log('[useSubProductKPIs] Generating KPIs for Sub-Product:', subProductName, 'Revenue:', totalRevenue, 'Customers:', totalCustomers);
 
         return [
             {
@@ -73,7 +78,7 @@ export function useSubProductKPIs(subProductName?: string): KPICardProps[] {
                 color: 'amber' as const,
             },
         ];
-    }, [subProductName, totalRevenue, totalCustomers, totalProductItems, averageRevenue, revenueLoading, supportMetrics]);
+    }, [subProductName, productName, totalRevenue, totalCustomers, totalProductItems, averageRevenue, revenueLoading, supportMetrics, churnLoading]);
 
     return kpis;
 }

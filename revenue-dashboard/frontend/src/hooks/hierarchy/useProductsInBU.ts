@@ -40,7 +40,7 @@ export const useProductsInBU = (buId: string | null): ProductsInBUResult => {
   const { products: productChurnData, isLoading: churnLoading } = useProductChurnRisk(buId, divisionName);
 
   const { data: apiData, isLoading } = useQuery({
-    queryKey: ['products-in-bu', buId, dateRange.startMonth, dateRange.endMonth, isAuthenticated],
+    queryKey: ['products-in-bu', buId, dateRange.startMonth, dateRange.endMonth],
     queryFn: async () => {
       if (!buId) return [];
 
@@ -61,11 +61,33 @@ export const useProductsInBU = (buId: string | null): ProductsInBUResult => {
       return data;
     },
     enabled: isAuthenticated && !!localToken && !!buId && isDateRangeValid(dateRange),
-    staleTime: 5 * 60 * 1000,
+    staleTime: 10 * 60 * 1000,  // 10 minutes - product metrics batched daily
+    gcTime: 30 * 60 * 1000,     // 30 minutes cache retention
   });
 
+  // First: Return revenue data immediately when revenue API loads (don't wait for churn)
+  const revenueData = useMemo(() => {
+    if (!apiData || isLoading) return [];
+
+    return apiData.map(item => {
+      const revenue = item.total_revenue || 0;
+      const productName = item.product_name || 'Unknown';
+
+      return {
+        id: productName, // Product Name is the ID
+        name: productName,
+        revenue: Math.round(revenue / 1000), // Thousands
+        churn: 0, // Placeholder - will be updated when churn loads
+        risk: 0, // Placeholder - will be updated when churn loads
+        trend: 'neutral',
+        category: 'General'
+      } as Product;
+    }).sort((a, b) => b.revenue - a.revenue);
+  }, [apiData, isLoading]);
+
+  // Second: Update churn and risk when churn data loads (independent)
   const data = useMemo(() => {
-    if (!apiData || isLoading || churnLoading) return [];
+    if (churnLoading) return revenueData; // Show revenue data while churn loads
 
     // Create a map of churn data for quick lookup
     const churnMap = productChurnData.reduce((map, product) => {
@@ -76,23 +98,17 @@ export const useProductsInBU = (buId: string | null): ProductsInBUResult => {
       return map;
     }, {} as Record<string, { totalCustomers: number; churnRate: number }>);
 
-    return apiData.map(item => {
-      const revenue = item.total_revenue || 0;
-      const productName = item.product_name || 'Unknown';
-      const churnData = churnMap[productName];
+    return revenueData.map(item => {
+      const churnData = churnMap[item.name];
       const churnRate = churnData?.churnRate || 0;
 
       return {
-        id: productName, // Product Name is the ID
-        name: productName,
-        revenue: Math.round(revenue / 1000), // Thousands
+        ...item,
         churn: churnRate, // From churn API
-        risk: churnRate >= 10 ? 1 : churnRate >= 5 ? 0.5 : 0, // Simple risk calculation based on churn rate
-        trend: 'neutral', // Placeholder
-        category: 'General'
-      } as Product;
-    }).sort((a, b) => b.revenue - a.revenue);
-  }, [apiData, productChurnData, isLoading, churnLoading]);
+        risk: churnRate >= 10 ? 1 : churnRate >= 5 ? 0.5 : 0 // Risk calculation based on churn rate
+      };
+    });
+  }, [revenueData, productChurnData, churnLoading]);
 
   return { data };
 };

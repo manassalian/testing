@@ -52,7 +52,7 @@ SUBSCRIPTION_AGGREGATION_REGISTRY = {
 ).label("total_bu"),
 
     "total_product": lambda: func.count(
-        distinct(SubscriptionRevenueMV.product_key)
+        distinct(SubscriptionRevenueMV.product_name)
     ).label("total_product"),
 
     "total_subproduct": lambda: func.count(

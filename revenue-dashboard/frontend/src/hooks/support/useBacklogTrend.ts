@@ -142,7 +142,7 @@
 //   const { data, isLoading, error } = useAuthenticatedQuery({
 //     queryKey: ['backlog-trend', dateRange.startMonth, dateRange.endMonth, divisionName, buId, buName, productName, subProductName, itemProductName],
 //     enabled: isEnabled,
-//     staleTime: 5 * 60 * 1000,  // Cache for 5 minutes
+//     staleTime: 10 * 60 * 1000,  // 10 minutes - support metrics batched daily
 //     refetchOnWindowFocus: false,
 //     retry: 1,
 //     queryFn: async () => {

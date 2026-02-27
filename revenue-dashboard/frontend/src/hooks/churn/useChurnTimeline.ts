@@ -69,7 +69,7 @@ export function useChurnTimeline(params?: {
         filters.Product_Item_Name = [itemProductName];
     }
     if (dateRange.startMonth && dateRange.endMonth) {
-        filters.Churn_Month = [dateRange.startMonth, dateRange.endMonth];
+        filters.Month = [dateRange.startMonth, dateRange.endMonth];
     }
 
     const { data: rawData, isLoading, error } = useAuthenticatedQuery({

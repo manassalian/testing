@@ -80,9 +80,9 @@ const TopCustomersByRevenue: React.FC<TopCustomersByRevenueProps> = ({
         return colors[index] || '#caf0f8';
     };
 
-    // Transform data for chart - Take Top 6 for better straight label fit
+    // Transform data for chart - Take Top 10 customers
     // Preserve customerId for drill-down capability
-    const chartData = (data || []).slice(0, 6).map(customer => ({
+    const chartData = (data || []).slice(0, 10).map(customer => ({
         id: customer.id,
         name: customer.name,
         revenue: customer.revenue

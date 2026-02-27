@@ -38,8 +38,7 @@ export function useOverallRevenueMetrics(): OverallRevenueMetrics {
 
   // React Query - fetches and caches data
   const { data, isLoading, error } = useAuthenticatedQuery({
-    // FIX: Include isAuthenticated in cache key so it refetches when auth completes
-    queryKey: ['overall-revenue-metrics', dateRange.startMonth, dateRange.endMonth, isAuthenticated],
+    queryKey: ['overall-revenue-metrics', dateRange.startMonth, dateRange.endMonth],
     queryFn: async () => {
       // Convert date range to API filter format
       const filters = toRevenueFilter(dateRange);

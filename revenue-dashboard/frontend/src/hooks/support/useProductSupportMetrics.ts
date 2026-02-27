@@ -49,7 +49,7 @@ export function useProductSupportMetrics(productName: string | null | undefined)
 
       console.log('[useProductSupportMetrics] Filters:', filters);
 
-      const apiData = await fetchSupportCaseMetrics('main_product', null, filters);
+      const apiData = await fetchSupportCaseMetrics('main_product', undefined, filters);
       console.log('[useProductSupportMetrics] Received data:', apiData);
 
       // Find the matching product in response or use first item
@@ -77,7 +77,7 @@ export function useProductSupportMetrics(productName: string | null | undefined)
       };
     },
     enabled: !!productName && isDateRangeValid(dateRange),
-    staleTime: 5 * 60 * 1000,
+    staleTime: 10 * 60 * 1000,  // 10 minutes - support metrics batched daily
     gcTime: 30 * 60 * 1000,
   });
 

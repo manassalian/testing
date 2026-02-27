@@ -70,6 +70,7 @@ export function useChurnData(params?: ChurnDataParams): ChurnDataResult {
   // ✅ OPTIMIZED: Single query key for both KPI and chart
   const { data, isLoading, error } = useAuthenticatedQuery({
     queryKey: ['churn-data', level, divisionName, buId, productName, subProductName, productItemName, dateRange.startMonth, dateRange.endMonth],
+    staleTime: 15 * 60 * 1000,  // 15 minutes - churn updates daily, less volatile than revenue
     queryFn: async () => {
       if (import.meta.env.DEV) {
         console.log('[useChurnData] 🔵 Fetching unified churn data for level:', level);
@@ -100,7 +101,7 @@ export function useChurnData(params?: ChurnDataParams): ChurnDataResult {
 
       // Add date range filter
       if (dateRange.startMonth && dateRange.endMonth) {
-        filters.Churn_Month = [dateRange.startMonth, dateRange.endMonth];
+        filters.Month = [dateRange.startMonth, dateRange.endMonth];
       }
 
       // ✅ FIXED: Always pass filters (including date range)

@@ -55,7 +55,7 @@ export function useCaseStatusBreakdown(params: {
   const { data, isLoading, error } = useAuthenticatedQuery({
     queryKey: ['case-status-breakdown', level, dateRange.startMonth, dateRange.endMonth, divisionName, effectiveBuName, productName, subProductName, itemProductName],
     enabled: isDateRangeValid(dateRange),
-    staleTime: 5 * 60 * 1000,
+    staleTime: 10 * 60 * 1000,  // 10 minutes - support metrics batched daily
     queryFn: async () => {
       const filters: any = {
         ...toSupportFilter(dateRange),

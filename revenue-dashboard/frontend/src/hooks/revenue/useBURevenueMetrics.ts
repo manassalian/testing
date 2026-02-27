@@ -17,9 +17,10 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { fetchRevenueMetrics } from '@/services/api/backendApi';
-import { useProductChurnRisk } from '@/hooks/churn/useProductChurnRisk';
+import { useChurnData } from '@/hooks/churn/useChurnData';
 import { useDateRangeStore } from '@/store/dateRangeStore';
 import { useSelectedDivisionStore } from '@/store/selectedDivisionStore';
+import { useSelectedBuStore } from '@/store/selectedBuStore';
 import { toRevenueFilter, isDateRangeValid } from '@/utils/dateRange';
 
 interface BURevenueMetrics {
@@ -28,6 +29,7 @@ interface BURevenueMetrics {
   totalProducts: number;
   averageRevenue: number;
   isLoading: boolean;
+  churnLoading: boolean;
   error: Error | null;
 }
 
@@ -37,9 +39,10 @@ export function useBURevenueMetrics(buId: string | null | undefined): BURevenueM
 
   // Get division filter from store for accurate filtering
   const divisionName = useSelectedDivisionStore(state => state.selectedDivisionName);
+  const buName = useSelectedBuStore(state => state.selectedBuName);
 
-  // Get product-level customer counts from churn API with parent filters (includes total_customers per product in BU)
-  const { products: productChurnData, isLoading: churnLoading } = useProductChurnRisk(buId || null, divisionName);
+  // Fetch churn data to get total customers (uses BU-level aggregation)
+  const churnData = useChurnData({ buId: buId || null, divisionName });
 
   // React Query - fetches and caches data per BU and date range
   const { data, isLoading, error } = useQuery({
@@ -85,16 +88,19 @@ export function useBURevenueMetrics(buId: string | null | undefined): BURevenueM
     gcTime: 30 * 60 * 1000,    // 30 minutes (formerly cacheTime)
   });
 
-  // Calculate total customers from churn API data (sum of all products in this BU)
-  const totalCustomers = productChurnData.reduce((sum, product) => sum + product.totalCustomers, 0);
+  // Get total customers from BU-level aggregated churn data
+  const totalCustomers = churnData.totalCustomers;
 
-  // Return metrics with loading and error states
+  // Return metrics with SEPARATE loading states to allow parallel loading
+  // - isLoading: Revenue API loading state (KPI revenue values show when true)
+  // - churnLoading: Churn API loading state (Customer count KPI loads separately)
   return {
     totalRevenue: data?.totalRevenue || 0,
-    totalCustomers, // From churn API (sum of all product total_customers)
+    totalCustomers, // From churn API BU-level aggregation
     totalProducts: data?.totalProducts || 0,
     averageRevenue: data?.averageRevenue || 0,
-    isLoading: isLoading || churnLoading,
-    error: error instanceof Error ? error : null,
+    isLoading, // ✅ Only revenue loading state (not combined)
+    churnLoading: churnData.isLoading, // ✅ Separate churn loading state
+    error: error instanceof Error ? error : churnData.error,
   };
 }
