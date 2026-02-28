@@ -13,7 +13,7 @@ import { fetchRevenueMetrics } from '@/services/api/backendApi';
 import { useDateRangeStore } from '@/store/dateRangeStore';
 import { toRevenueFilter, isDateRangeValid } from '@/utils/dateRange';
 
-import { MonthlyRevenueDataPoint } from '@/types/revenue';
+import { MonthlyRevenueDataPoint } from '@/types/domain/revenue';
 
 interface BUMonthlyRevenueResult {
   data: MonthlyRevenueDataPoint[];

@@ -35,3 +35,13 @@ export interface ProductDimension {
   sub_product_name: string;
   product_item_name: string;
 }
+
+export interface Division {
+  div_id: string;
+  division_name: string;
+}
+
+export interface DivisionCreate {
+  div_id: string;
+  division_name: string;
+}

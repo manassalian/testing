@@ -20,5 +20,6 @@ export * from './churn';
 export * from './risk';
 export * from './dimension';
 export * from './export';
-export * from './mapper/churn';
-export * from './mapper/revenue';
+
+// Note: Mapper exports are removed since they are internal utilities
+// Mappers should be imported directly from './mapper/*' if needed

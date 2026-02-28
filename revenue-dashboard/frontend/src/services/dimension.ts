@@ -10,15 +10,8 @@ import type {
   BUDimensionResponse,
   DateDimension,
   ProductDimension,
+  Division,
 } from './types/dimension';
-
-export type {
-  GeographyDimension,
-  BUDimension,
-  BUDimensionResponse,
-  DateDimension,
-  ProductDimension,
-};
 
 /**
  * Fetch all geographies
@@ -141,11 +134,6 @@ export async function fetchProductsByBU(buId: string): Promise<ProductDimension[
  * GET /dim/active
  * Used for customer analysis division filtering
  */
-export interface Division {
-  div_id: string;
-  division_name: string;
-}
-
 export async function fetchActiveDivisions(): Promise<Division[]> {
   console.log('[fetchActiveDivisions] Fetching active divisions...');
 

@@ -4,7 +4,7 @@ import { fetchChurnTimeline } from '@/services/churn';
 import { useSelectedBuStore } from '@/store/selectedBuStore';
 import { useDateRangeStore } from '@/store/dateRangeStore';
 import { isDateRangeValid } from '@/utils/dateRange';
-import type { ChurnFilter } from '@/services/types/api';
+import type { ChurnFilter } from '@/services/types/churn';
 
 export interface ChurnTimelinePoint {
     month: string;

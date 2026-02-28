@@ -5,7 +5,7 @@
  */
 
 import { ChurnMetricApiResponse } from '../types/churn';
-import { ChurnRateMetrics, ChurnDistributionData, MonthlyChurnData } from '@/types/churn';
+import { ChurnRateMetrics, ChurnDistributionData, MonthlyChurnData } from '@/types/domain/churn';
 import { ChurnTimelineResponse } from '@/services/api/backendApi';
 
 export default class ChurnMapper {

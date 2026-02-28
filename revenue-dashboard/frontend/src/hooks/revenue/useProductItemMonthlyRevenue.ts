@@ -14,7 +14,7 @@ import { useDateRangeStore } from '@/store/dateRangeStore';
 import { useActiveStageStore } from '@/store/activeStageStore';
 import { isDateRangeValid } from '@/utils/dateRange';
 
-import { MonthlyRevenueDataPoint } from '@/types/revenue';
+import { MonthlyRevenueDataPoint } from '@/types/domain/revenue';
 
 interface ProductItemMonthlyRevenueResult {
   data: MonthlyRevenueDataPoint[];
