@@ -21,6 +21,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { LandingPage } from '@/components/features/Landing/LandingPage';
 import { useSelectedBuStore } from '@/store/selectedBuStore';
 import { useSelectedDivisionStore } from '@/store/selectedDivisionStore';
+import { useDrillDownPathStore } from '@/store/drillDownPathStore';
 import { useDivisions } from '@/hooks/hierarchy/useDivisions';
 import { slugify } from '@/utils/slugs';
 
@@ -45,17 +46,17 @@ const App: React.FC = () => {
     const navigate = useNavigate();
 
     // --- URL State Derivation ---
-    const activeView = location.pathname.startsWith('/investigation') ? 'drilldown' : location.pathname.startsWith('/customer-intelligence/detail') ? 'customer-detail' : location.pathname.startsWith('/customer') ? 'customer' : 'portfolio';
+    const activeView = location.pathname.startsWith('/drill-down') ? 'drilldown' : location.pathname.startsWith('/customer-intelligence/detail') ? 'customer-detail' : location.pathname.startsWith('/customer') ? 'customer' : 'portfolio';
 
     // Debug logging
     if (location.pathname.includes('customer-intelligence')) {
-      console.log('[App.tsx] Pathname:', location.pathname);
-      console.log('[App.tsx] activeView:', activeView);
+        console.log('[App.tsx] Pathname:', location.pathname);
+        console.log('[App.tsx] activeView:', activeView);
     }
 
-    // Route uses Slugs: /investigation/:divisionSlug?/:buSlug?/:productSlug?/:itemSlug?
+    // Route uses Slugs: /drill-down/:divisionSlug?/:buSlug?/:productSlug?/:itemSlug?
     const insightsMatch = matchPath(
-        { path: "/investigation/:divisionSlug?/:buSlug?/:productSlug?/:itemSlug?" },
+        { path: "/drill-down/:divisionSlug?/:buSlug?/:productSlug?/:itemSlug?" },
         location.pathname
     );
 
@@ -215,6 +216,15 @@ const App: React.FC = () => {
     const setSelectedDivision = useSelectedDivisionStore(state => state.setSelectedDivision);
     const clearSelectedDivision = useSelectedDivisionStore(state => state.clearSelectedDivision);
 
+    const { lastPath, setLastPath } = useDrillDownPathStore();
+
+    // Save drill-down position whenever the user is on a drill-down route
+    useEffect(() => {
+        if (location.pathname.startsWith('/drill-down')) {
+            setLastPath(location.pathname);
+        }
+    }, [location.pathname, setLastPath]);
+
     useEffect(() => {
         if (scope.divisionId) {
             const division = divisionOptions.find(d => d.id === scope.divisionId);
@@ -243,7 +253,7 @@ const App: React.FC = () => {
             navigate('/customer');
             setSearchQuery('');
         } else {
-            navigate('/investigation');
+            navigate(lastPath);
         }
     };
 
@@ -296,7 +306,7 @@ const App: React.FC = () => {
             }
         }
 
-        let path = '/investigation';
+        let path = '/drill-down';
         if (newDivisionSlug) path += `/${newDivisionSlug}`;
         if (newBuSlug) path += `/${newBuSlug}`;
         if (newProductSlug) path += `/${newProductSlug}`;
@@ -345,7 +355,7 @@ const App: React.FC = () => {
 
                 {/* New Sidebar Navigation */}
                 <Sidebar
-                    activeView={activeView}
+                    activeView={activeView === 'customer-detail' ? 'customer' : activeView}
                     onViewChange={handleViewChange}
                     drillDownSelectors={
                         activeView === 'drilldown' ? (
@@ -361,13 +371,13 @@ const App: React.FC = () => {
                 />
 
                 <main className="flex-1 flex flex-col h-full bg-slate-50 overflow-hidden pastel-grid">
-                    <header className="h-16 bg-transparent flex items-center px-10 justify-between shrink-0 sticky top-0 z-40">
+                    <header className="h-24 bg-transparent flex items-center px-10 justify-between shrink-0 sticky top-0 z-40">
 
                         {/* Navigation Breadcrumbs (Only show in Drilldown and when BU selected for cleaner look) */}
                         <div className="flex items-center gap-3 min-w-0 overflow-x-auto flex-1 no-scrollbar">
                             {/* NEW: Overall Portfolio Header */}
                             {activeView === 'portfolio' && (
-                                <h1 className="text-2xl font-black text-brand-900 tracking-tight">OVERALL PORTFOLIO</h1>
+                                <h1 className="text-[30px] font-medium text-brand-900 tracking-tight">OVERALL PORTFOLIO</h1>
                             )}
 
                             {activeView === 'drilldown' && (scope.divisionId || scope.buId) && (
@@ -375,18 +385,18 @@ const App: React.FC = () => {
                                     <button
                                         onClick={goBack}
                                         disabled={!canGoBack}
-                                        className={`p-2 rounded-lg transition-all border flex-shrink-0 ${canGoBack
+                                        className={`p-3 rounded-lg transition-all border flex-shrink-0 ${canGoBack
                                             ? 'hover:bg-slate-50 text-slate-400 hover:text-slate-900 border-transparent hover:border-slate-200 cursor-pointer'
                                             : 'text-slate-200 border-transparent cursor-not-allowed opacity-40'
                                             }`}
                                         title="Go back"
                                     >
-                                        <ArrowLeft size={18} />
+                                        <ArrowLeft size={24} />
                                     </button>
                                     {scope.divisionId && (
                                         <button
                                             onClick={() => { updateScope('buId', null); }}
-                                            className={`flex-shrink-0 max-w-[180px] truncate px-4 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-widest shadow-sm transition-all cursor-pointer border ${scope.buId ? 'bg-white text-brand-900 hover:text-brand-700 border-brand-100 hover:border-brand-200' : 'bg-brand-800 text-white border-brand-800 shadow-xl shadow-brand-100'}`}
+                                            className={`flex-shrink-0 max-w-[240px] truncate px-4 py-3 rounded-lg text-sm font-black uppercase tracking-widest shadow-sm transition-all cursor-pointer border ${scope.buId ? 'bg-white text-brand-900 hover:text-brand-700 border-brand-100 hover:border-brand-200' : 'bg-brand-800 text-white border-brand-800 shadow-xl shadow-brand-100'}`}
                                             title={currentDivision?.name}
                                         >
                                             {currentDivision?.name}
@@ -394,10 +404,10 @@ const App: React.FC = () => {
                                     )}
                                     {scope.divisionId && scope.buId && (
                                         <div className="flex items-center gap-3 animate-in fade-in slide-in-from-left duration-300 flex-shrink-0 min-w-0">
-                                            <ChevronRight size={16} className="text-slate-300 flex-shrink-0" />
+                                            <ChevronRight size={20} className="text-slate-300 flex-shrink-0" />
                                             <button
                                                 onClick={() => { updateScope('productId', null); }}
-                                                className={`flex-shrink-0 max-w-[180px] truncate px-4 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-widest shadow-sm transition-all cursor-pointer border ${scope.productId ? 'bg-white text-brand-900 hover:text-brand-700 border-brand-100 hover:border-brand-200' : 'bg-brand-700 text-white border-brand-700 shadow-xl shadow-brand-100'}`}
+                                                className={`flex-shrink-0 max-w-[240px] truncate px-4 py-3 rounded-lg text-sm font-black uppercase tracking-widest shadow-sm transition-all cursor-pointer border ${scope.productId ? 'bg-white text-brand-900 hover:text-brand-700 border-brand-100 hover:border-brand-200' : 'bg-brand-700 text-white border-brand-700 shadow-xl shadow-brand-100'}`}
                                                 title={currentBU?.name}
                                             >
                                                 {currentBU?.name}
@@ -406,8 +416,8 @@ const App: React.FC = () => {
                                     )}
                                     {scope.productId && (
                                         <div className="flex items-center gap-3 animate-in fade-in slide-in-from-left duration-300 flex-shrink-0 min-w-0">
-                                            <ChevronRight size={16} className="text-slate-300 flex-shrink-0" />
-                                            <button onClick={() => updateScope('itemId', null)} className={`max-w-[200px] truncate px-4 py-1.5 text-[11px] font-black uppercase tracking-widest rounded-lg border shadow-sm transition-all cursor-pointer ${scope.itemId ? 'bg-white text-brand-700 hover:text-brand-900 border-brand-100' : 'bg-brand-500 text-white border-brand-500 shadow-xl shadow-brand-100'}`} title={productOptions.find((p: any) => p.id === scope.productId)?.name || scope.productId}>
+                                            <ChevronRight size={20} className="text-slate-300 flex-shrink-0" />
+                                            <button onClick={() => updateScope('itemId', null)} className={`max-w-[280px] truncate px-4 py-3 text-sm font-black uppercase tracking-widest rounded-lg border shadow-sm transition-all cursor-pointer ${scope.itemId ? 'bg-white text-brand-700 hover:text-brand-900 border-brand-100' : 'bg-brand-500 text-white border-brand-500 shadow-xl shadow-brand-100'}`} title={productOptions.find((p: any) => p.id === scope.productId)?.name || scope.productId}>
                                                 {productOptions.find((p: any) => p.id === scope.productId)?.name || scope.productId}
                                             </button>
                                         </div>
@@ -415,8 +425,8 @@ const App: React.FC = () => {
                                     {/* Sub-Product Breadcrumb Removed */}
                                     {scope.itemId && (
                                         <div className="flex items-center gap-3 animate-in fade-in slide-in-from-left duration-300 flex-shrink-0 min-w-0">
-                                            <ChevronRight size={16} className="text-brand-300 flex-shrink-0" />
-                                            <div className="max-w-[200px] truncate px-4 py-1.5 bg-brand-200 text-brand-900 text-[11px] font-black uppercase tracking-widest rounded-lg border border-brand-300 shadow-sm" title={productItemOptions.find(i => i.id === scope.itemId)?.name || scope.itemId}>
+                                            <ChevronRight size={20} className="text-brand-300 flex-shrink-0" />
+                                            <div className="max-w-[280px] truncate px-4 py-3 bg-brand-200 text-brand-900 text-sm font-black uppercase tracking-widest rounded-lg border border-brand-300 shadow-sm" title={productItemOptions.find(i => i.id === scope.itemId)?.name || scope.itemId}>
                                                 {productItemOptions.find(i => i.id === scope.itemId)?.name || scope.itemId}
                                             </div>
                                         </div>
@@ -431,33 +441,33 @@ const App: React.FC = () => {
                                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                                 className="flex items-center gap-2 group focus:outline-none"
                             >
-                                <div className="w-8 h-8 rounded-full bg-brand-100/40 border border-brand-200 shadow-sm flex items-center justify-center text-brand-700 font-bold text-xs group-hover:bg-brand-100 transition-colors">
+                                <div className="w-12 h-12 rounded-full bg-brand-100/40 border border-brand-200 shadow-sm flex items-center justify-center text-brand-700 font-bold text-base group-hover:bg-brand-100 transition-colors">
                                     {(user?.name || user?.preferred_username || 'U').charAt(0).toUpperCase()}
                                 </div>
                                 <div className="flex flex-col items-start">
-                                    <span className="text-xs font-bold text-brand-900 group-hover:text-brand-700 transition-colors">
+                                    <span className="text-base font-bold text-brand-900 group-hover:text-brand-700 transition-colors">
                                         {user?.name ? user.name.split(' ')[0] : (user?.preferred_username || 'User')}
                                     </span>
                                 </div>
                                 <ChevronRight
-                                    size={14}
+                                    size={20}
                                     className={`text-brand-400 transition-transform duration-200 ${isDropdownOpen ? 'rotate-90' : 'rotate-0'}`}
                                 />
                             </button>
 
                             {/* Dropdown Menu */}
                             {isDropdownOpen && (
-                                <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-xl shadow-2xl border border-slate-100 p-2 z-50 animate-in fade-in zoom-in-95 duration-200 origin-top-right">
-                                    <div className="px-3 py-2 border-b border-slate-50 mb-1">
-                                        <p className="text-sm font-bold text-slate-900 truncate">{user?.name || 'User'}</p>
-                                        <p className="text-[10px] font-medium text-slate-400 truncate">{user?.email || user?.preferred_username}</p>
+                                <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-xl shadow-2xl border border-slate-100 p-3 z-50 animate-in fade-in zoom-in-95 duration-200 origin-top-right">
+                                    <div className="px-4 py-3 border-b border-slate-50 mb-2">
+                                        <p className="text-base font-bold text-slate-900 truncate">{user?.name || 'User'}</p>
+                                        <p className="text-xs font-medium text-slate-400 truncate">{user?.email || user?.preferred_username}</p>
                                     </div>
                                     <button
                                         onClick={() => {
                                             setIsDropdownOpen(false);
                                             logout();
                                         }}
-                                        className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-bold uppercase tracking-widest text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-colors"
+                                        className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-bold uppercase tracking-widest text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-colors"
                                     >
                                         Sign Out
                                     </button>

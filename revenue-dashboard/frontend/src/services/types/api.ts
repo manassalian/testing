@@ -103,26 +103,17 @@ export interface GeographyCreate {
 
 /**
  * Division Types
+ *
+ * Note: Division is defined in @/services/types/dimension.ts to keep
+ * dimension-specific types together
  */
-export interface Division {
-  div_id: string;
-  division_name: string;
-}
-
-export interface DivisionCreate {
-  div_id: string;
-  division_name: string;
-}
 
 /**
  * Date Types
+ *
+ * Note: DateDimension is defined in @/services/types/dimension.ts to keep
+ * dimension-specific types together
  */
-export interface DateDimension {
-  date_key: number;
-  year: number;
-  month: number;
-  quarter: number;
-}
 
 /**
  * User Account Types
@@ -257,37 +248,10 @@ export interface CaseStatusFilter {
 
 /**
  * Churn Analysis Types (from churn_analysis.py)
+ *
+ * Note: ChurnMetricResponse, ChurnFilter, and ChurnRequest are defined in
+ * @/services/types/churn.ts to keep churn-specific types together
  */
-export interface ChurnMetricResponse {
-  churned_customers: number;
-  active_customers: number;
-  total_customers: number;
-  churn_rate_percent: number;
-  active_customer_percent: number;
-  division?: string;
-  business_unit?: string;
-  main_product?: string;
-  sub_product?: string;
-  product_item?: string;
-  country_code?: string;
-}
-
-export interface ChurnFilter {
-  Month?: number[];
-  Division?: string[];
-  Business_Unit?: string[];
-  Customer_Country_Code?: string[];
-  Main_Product_Name?: string[];
-  Sub_Product_Name?: string[];
-  Product_Item_Name?: string[];
-  Churn_Status?: string[];
-  Churn_Month?: number[];
-}
-
-export interface ChurnRequest {
-  extra_dimensions?: string[];
-  filters?: ChurnFilter;
-}
 
 /**
  * Risk Analysis Types (from risk_analysis.py)
@@ -326,10 +290,10 @@ export interface RiskPredictionFilterRequest {
   limit: number;
 }
 
-export interface RiskPredictionResponse {
-  // This will be determined by the actual backend response
-  [key: string]: any;
-}
+/**
+ * RiskPredictionResponse is defined in @/services/types/risk.ts to keep
+ * risk-specific types together
+ */
 
 /**
  * Export Types

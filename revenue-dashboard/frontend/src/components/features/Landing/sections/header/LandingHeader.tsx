@@ -9,11 +9,8 @@ export const LandingHeader: React.FC = () => {
             <div className="w-full h-full max-w-7xl mx-auto flex items-center justify-between px-6 md:px-12">
 
                 {/* Left Section */}
-                <div className="flex items-center gap-1">
-                    <img src="/assets/logo.png" alt="Insights Logo" className="w-12 h-12 object-contain" />
-                    <span className="text-[18px] font-black tracking-widest text-brand-999 uppercase">
-                        EG Insights
-                    </span>
+                <div className="flex items-center">
+                    <img src="/assets/logo.svg" alt="EG Insights Logo" className="h-7 w-auto object-contain" />
                 </div>
 
                 {/* Center Navigation */}

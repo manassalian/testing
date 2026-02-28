@@ -1,5 +1,7 @@
 import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { Search } from 'lucide-react';
+import ChartInfoButton from '@/components/common/widgets/ChartInfoButton/ChartInfoButton';
+import { CHART_INFO } from '@/config/chartDescriptions';
 
 import { BentoGrid, BentoGridItem } from '@/components/common/layout/BentoGrid';
 import { KPIGrid } from '@/components/common/widgets/KPICard';
@@ -46,6 +48,7 @@ const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productI
     const kpis = useSubProductKPIs(mainSubProductName);
 
     // Smart prefetch: Load active tab first, then background load others after delay
+    // Only run when mainSubProductName changes, NOT on every activeTab change to avoid resetting the prefetch timer
     useEffect(() => {
         if (mainSubProductName) {
             // Mark active tab as loaded immediately
@@ -58,7 +61,7 @@ const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productI
 
             return () => clearTimeout(timer);
         }
-    }, [mainSubProductName, activeTab]);
+    }, [mainSubProductName]);
 
     return (
         <div className={`min-h-screen bg-slate-50 ${RESPONSIVE_CONFIG.container.padding.mobile} ${RESPONSIVE_CONFIG.container.padding.desktop} animate-in fade-in duration-700`}>
@@ -70,15 +73,17 @@ const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productI
                 <KPIGrid kpis={kpis} />
 
                 {/* Dynamic Tab Navigation Segment */}
-                <TabNavigation
-                    activeTab={activeTab}
-                    onTabChange={setActiveTab}
-                    tabs={[
-                        { id: 'revenue', label: 'Revenue Metrics' },
-                        { id: 'churn', label: 'Churn Risk Analysis' },
-                        { id: 'support', label: 'Support Cases' }
-                    ]}
-                />
+                <div className="relative">
+                    <TabNavigation
+                        activeTab={activeTab}
+                        onTabChange={setActiveTab}
+                        tabs={[
+                            { id: 'revenue', label: 'Revenue Metrics' },
+                            { id: 'churn', label: 'Churn Risk Analysis' },
+                            { id: 'support', label: 'Support Cases' }
+                        ]}
+                    />
+                </div>
 
                 <div className="mt-6">
                     {/* --- TAB 1: REVENUE METRICS --- */}
@@ -90,7 +95,7 @@ const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productI
                                 <BentoGridItem
                                     size="6x3"
                                     title="Product Items"
-                                    description="Interactive list with drill-down capability"
+
                                     showHeader
                                     noPadding
                                     headerAction={
@@ -111,7 +116,7 @@ const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productI
                                     </Suspense>
                                 </BentoGridItem>
 
-                                <BentoGridItem size="6x3" title="Top Product Items by Revenue" description="Bar chart showing product item revenue ranking" showHeader noPadding>
+                                <BentoGridItem size="6x3" title="Product Items by Revenue" showHeader noPadding headerAction={<ChartInfoButton info={CHART_INFO.productItemsByRevenue} />}>
                                     <div className="h-[580px] w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
                                             <ProductItemsByRevenue subProductName={mainSubProductName} height="100%" onProductItemClick={(name) => updateScope('itemId', name)} />
@@ -120,7 +125,7 @@ const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productI
                                 </BentoGridItem>
 
                                 {/* Row 2: Sub-Product Revenue Trend (12x2) */}
-                                <BentoGridItem size="12x2" title="Sub-Product Monthly Revenue" description="Revenue trends for this sub-product" showHeader noPadding>
+                                <BentoGridItem size="12x2" title="Sub-Product Revenue Trend" showHeader noPadding>
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
                                             <SubProductRevenueTrendChart subProductName={mainSubProductName} />
@@ -129,7 +134,7 @@ const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productI
                                 </BentoGridItem>
 
                                 {/* Row 3: Geographic Distribution (12x3) */}
-                                <BentoGridItem size="12x3" title="Geographic Distribution" description="Product-level regional performance" showHeader noPadding>
+                                <BentoGridItem size="12x3" title="Regional Distribution" showHeader noPadding headerAction={<ChartInfoButton info={CHART_INFO.regionDistribution} />}>
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
                                             <RegionDistribution productName={mainProductName} />
@@ -137,7 +142,7 @@ const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productI
                                     </div>
                                 </BentoGridItem>
                             </BentoGrid>
-                        </div>
+                    </div>
                     )}
 
                     {/* --- TAB 2: CHURN RISK ANALYSIS --- */}
@@ -145,7 +150,7 @@ const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productI
                         <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'churn' ? 'hidden' : ''}`}>
                             <BentoGrid>
                                 {/* Row 1: Monthly Churn Timeline (6x2) + Overall Churn Distribution (6x2) */}
-                                <BentoGridItem size="6x2" title="Monthly Churn Timeline" description="Product-level churn trends" showHeader noPadding>
+                                <BentoGridItem size="6x2" title="Monthly Churn Rate" showHeader noPadding headerAction={<ChartInfoButton info={CHART_INFO.monthlyChurnRate} />}>
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
                                             <MonthlyChurnRate productName={mainProductName} height="100%" />
@@ -153,7 +158,7 @@ const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productI
                                     </div>
                                 </BentoGridItem>
 
-                                <BentoGridItem size="6x2" title="Overall Churn Distribution" description="Cumulative churn status distribution" showHeader noPadding>
+                                <BentoGridItem size="6x2" title="Churn Distribution" showHeader noPadding headerAction={<ChartInfoButton info={CHART_INFO.churnDistribution} />}>
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
                                             <ChurnDistribution subProductName={mainSubProductName} />
@@ -161,14 +166,14 @@ const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productI
                                     </div>
                                 </BentoGridItem>
                             </BentoGrid>
-                        </div>
+                    </div>
                     )}
 
                     {/* --- TAB 3: SUPPORT CASES --- */}
                     {loadedTabs.has('support') && (
                         <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'support' ? 'hidden' : ''}`}>
                             <BentoGrid>
-                                <BentoGridItem size="6x2" title="Open vs Closed Tickets" description="Product-level ticket status" showHeader noPadding>
+                                <BentoGridItem size="6x2" title="Open vs Closed Tickets" showHeader noPadding headerAction={<ChartInfoButton info={CHART_INFO.openVsClosedTickets} />}>
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
                                             <OpenVsClosedTickets productId={mainProductName} />
@@ -176,7 +181,7 @@ const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productI
                                     </div>
                                 </BentoGridItem>
 
-                                <BentoGridItem size="6x2" title="Channel Usage" description="Product-level channel distribution" showHeader noPadding>
+                                <BentoGridItem size="6x2" title="Channel Usage" showHeader noPadding headerAction={<ChartInfoButton info={CHART_INFO.channelUsage} />}>
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
                                             <ChannelUsage productName={mainProductName} height="100%" />
@@ -184,7 +189,7 @@ const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productI
                                     </div>
                                 </BentoGridItem>
                             </BentoGrid>
-                        </div>
+                    </div>
                     )}
                 </div>
             </div>

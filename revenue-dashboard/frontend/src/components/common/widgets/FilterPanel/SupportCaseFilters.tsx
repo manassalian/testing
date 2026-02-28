@@ -6,8 +6,8 @@
 
 import React from 'react';
 import Selector from '../Selector/Selector';
-import { LEVEL_OPTIONS, METRIC_GROUPING_OPTIONS } from '@/types/filters';
-import type { SupportCaseFilters } from '@/types/filters';
+import { LEVEL_OPTIONS, METRIC_GROUPING_OPTIONS } from '@/types/domain/filters';
+import type { SupportCaseFilters } from '@/types/domain/filters';
 
 interface SupportCaseFiltersPanelProps {
   filters: SupportCaseFilters;

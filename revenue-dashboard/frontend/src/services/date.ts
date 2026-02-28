@@ -7,7 +7,7 @@
  */
 
 import { apiFetch } from './api/client';
-import type { DateDimension } from './types/api';
+import type { DateDimension } from './types/dimension';
 
 /**
  * Get all date records from dim_date table

@@ -35,7 +35,8 @@ const MonthlyTicketsRaised: React.FC<MonthlyTicketsRaisedProps> = ({
   }
 
   return (
-    <ResponsiveContainer width="100%" height="100%">
+    <div className="relative w-full h-full">
+      <ResponsiveContainer width="100%" height="100%">
       <BarChart
         data={data}
         margin={{ top: 20, right: 30, left: 20, bottom: 10 }}
@@ -78,6 +79,7 @@ const MonthlyTicketsRaised: React.FC<MonthlyTicketsRaisedProps> = ({
         />
       </BarChart>
     </ResponsiveContainer>
+    </div>
   );
 };
 

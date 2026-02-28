@@ -14,6 +14,17 @@ export * from '../support';
 export * from '../revenue';
 export * from '../churn';
 export * from '../risk';
-export * from '../dimension';
+// Note: types are already exported from '../types/dimension' above,
+// only export service functions from '../dimension'
+export {
+  fetchGeographies,
+  fetchBUDimensions,
+  fetchDistinctBusinessUnits,
+  fetchDateDimensions,
+  fetchDistinctProducts,
+  fetchProductItems,
+  fetchProductsByBU,
+  fetchActiveDivisions,
+} from '../dimension';
 export * from '../customer';
 export * from '../export';

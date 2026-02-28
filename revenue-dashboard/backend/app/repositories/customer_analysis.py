@@ -22,6 +22,8 @@ class CustomerAnalysisRepository:
             division: Optional[str] = None,
             bu: Optional[str] = None,
             main_product: Optional[str] = None,
+            product: Optional[str] = None,
+            product_item: Optional[str] = None,
             customer_id: Optional[str] = None,
             customer_name: Optional[str] = None,
             sort_by: Optional[str] = "total_revenue",
@@ -39,6 +41,10 @@ class CustomerAnalysisRepository:
                 filters.append(SubscriptionRevenueLabeled.Business_Unit == bu)
             if main_product:
                 filters.append(SubscriptionRevenueLabeled.Main_Product_Name == main_product)
+            if product:
+                filters.append(SubscriptionRevenueLabeled.Main_Product_Name == product)
+            if product_item:
+                filters.append(SubscriptionRevenueLabeled.Product_Item_Name == product_item)
             if customer_id:
                 filters.append(SubscriptionRevenueLabeled.Customer.ilike(f"%{customer_id}%"))
             if customer_name:

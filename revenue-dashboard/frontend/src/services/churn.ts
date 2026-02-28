@@ -12,8 +12,8 @@ import type {
   ChurnMetricResponse,
   ChurnRequest,
   ChurnFilter,
-} from './types/api';
-import type { ChurnTimelineResponse } from './types/churn';
+  ChurnTimelineResponse,
+} from './types/churn';
 
 /**
  * Get churn metrics aggregated by level

@@ -19,7 +19,7 @@ import { fetchChurnMetrics } from '@/services/api/backendApi';
 import { useSelectedBuStore } from '@/store/selectedBuStore';
 import { useDateRangeStore } from '@/store/dateRangeStore';
 import { isDateRangeValid } from '@/utils/dateRange';
-import { ChurnRateMetrics, ChurnDistributionData } from '@/types/churn';
+import { ChurnRateMetrics, ChurnDistributionData } from '@/types/domain/churn';
 import ChurnMapper from '@/services/mapper/churn';
 
 interface ChurnDataParams {
@@ -60,7 +60,7 @@ export function useChurnData(params?: ChurnDataParams): ChurnDataResult {
   const dateRange = useDateRangeStore(state => state.dateRange);
 
   // Determine level
-  let level = 'overall';
+  let level: 'overall' | 'division' | 'sub_product' | 'product_item' | 'main_product' | 'business_unit' = 'overall';
   if (productItemName) level = 'product_item';
   else if (subProductName) level = 'sub_product';
   else if (productName) level = 'main_product';

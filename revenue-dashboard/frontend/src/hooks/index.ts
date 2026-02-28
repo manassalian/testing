@@ -18,4 +18,4 @@ export * from './useAuthenticatedQuery';
 export * from './useApi';
 
 // Types re-export (backward compatibility)
-export * from '../types/revenue';
+export * from '../types/domain/revenue';

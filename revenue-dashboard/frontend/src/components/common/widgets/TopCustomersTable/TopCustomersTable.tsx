@@ -109,7 +109,7 @@ const TopCustomersTable: React.FC<TopCustomersTableProps> = ({ itemProductName, 
                     )}
                 </button>
             </div>
-            <table className="w-full text-sm">
+            <table className="w-full text-[14px]">
                 <thead className="sticky top-12 bg-slate-50 border-b border-slate-200 z-10">
                     <tr>
                         <th className="text-left p-3 font-bold text-slate-700">Customer ID</th>
@@ -125,7 +125,7 @@ const TopCustomersTable: React.FC<TopCustomersTableProps> = ({ itemProductName, 
                             onClick={() => onCustomerSelect?.(customer.customerId)}
                             className="border-b border-slate-100 hover:bg-slate-50 cursor-pointer transition-colors group"
                         >
-                            <td className="p-3 font-mono text-xs text-slate-600">{customer.customerId}</td>
+                            <td className="p-3 font-mono text-sm text-slate-600">{customer.customerId}</td>
                             <td className="p-3 font-semibold text-slate-800 group-hover:text-indigo-600 transition-colors">
                                 {customer.customerName}
                             </td>
@@ -135,7 +135,7 @@ const TopCustomersTable: React.FC<TopCustomersTableProps> = ({ itemProductName, 
                                 </span>
                             </td>
                             <td className="p-3 text-center">
-                                <span className={`px-2 py-1 rounded text-xs font-bold ${customer.riskCategory === 'Low Risk' ? 'bg-emerald-100 text-emerald-700' :
+                                <span className={`px-2 py-1 rounded text-sm font-bold ${customer.riskCategory === 'Low Risk' ? 'bg-emerald-100 text-emerald-700' :
                                     customer.riskCategory === 'Medium Risk' ? 'bg-amber-100 text-amber-700' :
                                         'bg-rose-100 text-rose-700'
                                     }`}>

@@ -125,6 +125,8 @@ class CustomerRevenueFilterRequest(BaseModel):
     division: Optional[str] = Field(default=None, description="Filter by Division")
     bu: Optional[str] = Field(default=None, description="Filter by Business Unit")
     main_product: Optional[str] = Field(default=None, description="Filter by Main Product Name")
+    product: Optional[str] = Field(default=None, description="Filter by Product (Main_Product_Name)")
+    product_item: Optional[str] = Field(default=None, description="Filter by Product Item Name")
     customer_id: Optional[str] = Field(default=None, description="Filter by specific Customer ID (disables pagination if provided)")
     customer_name: Optional[str] = Field(default=None, description="Filter by specific Customer Name (disables pagination if provided)")
     sort_by: Optional[str] = Field(default="total_revenue", description="Sort by: total_revenue, product_count, or product_item_count")
@@ -138,6 +140,8 @@ class CustomerRevenueFilterRequest(BaseModel):
                 "division": "EMEA",
                 "bu": "Cloud",
                 "main_product": "Product A",
+                "product": "EG Construction Site",
+                "product_item": "Byggsøk",
                 "customer_id": "12345",
                 "customer_name": "Acme Corp",
                 "sort_by": "total_revenue",

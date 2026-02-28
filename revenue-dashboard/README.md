@@ -60,8 +60,8 @@ Frontend runs at `http://localhost:5173`
 ```bash
 # Terminal 1: Backend
 cd backend
-npm install
-npm run dev  # Runs on http://localhost:3000
+# Activate venv if needed
+uvicorn app.main:app --reload --port 8000
 
 # Terminal 2: Frontend
 cd frontend
@@ -69,7 +69,7 @@ npm install
 
 # Edit .env to use real API
 # VITE_USE_MOCK_DATA=false
-# VITE_API_BASE_URL=http://localhost:3000/api
+# VITE_API_BASE_URL=http://localhost:8000/api/v1
 
 npm run dev  # Runs on http://localhost:5173
 ```
@@ -165,7 +165,7 @@ VITE_USE_MOCK_DATA=true
 ```bash
 # Terminal 1
 cd backend
-npm run dev
+uvicorn app.main:app --reload --port 8000
 
 # Terminal 2
 cd frontend
@@ -176,7 +176,7 @@ npm run dev
 ```bash
 # frontend/.env
 VITE_USE_MOCK_DATA=false
-VITE_API_BASE_URL=http://localhost:3000/api
+VITE_API_BASE_URL=http://localhost:8000/api/v1
 ```
 
 **What happens**: Frontend makes HTTP requests to backend API

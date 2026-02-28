@@ -148,7 +148,7 @@ const ProductItemsByChurnRisk: React.FC<ProductItemsByChurnRiskProps> = ({
     };
 
     return (
-        <div className="h-full flex flex-col">
+        <div className="relative h-full flex flex-col">
             {/* Chart Container */}
             <div className="flex-1 min-h-[480px]">
                 <ResponsiveContainer width="100%" height="100%">

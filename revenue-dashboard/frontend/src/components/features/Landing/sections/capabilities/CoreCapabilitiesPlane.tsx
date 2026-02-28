@@ -30,7 +30,13 @@ const DrilldownAnimation = () => {
         return () => clearInterval(i);
     }, []);
 
-    const levels = ['w-[40%]', 'w-[50%]', 'w-[60%]', 'w-[70%]', 'w-[85%]'];
+    const levels = [
+        { w: 'w-[40%]', label: 'Division',      dot: 'bg-brand-200', bg: 'bg-brand-50',  border: 'border-brand-100', text: 'text-brand-600' },
+        { w: 'w-[50%]', label: 'Business Unit', dot: 'bg-brand-300', bg: 'bg-brand-50',  border: 'border-brand-200', text: 'text-brand-700' },
+        { w: 'w-[60%]', label: 'Product',       dot: 'bg-brand-400', bg: 'bg-brand-100', border: 'border-brand-200', text: 'text-brand-700' },
+        { w: 'w-[70%]', label: 'Product Item',  dot: 'bg-brand-500', bg: 'bg-brand-100', border: 'border-brand-300', text: 'text-brand-800' },
+        { w: 'w-[85%]', label: 'Customer',      dot: 'bg-brand-600', bg: 'bg-brand-200', border: 'border-brand-400', text: 'text-brand-900' },
+    ];
     const cPos = [
         { t: 250, l: '80%' }, { t: 45, l: '35%' }, { t: 90, l: '40%' },
         { t: 135, l: '45%' }, { t: 180, l: '50%' }, { t: 225, l: '55%' },
@@ -39,7 +45,7 @@ const DrilldownAnimation = () => {
 
     return (
         <div className="w-full h-full min-h-[300px] flex flex-col items-start justify-start p-8 gap-3 bg-white border border-slate-200/50 rounded-lg relative overflow-hidden">
-            {levels.map((w, index) => (
+            {levels.map(({ w, label, dot, bg, border, text }, index) => (
                 <AnimatePresence key={index}>
                     {step > index && (
                         <motion.div
@@ -47,11 +53,10 @@ const DrilldownAnimation = () => {
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0 }}
                             transition={{ duration: 0.3, ease: 'easeInOut' }}
-                            className={`h-9 ${w} bg-white border border-slate-200 rounded flex items-center px-4 gap-2 shadow-sm`}
+                            className={`h-9 ${w} ${bg} border ${border} rounded flex items-center px-4 gap-2 shadow-sm`}
                         >
-                            <div className="h-1.5 w-1.5 rounded-full bg-slate-300" />
-                            <div className="h-1.5 w-1/3 bg-slate-100 rounded-full" />
-                            <div className="h-1.5 w-8 bg-slate-100 rounded-full ml-auto" />
+                            <div className={`h-1.5 w-1.5 rounded-full ${dot} flex-shrink-0`} />
+                            <span className={`text-xs font-medium ${text} tracking-wide`}>{label}</span>
                         </motion.div>
                     )}
                 </AnimatePresence>
@@ -246,11 +251,6 @@ const ENGINES: SystemEngine[] = [
         visual: (
             <div className="w-full h-full min-h-[300px] flex items-center justify-center bg-slate-100/50 border border-slate-200/50 p-8 relative">
 
-                {/* IN DEVELOPMENT SYSTEM LABEL */}
-                <div className="absolute top-4 right-4 border border-slate-300 bg-white px-2 py-1 text-[9px] font-bold tracking-widest uppercase text-slate-500">
-                    In Development
-                </div>
-
                 <svg width="100%" height="100%" viewBox="0 0 400 300" className="w-full max-w-md" fill="none" xmlns="http://www.w3.org/2000/svg">
                     {/* Layer 1: Historical Signals */}
                     <rect x="20" y="80" width="80" height="30" className="fill-white stroke-slate-300 stroke-2" />
@@ -291,7 +291,7 @@ export const CoreCapabilitiesPlane: React.FC = () => {
 
                 {/* Header */}
                 <div id="system-capabilities" className="w-full border-b border-slate-200 pb-3 flex flex-col gap-5 scroll-mt-[120px]">
-                    <h3 className="text-2xl md:text-3xl font-extrabold text-brand-900 tracking-tight whitespace-nowrap">
+                    <h3 className="text-2xl md:text-3xl font-bold text-brand-900 tracking-tight whitespace-nowrap">
                         Core System Capabilities
                     </h3>
 

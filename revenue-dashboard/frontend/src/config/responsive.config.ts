@@ -7,8 +7,8 @@ export const RESPONSIVE_CONFIG = {
   // Container Spacing
   container: {
     padding: {
-      mobile: 'px-4 py-4',
-      desktop: 'lg:px-6 lg:py-8',
+      mobile: 'px-4 py-0',
+      desktop: 'lg:px-6 lg:py-0',
     },
     spacing: {
       mobile: 'space-y-4',

@@ -8,6 +8,20 @@ import { useGeographicDivisionRevenue } from '@/hooks/customer/useGeographicDivi
 import { getISOFromName } from '@/utils/countryMapping';
 import worldMap from 'world-atlas/countries-110m.json';
 
+// Approximate [longitude, latitude] center for common country codes
+const COUNTRY_CENTERS: Record<string, [number, number]> = {
+    NO: [10.7, 63.0], DK: [10.0, 56.0], SE: [18.0, 62.0], SJ: [17.0, 78.0],
+    FI: [26.0, 65.0], GB: [-2.0, 54.0], IE: [-8.2, 53.4], IS: [-19.0, 65.0],
+    DE: [10.0, 51.0], FR: [2.0, 46.5], NL: [5.3, 52.1], BE: [4.5, 50.5],
+    CH: [8.2, 46.8], AT: [14.5, 47.5], IT: [12.5, 42.0], ES: [-3.7, 40.4],
+    PT: [-8.0, 39.5], PL: [20.0, 52.0], CZ: [15.5, 49.8], SK: [19.5, 48.7],
+    HU: [19.0, 47.0], RO: [25.0, 45.9], BG: [25.5, 42.7], GR: [21.8, 39.1],
+    HR: [15.5, 45.1], SI: [14.5, 46.1], LT: [23.9, 55.9], LV: [24.6, 56.9],
+    EE: [25.0, 58.6], LU: [6.1, 49.8], MT: [14.4, 35.9], CY: [33.0, 35.1],
+};
+
+const MAX_VISIBLE_LABELS = 10;
+
 /**
  * RegionDistribution - Interactive Europe Map with Controls
  *
@@ -38,6 +52,7 @@ const RegionDistribution: React.FC<RegionDistributionProps> = ({ buId, productNa
     const [hoveredCountry, setHoveredCountry] = useState<string | null>(null);
     const [dropdownOpen, setDropdownOpen] = useState(false);
     const [zoom, setZoom] = useState(100); // 100 = baseline (was 80%), can only zoom IN
+    const [mapCenter, setMapCenter] = useState<[number, number]>([15, 58]);
 
     // Debug logging
     React.useEffect(() => {
@@ -84,6 +99,12 @@ const RegionDistribution: React.FC<RegionDistributionProps> = ({ buId, productNa
     const handleCountrySelect = (code: string) => {
         setSelectedCountry(prev => prev === code ? null : code);
         setDropdownOpen(false);
+    };
+
+    const handleLabelClick = (code: string) => {
+        handleCountrySelect(code);
+        const coords = COUNTRY_CENTERS[code];
+        if (coords) setMapCenter(coords);
     };
 
     // Button zoom: +20 increments only (can't zoom out below 100)
@@ -144,8 +165,11 @@ const RegionDistribution: React.FC<RegionDistributionProps> = ({ buId, productNa
     const selectedData = selectedCountry ? data.getCountryByCode(selectedCountry) : null;
     const isOtherSelected = selectedCountry && !data.topCountries.find(c => c.code === selectedCountry);
 
+    // Sort all countries descending by revenue (client-side only, no hook/API changes)
+    const sortedAllCountries = [...(data.allCountries || [])].sort((a, b) => (b.revenue ?? 0) - (a.revenue ?? 0));
+
     return (
-        <div className="w-full h-full flex gap-3 bg-white rounded-2xl overflow-hidden">
+        <div className="relative w-full h-full flex gap-3 bg-white rounded-2xl overflow-hidden">
             {/* LEFT: Map Section */}
             <div className="flex-[3] flex flex-col">
                 {/* Zoom Controls */}
@@ -196,7 +220,7 @@ const RegionDistribution: React.FC<RegionDistributionProps> = ({ buId, productNa
                         }}
                         style={{ width: '100%', height: '100%' }}
                     >
-                        <ZoomableGroup zoom={(zoom - 20) / 100} center={[15, 58]}>
+                        <ZoomableGroup zoom={(zoom - 20) / 100} center={mapCenter}>
                             <Geographies geography={worldMap}>
                                 {({ geographies }) =>
                                     geographies.map((geo) => {
@@ -299,26 +323,27 @@ const RegionDistribution: React.FC<RegionDistributionProps> = ({ buId, productNa
                 {/* Sidebar Header */}
                 <div className="px-3 pt-2 pb-2 border-b border-slate-200/50">
                     <h4 className="text-[10px] font-black text-slate-600 uppercase tracking-wider">
-                        Top Markets
+                        {sortedAllCountries.length <= MAX_VISIBLE_LABELS ? 'All Markets' : 'Top Markets'}
                     </h4>
                 </div>
 
-                {/* Top 5 Labels - Vertical */}
+                {/* Country Labels */}
                 <div className="flex-1 p-2 space-y-1.5 overflow-y-auto">
-                    {data.topCountries.map((country, idx) => (
+                    {(sortedAllCountries.length <= MAX_VISIBLE_LABELS ? sortedAllCountries : data.topCountries).map((country, idx) => (
                         <div
                             key={country.code}
+                            onClick={() => handleLabelClick(country.code)}
                             onMouseEnter={() => setHoveredCountry(country.code)}
                             onMouseLeave={() => setHoveredCountry(null)}
                             className={cn(
-                                'w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg transition-all duration-200 cursor-default',
-                                hoveredCountry === country.code
+                                'w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg transition-all duration-200 cursor-pointer',
+                                selectedCountry === country.code
                                     ? 'bg-slate-100/80'
-                                    : 'hover:bg-slate-50'
+                                    : hoveredCountry === country.code
+                                        ? 'bg-slate-50'
+                                        : 'hover:bg-slate-50'
                             )}
-                            style={{
-                                animationDelay: `${idx * 60}ms`
-                            }}
+                            style={{ animationDelay: `${idx * 60}ms` }}
                         >
                             <div
                                 className="w-5 h-5 rounded-full flex-shrink-0 transition-all duration-300"
@@ -330,79 +355,69 @@ const RegionDistribution: React.FC<RegionDistributionProps> = ({ buId, productNa
                                     transform: hoveredCountry === country.code ? 'scale(1.1)' : 'scale(1)'
                                 }}
                             />
-                            <span className="font-black text-sm text-slate-800 tracking-tight">
+                            <span className="font-black text-sm text-slate-800 tracking-tight flex-1">
                                 {country.code}
                             </span>
+                            {selectedCountry === country.code && (
+                                <Check size={11} className="text-brand-600" />
+                            )}
                         </div>
                     ))}
 
-                    {/* Others Dropdown */}
-                    <div className="relative pt-2">
-                        <button
-                            onClick={() => setDropdownOpen(!dropdownOpen)}
-                            className={cn(
-                                'w-full flex items-center justify-between px-3 py-1.5 rounded-lg transition-all duration-200',
-                                isOtherSelected || dropdownOpen
-                                    ? 'bg-slate-100/80'
-                                    : 'hover:bg-slate-50'
+                    {/* Others Dropdown — only shown when total exceeds MAX_VISIBLE_LABELS */}
+                    {sortedAllCountries.length > MAX_VISIBLE_LABELS && (
+                        <div className="relative pt-2">
+                            <button
+                                onClick={() => setDropdownOpen(!dropdownOpen)}
+                                className={cn(
+                                    'w-full flex items-center justify-between px-3 py-1.5 rounded-lg transition-all duration-200',
+                                    isOtherSelected || dropdownOpen ? 'bg-slate-100/80' : 'hover:bg-slate-50'
+                                )}
+                            >
+                                <div className="flex items-center gap-2.5">
+                                    <div className="w-5 h-5 rounded-full bg-brand-100 flex items-center justify-center flex-shrink-0">
+                                        <ChevronDown
+                                            size={12}
+                                            className={cn('text-brand-700 transition-transform duration-300', dropdownOpen && 'rotate-180')}
+                                        />
+                                    </div>
+                                    <span className="font-black text-sm text-slate-800">Others</span>
+                                </div>
+                                <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+                                    {data.otherCountries.length}
+                                </span>
+                            </button>
+
+                            {dropdownOpen && (
+                                <div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-slate-300 rounded-xl shadow-lg z-50 max-h-[300px] overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+                                    <div className="p-1.5 border-b border-slate-100 bg-slate-50">
+                                        <span className="text-[9px] font-black text-slate-600 uppercase tracking-wider px-2">
+                                            Select ({data.otherCountries.length})
+                                        </span>
+                                    </div>
+                                    <div className="max-h-[250px] overflow-y-auto p-1">
+                                        {data.otherCountries.sort((a, b) => b.customers - a.customers).map((country) => (
+                                            <button
+                                                key={country.code}
+                                                onClick={() => handleLabelClick(country.code)}
+                                                onMouseEnter={() => setHoveredCountry(country.code)}
+                                                onMouseLeave={() => setHoveredCountry(null)}
+                                                className={cn(
+                                                    'w-full px-2 py-1.5 flex items-center gap-2 hover:bg-brand-50 rounded-lg transition-all text-left',
+                                                    selectedCountry === country.code && 'bg-brand-100 shadow-sm'
+                                                )}
+                                            >
+                                                <div className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: country.color }} />
+                                                <span className="text-sm font-black text-slate-800 flex-1">{country.code}</span>
+                                                {selectedCountry === country.code && <Check size={11} className="text-brand-600" />}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
                             )}
-                        >
-                            <div className="flex items-center gap-2.5">
-                                <div className="w-5 h-5 rounded-full bg-brand-100 flex items-center justify-center flex-shrink-0">
-                                    <ChevronDown
-                                        size={12}
-                                        className={cn(
-                                            'text-brand-700 transition-transform duration-300',
-                                            dropdownOpen && 'rotate-180'
-                                        )}
-                                    />
-                                </div>
-                                <span className="font-black text-sm text-slate-800">Others</span>
-                            </div>
-                            <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
-                                {data.otherCountries.length}
-                            </span>
-                        </button>
-
-                        {/* Dropdown */}
-                        {dropdownOpen && (
-                            <div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-slate-300 rounded-xl shadow-lg z-50 max-h-[300px] overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
-                                <div className="p-1.5 border-b border-slate-100 bg-slate-50">
-                                    <span className="text-[9px] font-black text-slate-600 uppercase tracking-wider px-2">
-                                        Select ({data.otherCountries.length})
-                                    </span>
-                                </div>
-                                <div className="max-h-[250px] overflow-y-auto p-1">
-                                    {data.otherCountries.sort((a, b) => b.customers - a.customers).map((country) => (
-                                        <button
-                                            key={country.code}
-                                            onClick={() => handleCountrySelect(country.code)}
-                                            onMouseEnter={() => setHoveredCountry(country.code)}
-                                            onMouseLeave={() => setHoveredCountry(null)}
-                                            className={cn(
-                                                'w-full px-2 py-1.5 flex items-center gap-2 hover:bg-brand-50 rounded-lg transition-all text-left',
-                                                selectedCountry === country.code && 'bg-brand-100 shadow-sm'
-                                            )}
-                                        >
-                                            <div
-                                                className="w-3 h-3 rounded-full flex-shrink-0"
-                                                style={{ backgroundColor: country.color }}
-                                            />
-                                            <span className="text-sm font-black text-slate-800 flex-1">
-                                                {country.code}
-                                            </span>
-                                            {selectedCountry === country.code && (
-                                                <Check size={11} className="text-brand-600" />
-                                            )}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-                    </div>
+                        </div>
+                    )}
                 </div>
-
-
             </div>
         </div>
     );

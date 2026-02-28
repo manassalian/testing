@@ -18,7 +18,7 @@ export const TabNavigation: React.FC<TabNavigationProps> = ({ tabs, activeTab, o
                             key={tab.id}
                             onClick={() => onTabChange(tab.id)}
                             className={`
-                                relative px-6 py-2.5 rounded-xl text-sm font-bold tracking-wide transition-all duration-300 ease-out flex items-center gap-2.5
+                                relative px-[1.725rem] py-[0.719rem] rounded-xl text-base font-bold tracking-wide transition-all duration-300 ease-out flex items-center gap-2.5
                                 ${isActive ? 'text-brand-600 shadow-sm' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'}
                             `}
                         >

@@ -58,3 +58,11 @@ export interface ChurnTimelineResponse {
   active_count: number;
   churn_rate_percent: number;
 }
+
+/**
+ * Churn metrics request (used in fetchChurnMetrics)
+ */
+export interface ChurnRequest {
+  extra_dimensions?: string[];
+  filters?: ChurnFilter;
+}

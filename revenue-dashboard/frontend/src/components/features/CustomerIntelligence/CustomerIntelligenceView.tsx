@@ -1,9 +1,10 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Search, Download, ChevronDown, X } from 'lucide-react';
+import { Search, Download, X, Grid } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { CustomerTable, CustomerRevenueRow } from '@/components/features/CustomerIntelligence/CustomerTable';
 import { useCustomerAnalysisData } from '@/hooks/useCustomerAnalysis';
 import { fetchDistinctBusinessUnits } from '@/services/dimension';
+import FilterSelect from '@/components/common/widgets/FilterSelect/FilterSelect';
 
 export const CustomerIntelligenceView: React.FC = () => {
     // --- Filter States ---
@@ -15,6 +16,7 @@ export const CustomerIntelligenceView: React.FC = () => {
     const [productItemFilter, setProductItemFilter] = useState('');
     const [sortBy, setSortBy] = useState('total_revenue');           // ✅ NEW: Sort by field
     const [sortOrder, setSortOrder] = useState('desc');              // ✅ NEW: Sort order
+    const [viewMode, setViewMode] = useState<'columns' | 'grid'>('columns'); // View mode toggle
 
     // --- Pagination States ---
     const [page, setPage] = useState(1);
@@ -142,23 +144,23 @@ export const CustomerIntelligenceView: React.FC = () => {
                 {/* Header */}
                 <div className="flex items-end justify-between mb-4 pb-3 border-b border-slate-200">
                     <div>
-                        <h1 className="text-2xl font-light text-slate-900 tracking-tight mb-0.5 font-serif">
+                        <h1 className="text-[36px] font-light text-slate-900 tracking-tight mb-0.5 font-serif">
                             Customer <span className="text-brand-600">Intelligence</span>
                         </h1>
                     </div>
 
                     <div className="flex gap-6">
                         <div className="text-right">
-                            <div className="text-xl font-bold text-slate-900 tracking-tight leading-none mb-0.5">{stats.customerCount}</div>
-                            <div className="text-[9px] text-slate-500 uppercase tracking-widest font-semibold">Total Customers</div>
+                            <div className="text-[24px] font-bold text-slate-900 tracking-tight leading-none mb-0.5">{stats.customerCount}</div>
+                            <div className="text-[14px] text-slate-500 uppercase tracking-widest font-semibold">Total Customers</div>
                         </div>
                         <div className="text-right">
-                            <div className="text-xl font-bold text-brand-600 tracking-tight leading-none mb-0.5">{formatCurrency(stats.totalRevenue)}</div>
-                            <div className="text-[9px] text-slate-500 uppercase tracking-widest font-semibold">Total Revenue</div>
+                            <div className="text-[24px] font-bold text-brand-600 tracking-tight leading-none mb-0.5">{formatCurrency(stats.totalRevenue)}</div>
+                            <div className="text-[14px] text-slate-500 uppercase tracking-widest font-semibold">Total Revenue</div>
                         </div>
                         <div className="text-right">
-                            <div className="text-xl font-bold text-emerald-600 tracking-tight leading-none mb-0.5">{formatCurrency(stats.avgRevenue)}</div>
-                            <div className="text-[9px] text-slate-500 uppercase tracking-widest font-semibold">Avg Revenue</div>
+                            <div className="text-[24px] font-bold text-emerald-600 tracking-tight leading-none mb-0.5">{formatCurrency(stats.avgRevenue)}</div>
+                            <div className="text-[14px] text-slate-500 uppercase tracking-widest font-semibold">Avg Revenue</div>
                         </div>
                     </div>
                 </div>
@@ -166,21 +168,20 @@ export const CustomerIntelligenceView: React.FC = () => {
                 {/* Unified Filter Bar */}
                 <div className="bg-white border border-slate-200 rounded-xl px-5 py-4 mb-4 shadow-sm hover:shadow-md transition-all duration-200">
                     {/* Row 1: Search + Export */}
-                    <div className="flex flex-col md:flex-row gap-3 items-start md:items-end mb-5 pb-5 border-b border-slate-150">
+                    <div className="flex flex-col md:flex-row gap-3 items-start md:items-end mb-5">
                         {/* Search Group */}
                         <div className="flex flex-1 gap-2 items-end min-w-0">
-                            {/* Search Type Selector */}
-                            <div className="relative md:w-40">
-                                <select
+                            {/* Search Type Selector - wider to fit text */}
+                            <div className="w-60">
+                                <FilterSelect
                                     value={searchType}
-                                    onChange={(e) => setSearchType(e.target.value as 'id' | 'name')}
-                                    className="appearance-none bg-slate-50 border border-slate-200 rounded-lg px-3 h-10 pr-8 text-xs font-semibold text-slate-900 uppercase tracking-tight focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 focus:bg-white transition-all hover:border-slate-300 cursor-pointer w-full"
-                                    title="Select what field to search by"
-                                >
-                                    <option value="id">Search by ID</option>
-                                    <option value="name">Search by Name</option>
-                                </select>
-                                <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                                    onChange={(val) => setSearchType(val as 'id' | 'name')}
+                                    placeholder="Search type..."
+                                    options={[
+                                        { value: 'id', label: 'Search by ID' },
+                                        { value: 'name', label: 'Search by Name' }
+                                    ]}
+                                />
                             </div>
 
                             {/* Search Input */}
@@ -260,83 +261,88 @@ export const CustomerIntelligenceView: React.FC = () => {
                     </div>
 
                     {/* Row 2: Data Filters */}
-                    <div className="flex flex-col md:flex-row gap-3 items-start md:items-center mb-5 pb-5 border-b border-slate-150">
-                        <label className="text-xs font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">Data Filters:</label>
+                    <div className="flex flex-col md:flex-row gap-3 items-start md:items-center mb-5">
+                        <label className="text-sm font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">Data Filters:</label>
 
-                        {/* BU Filter - from API */}
-                        <div className="relative w-full md:w-auto">
-                            <select
-                                value={buFilter}
-                                onChange={(e) => setBUFilter(e.target.value)}
-                                className="appearance-none bg-slate-50 border border-slate-200 rounded-lg px-3 h-10 pr-8 text-xs font-semibold text-slate-900 uppercase tracking-tight focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 focus:bg-white transition-all hover:border-slate-300 cursor-pointer w-full md:w-auto"
-                            >
-                                <option value="">All BUs</option>
-                                {businessUnitsList.map((bu: any) => (
-                                    <option key={bu.bu_id || bu.id} value={bu.bu_name || bu.name}>
-                                        {bu.bu_name || bu.name}
-                                    </option>
-                                ))}
-                            </select>
-                            <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                        </div>
+                        {/* Filters Container - proportional widths */}
+                        <div className="flex flex-col md:flex-row gap-3 flex-1 w-full">
+                            {/* BU Filter - 30% */}
+                            <div className="flex-[30%] min-w-0 [&>div]:w-full [&>div>button]:w-full">
+                                <FilterSelect
+                                    value={buFilter}
+                                    onChange={setBUFilter}
+                                    placeholder="All BUs"
+                                    options={[
+                                        { value: '', label: 'All BUs' },
+                                        ...businessUnitsList.map((bu: any) => ({
+                                            value: bu.bu_name || bu.name,
+                                            label: bu.bu_name || bu.name
+                                        }))
+                                    ]}
+                                />
+                            </div>
 
-                        {/* Product Filter */}
-                        <div className="relative w-full md:w-auto">
-                            <select
-                                value={productFilter}
-                                onChange={(e) => { setProductFilter(e.target.value); setPage(1); }}
-                                className="appearance-none bg-slate-50 border border-slate-200 rounded-lg px-3 h-10 pr-8 text-xs font-semibold text-slate-900 uppercase tracking-tight focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 focus:bg-white transition-all hover:border-slate-300 cursor-pointer w-full md:w-auto"
-                            >
-                                <option value="">All Products</option>
-                                {products.map(prod => (
-                                    <option key={prod} value={prod}>{prod}</option>
-                                ))}
-                            </select>
-                            <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                        </div>
+                            {/* Product Filter - 30% - Enabled only when BU is selected */}
+                            <div className="flex-[30%] min-w-0 [&>div]:w-full [&>div>button]:w-full transition-opacity duration-200" style={{ opacity: buFilter ? 1 : 0.5, pointerEvents: buFilter ? 'auto' : 'none' }}>
+                                <FilterSelect
+                                    value={productFilter}
+                                    onChange={(val) => { setProductFilter(val); setPage(1); }}
+                                    placeholder={buFilter ? "All Products" : "Select BU first"}
+                                    searchable
+                                    options={[
+                                        { value: '', label: 'All Products' },
+                                        ...products.map(prod => ({
+                                            value: prod,
+                                            label: prod
+                                        }))
+                                    ]}
+                                />
+                            </div>
 
-                        {/* Product Item Filter */}
-                        <div className="relative w-full md:w-auto">
-                            <select
-                                value={productItemFilter}
-                                onChange={(e) => { setProductItemFilter(e.target.value); setPage(1); }}
-                                className="appearance-none bg-slate-50 border border-slate-200 rounded-lg px-3 h-10 pr-8 text-xs font-semibold text-slate-900 uppercase tracking-tight focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 focus:bg-white transition-all hover:border-slate-300 cursor-pointer w-full md:w-auto"
-                            >
-                                <option value="">All Items</option>
-                                {productItems.map(item => (
-                                    <option key={item} value={item}>{item}</option>
-                                ))}
-                            </select>
-                            <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                            {/* Product Item Filter - 40% - Enabled only when Product is selected */}
+                            <div className="flex-[40%] min-w-0 [&>div]:w-full [&>div>button]:w-full transition-opacity duration-200" style={{ opacity: productFilter ? 1 : 0.5, pointerEvents: productFilter ? 'auto' : 'none' }}>
+                                <FilterSelect
+                                    value={productItemFilter}
+                                    onChange={(val) => { setProductItemFilter(val); setPage(1); }}
+                                    placeholder={productFilter ? "All Items" : "Select Product first"}
+                                    searchable
+                                    options={[
+                                        { value: '', label: 'All Items' },
+                                        ...productItems.map(item => ({
+                                            value: item,
+                                            label: item
+                                        }))
+                                    ]}
+                                />
+                            </div>
                         </div>
                     </div>
 
-                    {/* Row 3: Sort Controls */}
+                    {/* Row 3: Sort Controls & View Mode */}
                     <div className="flex flex-col md:flex-row gap-3 items-start md:items-center">
-                        <label className="text-xs font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">Sort:</label>
+                        <label className="text-sm font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">Sort:</label>
 
                         {/* Sort By Dropdown */}
-                        <div className="relative w-full md:w-auto">
-                            <select
-                                value={sortBy}
-                                onChange={(e) => setSortBy(e.target.value)}
-                                className="appearance-none bg-slate-50 border border-slate-200 rounded-lg px-3 h-10 pr-8 text-xs font-semibold text-slate-900 uppercase tracking-tight focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 focus:bg-white transition-all hover:border-slate-300 cursor-pointer w-full md:w-auto"
-                            >
-                                <option value="total_revenue">By Revenue</option>
-                                <option value="product_count">By Products</option>
-                                <option value="product_item_count">By Items</option>
-                                <option value="division_count">By Division Count</option>
-                                <option value="business_unit_count">By Business Unit Count</option>
-                            </select>
-                            <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                        </div>
+                        <FilterSelect
+                            value={sortBy}
+                            onChange={setSortBy}
+                            placeholder="Sort by..."
+                            options={[
+                                { value: 'total_revenue', label: 'By Revenue' },
+                                { value: 'product_count', label: 'By Products' },
+                                { value: 'product_item_count', label: 'By Items' },
+                                { value: 'division_count', label: 'By Division Count' },
+                                { value: 'business_unit_count', label: 'By Business Unit Count' },
+
+                            ]}
+                        />
 
                         {/* Sort Order Toggle */}
-                        <div className="flex gap-1 bg-slate-100 border border-slate-200 rounded-lg p-1 ml-auto md:ml-0">
+                        <div className="flex gap-1 bg-slate-100 border border-slate-200 rounded-lg p-1">
                             <button
                                 onClick={() => setSortOrder('desc')}
                                 title="Descending (Highest First)"
-                                className={`px-3 py-1.5 text-xs font-bold rounded transition-all ${
+                                className={`px-3 py-1.5 text-sm font-bold rounded transition-all ${
                                     sortOrder === 'desc'
                                         ? 'bg-white text-brand-600 shadow-sm border border-brand-200'
                                         : 'text-slate-600 hover:text-slate-900'
@@ -347,7 +353,7 @@ export const CustomerIntelligenceView: React.FC = () => {
                             <button
                                 onClick={() => setSortOrder('asc')}
                                 title="Ascending (Lowest First)"
-                                className={`px-3 py-1.5 text-xs font-bold rounded transition-all ${
+                                className={`px-3 py-1.5 text-sm font-bold rounded transition-all ${
                                     sortOrder === 'asc'
                                         ? 'bg-white text-brand-600 shadow-sm border border-brand-200'
                                         : 'text-slate-600 hover:text-slate-900'
@@ -355,6 +361,34 @@ export const CustomerIntelligenceView: React.FC = () => {
                             >
                                 ↑ Low
                             </button>
+                        </div>
+
+                        {/* View Mode Toggle - Right Corner */}
+                        <div className="flex gap-2 ml-auto items-center">
+                            <label className="text-sm font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">View:</label>
+                            <div className="flex gap-1 bg-slate-100 border border-slate-200 rounded-lg p-1">
+                                <button
+                                    onClick={() => setViewMode('columns')}
+                                    className={`px-3 py-1.5 text-sm font-bold rounded transition-all ${
+                                        viewMode === 'columns'
+                                            ? 'bg-white text-brand-600 shadow-sm border border-brand-200'
+                                            : 'text-slate-600 hover:text-slate-900'
+                                    }`}
+                                >
+                                    Table
+                                </button>
+                                <button
+                                    onClick={() => setViewMode('grid')}
+                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-sm font-bold transition-all ${
+                                        viewMode === 'grid'
+                                            ? 'bg-white text-brand-600 shadow-sm border border-brand-200'
+                                            : 'text-slate-600 hover:text-slate-900'
+                                    }`}
+                                >
+                                    <Grid size={14} />
+                                    Grid
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -385,6 +419,7 @@ export const CustomerIntelligenceView: React.FC = () => {
                         totalItems={pagination.totalRecords}
                         page={page}
                         limit={limit}
+                        viewMode={viewMode}
                         onPageChange={setPage}
                         onLimitChange={(newLimit: number) => { setLimit(newLimit); setPage(1); }}
                         onBUFilterChange={setBUFilter}

@@ -23,7 +23,14 @@ router = APIRouter(prefix="/customer_analysis", tags=["Customer"])
         - Maximum limit: 500
         - Use `page` to navigate results
         - Pagination formula: offset = (page - 1) * limit
-        - Optionally filter by `division`, `bu`, and/or `main_product`
+        - Optionally filter by `division`, `bu`, `main_product`, `product`, and/or `product_item`
+
+        **Filter Parameters:**
+        - `division` — Filter by division/region
+        - `bu` — Filter by business unit
+        - `main_product` — Filter by main product name
+        - `product` — Filter by product (alias for main_product)
+        - `product_item` — Filter by product item name
 
         **Special Behavior:**
         - If `customer_id` or `customer_name` is provided, pagination is **disabled** and all results for that customer are returned
@@ -42,7 +49,7 @@ async def get_customers(
 ):
     """
     Fetch paginated aggregated subscription revenue grouped by customer.
-    Accepts optional filters for division, business unit, and main product.
+    Accepts optional filters for division, business unit, main product, product, and product item.
     """
     try:
         return await CustomerAnalysisService.get_customers(
@@ -52,6 +59,8 @@ async def get_customers(
             division=payload.division,
             bu=payload.bu,
             main_product=payload.main_product,
+            product=payload.product,
+            product_item=payload.product_item,
             customer_id=payload.customer_id,
             customer_name=payload.customer_name,
             sort_by=payload.sort_by,

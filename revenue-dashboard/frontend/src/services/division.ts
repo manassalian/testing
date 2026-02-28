@@ -10,11 +10,8 @@
  */
 
 import { apiFetch } from './api/client';
-import type {
-  ApiResponse,
-  Division,
-  DivisionCreate,
-} from './types/api';
+import type { ApiResponse } from './types/api';
+import type { Division, DivisionCreate } from './types/dimension';
 
 /**
  * Get all divisions

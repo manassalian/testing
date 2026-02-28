@@ -16,7 +16,7 @@ export const StrategicOutcomes: React.FC = () => {
 
                 {/* Dominant Outcome Block */}
                 <div className="w-full max-w-2xl flex flex-col gap-4">
-                    <h3 className="text-2xl md:text-3xl lg:text-4xl font-extrabold text-brand-900 tracking-tight leading-tight">
+                    <h3 className="text-2xl md:text-3xl lg:text-4xl font-bold text-brand-900 tracking-tight leading-tight">
                         Structural Performance Stability
                     </h3>
                     <p className="text-base md:text-lg font-medium text-slate-600 leading-relaxed max-w-prose">

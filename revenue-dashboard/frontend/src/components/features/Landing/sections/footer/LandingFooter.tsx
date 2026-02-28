@@ -7,10 +7,8 @@ export const LandingFooter: React.FC = () => {
             <div className="w-full max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
 
                 {/* Left: Brand / Copyright */}
-                <div className="flex flex-col md:flex-row items-center md:items-baseline gap-2 md:gap-4">
-                    <span className="text-[14px] font-black tracking-widest text-brand-900 uppercase">
-                        EG Insights
-                    </span>
+                <div className="flex flex-col md:flex-row items-center gap-2 md:gap-4">
+                    <img src="/assets/logo.svg" alt="EG Insights Logo" className="h-4 w-auto object-contain" />
                     <span className="text-slate-500 text-[12px] font-medium">
                         &copy; {new Date().getFullYear()} All rights reserved.
                     </span>

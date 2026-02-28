@@ -12,8 +12,8 @@ import type {
   ChurnRiskResponse,
   ChurnRiskFilter,
   RiskPredictionFilterRequest,
-  RiskPredictionResponse,
 } from './types/api';
+import type { RiskPredictionResponse } from './types/risk';
 
 /**
  * Get churn risk bucket aggregation

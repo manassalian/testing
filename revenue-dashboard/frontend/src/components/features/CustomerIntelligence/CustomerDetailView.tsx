@@ -1,5 +1,6 @@
 import React, { lazy, Suspense, useState, useEffect, useMemo } from 'react';
-import { ArrowLeft, DollarSign, TrendingUp, AlertCircle, Activity, Zap, ChevronDown } from 'lucide-react';
+import { ArrowLeft, DollarSign, TrendingUp, AlertCircle, Activity, Zap } from 'lucide-react';
+import FilterSelect from '@/components/common/widgets/FilterSelect/FilterSelect';
 import { useNavigate } from 'react-router-dom';
 import { BentoGrid, BentoGridItem } from '@/components/common/layout/BentoGrid';
 import { KPIGrid } from '@/components/common/widgets/KPICard';
@@ -267,10 +268,7 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({ customer
             <ArrowLeft size={20} className="text-slate-600" />
           </button>
           <div className="flex-1">
-            <h1 className="text-2xl font-bold text-slate-900">{customerName || 'Customer'}</h1>
-            <div className="flex gap-2 items-center text-sm text-slate-500">
-              <span>{customerId}</span>
-            </div>
+            <h1 className="text-2xl font-bold text-black">{customerId}</h1>
           </div>
         </div>
 
@@ -279,22 +277,18 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({ customer
 
         {/* Product Item Filter */}
         <div className="mb-6 p-4 bg-white rounded-lg border border-slate-200 shadow-sm">
-          <div className="max-w-xs">
-            <label className="block text-sm font-semibold text-slate-700 mb-2">Filter by Product Item</label>
-            <div className="relative">
-              <select
-                value={productItemFilter || ''}
-                onChange={(e) => setProductItemFilter(e.target.value || null)}
-                className="appearance-none w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 cursor-pointer pr-8"
-                title="Select a Product Item or leave blank for all"
-              >
-                <option value="">All Product Items</option>
-                {availableProductItems.map(item => (
-                  <option key={item} value={item}>{item}</option>
-                ))}
-              </select>
-              <ChevronDown size={16} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-            </div>
+          <div className="flex items-center gap-6">
+            <label className="text-base font-semibold text-slate-700">Filter by Product Item</label>
+            <FilterSelect
+              value={productItemFilter || ''}
+              onChange={(val) => setProductItemFilter(val || null)}
+              placeholder="All Product Items"
+              className="w-[480px]"
+              options={[
+                { value: '', label: 'All Product Items' },
+                ...availableProductItems.map(item => ({ value: item, label: item }))
+              ]}
+            />
           </div>
         </div>
 
@@ -318,7 +312,7 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({ customer
             <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'revenue' ? 'hidden' : ''}`}>
               <BentoGrid>
                 {/* Monthly Revenue Trend */}
-                <BentoGridItem size="12x4" title="Monthly Revenue Trend" description="Customer revenue over selected period" showHeader noPadding>
+                <BentoGridItem size="12x4" title="Revenue Trend" showHeader noPadding>
                   <div className="h-full w-full p-4">
                     <Suspense fallback={<ChartLoader />}>
                       <CustomerRevenueChart customerId={customerId} height="100%" productItem={productItemFilter} />
@@ -334,7 +328,7 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({ customer
             <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'churn' ? 'hidden' : ''}`}>
               <BentoGrid>
                 {/* Churn Risk Table (12x4) */}
-                <BentoGridItem size="12x4" title="Product Item Churn Risk" description="Churn probability and revenue per product item" showHeader noPadding>
+                <BentoGridItem size="12x4" title="Product Item Churn Risk" showHeader noPadding>
                   <div className="h-full w-full p-4 overflow-auto">
                     {isLoadingChurn ? (
                       <ChartLoader />
@@ -378,7 +372,7 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({ customer
                 </BentoGridItem>
 
                 {/* Churn Probability Bar Chart (12x3) */}
-                <BentoGridItem size="12x3" title="Product-wise Churn Probability" description="Comparison of churn probability across products" showHeader noPadding>
+                <BentoGridItem size="12x3" title="Churn Probability by Product" showHeader noPadding>
                   <div className="h-full w-full p-4">
                     <Suspense fallback={<ChartLoader />}>
                       <CustomerChurnRisk customerId={customerId} height="100%" />
@@ -397,14 +391,22 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({ customer
                 <BentoGridItem
                   size="6x3"
                   title="Opened vs Resolved Cases by Month"
-                  description="Timeline showing monthly trends of opened and resolved support cases"
+
                   showHeader
                   noPadding
                 >
                   <div className="h-full w-full p-4">
-                    <Suspense fallback={<ChartLoader />}>
-                      <CustomerSupportCases customerName={customerName} height="100%" bu={buFilter} product={productFilter} productItem={productItemFilter} />
-                    </Suspense>
+                    {isLoadingSupport ? (
+                      <ChartLoader />
+                    ) : (totalCasesData?.total_cases ?? 0) > 0 ? (
+                      <Suspense fallback={<ChartLoader />}>
+                        <CustomerSupportCases customerName={customerName} height="100%" bu={buFilter} product={productFilter} productItem={productItemFilter} />
+                      </Suspense>
+                    ) : (
+                      <div className="flex items-center justify-center h-full text-gray-400">
+                        No cases data available
+                      </div>
+                    )}
                   </div>
                 </BentoGridItem>
 
@@ -412,7 +414,7 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({ customer
                 <BentoGridItem
                   size="6x3"
                   title="Case Status Distribution"
-                  description="Overall breakdown of all case statuses for the selected period"
+
                   showHeader
                   noPadding
                 >

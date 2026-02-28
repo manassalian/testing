@@ -20,7 +20,8 @@ import { useDateRangeStore } from '@/store/dateRangeStore';
 import { useSelectedBuStore } from '@/store/selectedBuStore';
 import { useActiveStageStore } from '@/store/activeStageStore';
 import { isDateRangeValid } from '@/utils/dateRange';
-import { MonthlyChurnData, ChurnTimelineResponse } from '@/types/churn';
+import { MonthlyChurnData } from '@/types/domain/churn';
+import { ChurnTimelineResponse } from '@/services/types/churn';
 import ChurnMapper from '@/services/mapper/churn';
 
 interface MonthlyChurnRateResult {
@@ -55,7 +56,7 @@ export function useMonthlyChurnRate(buName?: string | null, productName?: string
   const activeStage = useActiveStageStore(state => state.activeStage);
 
   // Determine level based on parameters (priority: item > sub > product > bu > division > overall)
-  const level = itemProductName ? 'product_item' : (subProductName ? 'sub_product' : (productName ? 'main_product' : (buName ? 'business_unit' : (divisionName ? 'division' : 'overall'))));
+  const level: 'overall' | 'division' | 'sub_product' | 'product_item' | 'main_product' | 'business_unit' = itemProductName ? 'product_item' : (subProductName ? 'sub_product' : (productName ? 'main_product' : (buName ? 'business_unit' : (divisionName ? 'division' : 'overall'))));
 
   // Map level to activeStage value
   const requiredStage = itemProductName ? 'product_item' : (subProductName ? 'sub_product' : (productName ? 'product' : (buName ? 'bu' : (divisionName ? 'division' : 'overall'))));
@@ -155,10 +156,9 @@ export function useMonthlyChurnRate(buName?: string | null, productName?: string
     },
     // Only fetch when active stage matches required stage AND date range is valid
     enabled: activeStage === requiredStage && isDateRangeValid(dateRange),
-    // CACHE-BUSTING: Force fresh fetches to prevent stale data from other stages
-    staleTime: 0,  // Data is immediately stale, force refetch
-    gcTime: 0,  // Don't keep in cache after component unmounts
-    refetchOnMount: 'always',  // Always refetch when component mounts
+    // Cache churn timeline data (updates daily, safe to cache for 15 minutes)
+    staleTime: 15 * 60 * 1000,  // 15 minutes - churn data updates daily
+    gcTime: 30 * 60 * 1000,  // Keep in memory for 30 minutes (handles back-navigation)
   });
 
   return {
