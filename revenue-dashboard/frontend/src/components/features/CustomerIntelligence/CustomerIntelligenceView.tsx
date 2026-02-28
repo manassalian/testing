@@ -282,12 +282,12 @@ export const CustomerIntelligenceView: React.FC = () => {
                                 />
                             </div>
 
-                            {/* Product Filter - 30% */}
-                            <div className="flex-[30%] min-w-0 [&>div]:w-full [&>div>button]:w-full">
+                            {/* Product Filter - 30% - Enabled only when BU is selected */}
+                            <div className="flex-[30%] min-w-0 [&>div]:w-full [&>div>button]:w-full transition-opacity duration-200" style={{ opacity: buFilter ? 1 : 0.5, pointerEvents: buFilter ? 'auto' : 'none' }}>
                                 <FilterSelect
                                     value={productFilter}
                                     onChange={(val) => { setProductFilter(val); setPage(1); }}
-                                    placeholder="All Products"
+                                    placeholder={buFilter ? "All Products" : "Select BU first"}
                                     searchable
                                     options={[
                                         { value: '', label: 'All Products' },
@@ -299,12 +299,12 @@ export const CustomerIntelligenceView: React.FC = () => {
                                 />
                             </div>
 
-                            {/* Product Item Filter - 40% */}
-                            <div className="flex-[40%] min-w-0 [&>div]:w-full [&>div>button]:w-full">
+                            {/* Product Item Filter - 40% - Enabled only when Product is selected */}
+                            <div className="flex-[40%] min-w-0 [&>div]:w-full [&>div>button]:w-full transition-opacity duration-200" style={{ opacity: productFilter ? 1 : 0.5, pointerEvents: productFilter ? 'auto' : 'none' }}>
                                 <FilterSelect
                                     value={productItemFilter}
                                     onChange={(val) => { setProductItemFilter(val); setPage(1); }}
-                                    placeholder="All Items"
+                                    placeholder={productFilter ? "All Items" : "Select Product first"}
                                     searchable
                                     options={[
                                         { value: '', label: 'All Items' },
