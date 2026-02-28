@@ -2,7 +2,6 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import { keycloakManager } from '@/services/auth/KeycloakManager';
 import { apiConfig } from '@/services/api/client';
 import toast from 'react-hot-toast';
-import AuthLoadingScreen from '@/contexts/AuthLoadingScreen';
 
 interface AuthContextType {
     isAuthenticated: boolean;
@@ -205,7 +204,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // Splash screen ONLY for SSO redirects
     if (loading && isSSORedirect) {
-        return <AuthLoadingScreen />;
+        return (
+            <div className="fixed inset-0 bg-white z-[9999] flex flex-col items-center justify-center gap-6">
+                <style dangerouslySetInnerHTML={{
+                    __html: `
+                    @keyframes custom-bounce {
+                        0%, 100% { transform: translateY(0); }
+                        50% { transform: translateY(-10px); }
+                    }
+                    .dot-bounce {
+                        animation: custom-bounce 0.6s infinite ease-in-out;
+                    }
+                `}} />
+                <div className="flex gap-2.5">
+                    <div className="w-3 h-3 bg-indigo-600 rounded-full dot-bounce" style={{ animationDelay: '0s' }} />
+                    <div className="w-3 h-3 bg-indigo-600 rounded-full dot-bounce" style={{ animationDelay: '0.1s' }} />
+                    <div className="w-3 h-3 bg-indigo-600 rounded-full dot-bounce" style={{ animationDelay: '0.2s' }} />
+                </div>
+                <span className="text-[11px] font-black uppercase tracking-[0.3em] text-slate-400">Authenticating</span>
+            </div>
+        );
     }
 
     return (

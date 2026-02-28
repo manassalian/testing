@@ -5,7 +5,7 @@ export const GovernanceAccess: React.FC = () => {
     const { login } = useAuth();
 
     return (
-        <div className="w-full py-16 md:py-24 px-6 relative z-10 overflow-hidden">
+        <div className="w-full py-12 md:py-16 px-6 relative z-10 overflow-hidden">
             <div className="w-full max-w-3xl mx-auto flex flex-col items-center text-center gap-12 relative z-10">
 
                 <div className="flex flex-col gap-6">

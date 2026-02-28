@@ -105,7 +105,7 @@ const MonthlyRevenueChart: React.FC<MonthlyRevenueChartProps> = ({
       <ResponsiveContainer width="100%" height={height}>
         <ComposedChart
           data={chartData}
-          margin={{ top: 5, right: 30, left: 0, bottom: 5 }}
+          margin={{ top: 5, right: 30, left: 90, bottom: 5 }}
         >
           <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
           <XAxis
@@ -117,6 +117,7 @@ const MonthlyRevenueChart: React.FC<MonthlyRevenueChartProps> = ({
             stroke="#64748b"
             style={{ fontSize: '12px' }}
             tickFormatter={(value) => formatCurrency(value)}
+            width={80}
           />
           <Tooltip content={<CustomTooltip />} />
           <Legend

@@ -93,7 +93,7 @@ const ChurnDistribution: React.FC<ChurnDistributionProps> = ({ divisionName, buI
   };
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-center p-2">
+    <div className="relative w-full h-full flex flex-col items-center justify-center p-2">
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
           <Pie

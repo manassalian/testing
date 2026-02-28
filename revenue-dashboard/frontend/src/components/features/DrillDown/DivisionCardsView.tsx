@@ -18,11 +18,11 @@ interface DivisionCardsViewProps {
 
 const DivisionCardsView: React.FC<DivisionCardsViewProps> = ({ onDivisionSelect }) => {
     return (
-        <div className="pt-12 px-12 pb-8 animate-in fade-in duration-700">
-            <div className="max-w-[2200px] mx-auto w-full">
+        <div className="min-h-[80vh] px-12 flex flex-col items-center justify-center animate-in fade-in duration-700">
+            <div className="max-w-[2200px] w-full">
 
                 {/* Subtle header */}
-                <div className="mb-8 text-center">
+                <div className="mb-10 text-center">
                     <p className="text-3xl text-slate-400 font-medium tracking-wide">
                         Choose a division to explore
                     </p>

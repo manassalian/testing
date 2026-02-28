@@ -1,21 +1,20 @@
-> **Document:** Revenue Dashboard - Backend API
-> **Created:** 2026-01-15
-> **Last Updated:** 2026-02-10
-> **Status:** Active
-
 # Revenue Dashboard - Backend API
 
-Express.js API server for the Revenue Dashboard application.
+FastAPI (Python) API server for the Revenue Dashboard application.
 
 ---
 
-## 🚀 Quick Start
-
-### Install Dependencies
+### Setup Virtual Environment & Install Dependencies
 
 ```bash
 cd backend
-npm install
+python -m venv venv
+# Windows
+.\venv\Scripts\activate
+# Linux/macOS
+source venv/bin/activate
+
+pip install -r requirements.txt
 ```
 
 ### Setup Environment
@@ -28,10 +27,16 @@ cp .env.example .env
 ### Run Development Server
 
 ```bash
-npm run dev
+uvicorn app.main:app --reload --port 8000
 ```
 
-Server will start at `http://localhost:3000`
+### Full Run Command (Production-like)
+
+```bash
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+Server will start at `http://localhost:8000`
 
 ---
 
@@ -39,25 +44,19 @@ Server will start at `http://localhost:3000`
 
 ```
 backend/
-├── src/
-│   ├── routes/           # API route definitions
-│   │   ├── dashboard.ts  # Dashboard endpoints
-│   │   └── index.ts      # Route aggregation
-│   ├── controllers/      # Request handlers
-│   │   └── dashboardController.ts
+├── app/
+│   ├── api/              # API route definitions (v1)
+│   ├── core/             # Core configurations
+│   ├── db/               # Database initialization and sessions
+│   ├── models/           # SQLAlchemy models
+│   ├── repositories/     # Data access layer
+│   ├── schemas/          # Pydantic schemas (Request/Response)
 │   ├── services/         # Business logic
-│   │   └── dashboardService.ts
-│   ├── models/           # Data models (TODO: add when DB is ready)
-│   ├── types/            # TypeScript types
-│   │   └── index.ts      # Shared types with frontend
-│   ├── middleware/       # Express middleware
-│   │   └── errorHandler.ts
-│   ├── config/           # Configuration
-│   │   └── database.ts   # DB config (implement when ready)
-│   └── server.ts         # Application entry point
-├── package.json
-├── tsconfig.json
-└── .env
+│   ├── util/             # Utility functions
+│   └── main.py           # Application entry point
+├── requirements.txt
+├── .env
+└── DockerFile
 ```
 
 ---
@@ -304,7 +303,7 @@ describe('Dashboard API', () => {
 ### Run Tests
 
 ```bash
-npm test
+pytest
 ```
 
 ---
@@ -322,7 +321,7 @@ This creates compiled JavaScript in the `dist/` folder.
 ### Run Production Server
 
 ```bash
-npm start
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2 --timeout-keep-alive 1800
 ```
 
 ### Environment Variables (Production)

@@ -138,7 +138,7 @@ const KPICard: React.FC<KPICardProps> = ({
             <div className="relative z-10 flex flex-col h-full justify-between">
                 <div className="flex justify-between items-start mb-2 sm:mb-3 lg:mb-4">
                     <span className={cn(
-                        'text-[10px] sm:text-xs lg:text-sm', // Increased font size (+50% approx)
+                        'text-[12px] sm:text-[14px] lg:text-[16px]',
                         RESPONSIVE_CONFIG.kpi.label.weight,
                         'uppercase tracking-wider leading-tight',
                         theme.label
@@ -146,13 +146,13 @@ const KPICard: React.FC<KPICardProps> = ({
                         {label}
                     </span>
                     <div className={cn(RESPONSIVE_CONFIG.kpi.icon.container, 'rounded-lg flex-shrink-0', theme.icon)}>
-                        <Icon className={cn(RESPONSIVE_CONFIG.kpi.icon.size, 'scale-125')} />
+                        <Icon className={cn(RESPONSIVE_CONFIG.kpi.icon.size, 'scale-[1.35]')} />
                     </div>
                 </div>
 
                 <div className="flex flex-col gap-0.5 sm:gap-1 lg:gap-1.5">
                     <h3 className={cn(
-                        'text-2xl sm:text-3xl lg:text-4xl', // Increased font size (+50% approx)
+                        'text-[22px] sm:text-[28px] lg:text-[34px]',
                         RESPONSIVE_CONFIG.kpi.value.weight,
                         'tracking-tight leading-tight',
                         theme.text

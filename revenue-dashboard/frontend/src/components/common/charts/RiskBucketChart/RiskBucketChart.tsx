@@ -47,7 +47,7 @@ const RiskBucketChart: React.FC<RiskBucketChartProps> = ({
   }
 
   return (
-    <div className="w-full h-full flex flex-col">
+    <div className="relative w-full h-full flex flex-col">
       {/* Total indicator */}
       <div className="px-2 pb-3 flex items-center justify-end gap-2">
         <div className="flex items-center gap-2 bg-brand-50/50 px-3 py-1.5 rounded-lg border border-brand-100">

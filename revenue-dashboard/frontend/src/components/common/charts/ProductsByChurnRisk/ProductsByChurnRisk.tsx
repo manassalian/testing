@@ -131,7 +131,7 @@ const ProductsByChurnRisk: React.FC<ProductsByChurnRiskProps> = ({ divisionName,
     }
 
     return (
-        <div className="h-full">
+        <div className="relative h-full">
             <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                     data={data}
