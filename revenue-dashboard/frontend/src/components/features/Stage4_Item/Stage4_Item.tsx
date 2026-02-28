@@ -22,6 +22,7 @@ const RevenueTrend = lazy(() => import('@/components/common/charts/RevenueTrend/
 const MonthlyChurnRate = lazy(() => import('@/components/common/charts/MonthlyChurnRate/MonthlyChurnRate'));
 const OpenVsClosedTickets = lazy(() => import('@/components/common/charts/OpenVsClosedTickets/OpenVsClosedTickets'));
 const MonthlyTicketsRaised = lazy(() => import('@/components/common/charts/MonthlyTicketsRaised/MonthlyTicketsRaised'));
+const MonthlyTicketsRaised = lazy(() => import('@/components/common/charts/MonthlyTicketsRaised/MonthlyTicketsRaised'));
 const RegionDistribution = lazy(() => import('@/components/common/charts/RegionDistribution/RegionDistribution'));
 const ChannelUsage = lazy(() => import('@/components/common/charts/ChannelUsage/ChannelUsage'));
 const ChurnDistribution = lazy(() => import('@/components/common/charts/ChurnDistribution/ChurnDistribution'));
@@ -50,6 +51,7 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, bu, product,
 
     const [activeTab, setActiveTab] = useState('revenue');
     const [loadedTabs, setLoadedTabs] = useState<Set<string>>(new Set(['revenue'])); // Load active tab immediately
+    const [loadedTabs, setLoadedTabs] = useState<Set<string>>(new Set(['revenue'])); // Load active tab immediately
     const kpis = useItemKPIs(itemId);
 
     // Create drill-down callback to navigate to customer detail view
@@ -69,6 +71,21 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, bu, product,
         }
         navigate(url);
     }, [bu, product, itemProductName, navigate]);
+
+    // Smart prefetch: Load active tab first, then background load others after delay
+    useEffect(() => {
+        if (itemProductName) {
+            // Mark active tab as loaded immediately
+            setLoadedTabs(prev => new Set(prev).add(activeTab));
+
+            // Background load other tabs after 300ms delay
+            const timer = setTimeout(() => {
+                setLoadedTabs(new Set(['revenue', 'churn', 'support']));
+            }, 300);
+
+            return () => clearTimeout(timer);
+        }
+    }, [itemProductName, activeTab]);
 
     // Smart prefetch: Load active tab first, then background load others after delay
     useEffect(() => {
@@ -112,6 +129,9 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, bu, product,
                     {/* ✅ OPTIMIZED PREFETCH: Load active tab first, background load others after 300ms */}
                     {loadedTabs.has('revenue') && (
                         <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'revenue' ? 'hidden' : ''}`}>
+                    {/* ✅ OPTIMIZED PREFETCH: Load active tab first, background load others after 300ms */}
+                    {loadedTabs.has('revenue') && (
+                        <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'revenue' ? 'hidden' : ''}`}>
                             <BentoGrid>
                                 {/* Row 1: Top Risk Customers (6x3) + Top Customers by Revenue (6x3) */}
                                 <BentoGridItem size="6x3" title="Top Risk Customers" description="Customers at highest churn risk" showHeader noPadding>
@@ -151,6 +171,8 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, bu, product,
                     {/* --- TAB 2: CHURN RISK ANALYSIS --- */}
                     {loadedTabs.has('churn') && (
                         <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'churn' ? 'hidden' : ''}`}>
+                    {loadedTabs.has('churn') && (
+                        <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'churn' ? 'hidden' : ''}`}>
                             <BentoGrid>
                                 {/* Row 1: Monthly Churn Timeline (8x3) + Overall Churn Distribution (4x3) */}
                                 <BentoGridItem size="8x3" title="Monthly Churn Timeline" description="Churn trends over time" showHeader noPadding>
@@ -182,11 +204,15 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, bu, product,
                     {/* --- TAB 3: SUPPORT CASES --- */}
                     {loadedTabs.has('support') && (
                         <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'support' ? 'hidden' : ''}`}>
+                    {loadedTabs.has('support') && (
+                        <div className={`animate-in fade-in slide-in-from-bottom-4 duration-500 ${activeTab !== 'support' ? 'hidden' : ''}`}>
                             <BentoGrid>
                                 {/* Row 1: Monthly Ticket Volume (8x3) + Channel Usage (4x3) */}
                                 <BentoGridItem size="8x3" title="Monthly Tickets Raised" description="Ticket volume trends for this product item" showHeader noPadding>
+                                <BentoGridItem size="8x3" title="Monthly Tickets Raised" description="Ticket volume trends for this product item" showHeader noPadding>
                                     <div className="h-full w-full p-4">
                                         <Suspense fallback={<ChartLoader />}>
+                                            <MonthlyTicketsRaised itemProductName={itemProductName} />
                                             <MonthlyTicketsRaised itemProductName={itemProductName} />
                                         </Suspense>
                                     </div>
@@ -216,6 +242,7 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, bu, product,
                                         </Suspense>
                                     </div>
                                 </BentoGridItem>
+
 
 
                             </BentoGrid>
