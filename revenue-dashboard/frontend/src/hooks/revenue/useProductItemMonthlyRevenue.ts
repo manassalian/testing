@@ -118,10 +118,9 @@ export function useProductItemMonthlyRevenue(itemProductName: string | null | un
     },
     // Only fetch when product item name exists, date range valid, AND active stage is 'product_item'
     enabled: activeStage === 'product_item' && !!itemProductName && isDateRangeValid(dateRange),
-    // CACHE-BUSTING: Force fresh fetches to prevent stale data from other stages
-    staleTime: 0,  // Data is immediately stale, force refetch
-    gcTime: 0,  // Don't keep in cache after component unmounts
-    refetchOnMount: 'always',  // Always refetch when component mounts
+    // Cache monthly revenue data (updates daily, safe to cache for 10 minutes)
+    staleTime: 10 * 60 * 1000,  // 10 minutes - revenue data updates daily
+    gcTime: 30 * 60 * 1000,  // Keep in memory for 30 minutes (handles back-navigation)
   });
 
   return {

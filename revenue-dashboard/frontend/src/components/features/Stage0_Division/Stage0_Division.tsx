@@ -49,6 +49,7 @@ const Stage0Division: React.FC<Stage0DivisionProps> = React.memo(({ divisionName
     const kpis = useDivisionKPIs({ divisionName });
 
     // Smart prefetch: Load active tab first, then background load others after delay
+    // Only run when divisionName changes, NOT on every activeTab change to avoid resetting the prefetch timer
     useEffect(() => {
         if (divisionName) {
             // Mark active tab as loaded immediately
@@ -61,7 +62,7 @@ const Stage0Division: React.FC<Stage0DivisionProps> = React.memo(({ divisionName
 
             return () => clearTimeout(timer);
         }
-    }, [divisionName, activeTab]);
+    }, [divisionName]);
 
     return (
         <div className={`min-h-screen bg-slate-50 ${RESPONSIVE_CONFIG.container.padding.mobile} ${RESPONSIVE_CONFIG.container.padding.desktop}`}>

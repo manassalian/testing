@@ -48,6 +48,7 @@ const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productI
     const kpis = useSubProductKPIs(mainSubProductName);
 
     // Smart prefetch: Load active tab first, then background load others after delay
+    // Only run when mainSubProductName changes, NOT on every activeTab change to avoid resetting the prefetch timer
     useEffect(() => {
         if (mainSubProductName) {
             // Mark active tab as loaded immediately
@@ -60,22 +61,7 @@ const Stage3SubProduct: React.FC<Stage3SubProductProps> = React.memo(({ productI
 
             return () => clearTimeout(timer);
         }
-    }, [mainSubProductName, activeTab]);
-
-    // Smart prefetch: Load active tab first, then background load others after delay
-    useEffect(() => {
-        if (mainSubProductName) {
-            // Mark active tab as loaded immediately
-            setLoadedTabs(prev => new Set(prev).add(activeTab));
-
-            // Background load other tabs after 300ms delay
-            const timer = setTimeout(() => {
-                setLoadedTabs(new Set(['revenue', 'churn', 'support']));
-            }, 300);
-
-            return () => clearTimeout(timer);
-        }
-    }, [mainSubProductName, activeTab]);
+    }, [mainSubProductName]);
 
     return (
         <div className={`min-h-screen bg-slate-50 ${RESPONSIVE_CONFIG.container.padding.mobile} ${RESPONSIVE_CONFIG.container.padding.desktop} animate-in fade-in duration-700`}>

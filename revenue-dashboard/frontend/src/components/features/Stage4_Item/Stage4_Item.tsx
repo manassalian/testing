@@ -73,6 +73,7 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, bu, product,
     }, [bu, product, itemProductName, navigate]);
 
     // Smart prefetch: Load active tab first, then background load others after delay
+    // Only run when itemProductName changes, NOT on every activeTab change to avoid resetting the prefetch timer
     useEffect(() => {
         if (itemProductName) {
             // Mark active tab as loaded immediately
@@ -85,22 +86,7 @@ const Stage4Item: React.FC<Stage4ItemProps> = React.memo(({ itemId, bu, product,
 
             return () => clearTimeout(timer);
         }
-    }, [itemProductName, activeTab]);
-
-    // Smart prefetch: Load active tab first, then background load others after delay
-    useEffect(() => {
-        if (itemProductName) {
-            // Mark active tab as loaded immediately
-            setLoadedTabs(prev => new Set(prev).add(activeTab));
-
-            // Background load other tabs after 300ms delay
-            const timer = setTimeout(() => {
-                setLoadedTabs(new Set(['revenue', 'churn', 'support']));
-            }, 300);
-
-            return () => clearTimeout(timer);
-        }
-    }, [itemProductName, activeTab]);
+    }, [itemProductName]);
 
     return (
         <div className={`min-h-screen bg-slate-50 ${RESPONSIVE_CONFIG.container.padding.mobile} ${RESPONSIVE_CONFIG.container.padding.desktop} animate-in fade-in duration-700`}>

@@ -156,10 +156,9 @@ export function useMonthlyChurnRate(buName?: string | null, productName?: string
     },
     // Only fetch when active stage matches required stage AND date range is valid
     enabled: activeStage === requiredStage && isDateRangeValid(dateRange),
-    // CACHE-BUSTING: Force fresh fetches to prevent stale data from other stages
-    staleTime: 0,  // Data is immediately stale, force refetch
-    gcTime: 0,  // Don't keep in cache after component unmounts
-    refetchOnMount: 'always',  // Always refetch when component mounts
+    // Cache churn timeline data (updates daily, safe to cache for 15 minutes)
+    staleTime: 15 * 60 * 1000,  // 15 minutes - churn data updates daily
+    gcTime: 30 * 60 * 1000,  // Keep in memory for 30 minutes (handles back-navigation)
   });
 
   return {
