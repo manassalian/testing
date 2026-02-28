@@ -20,7 +20,8 @@ import { useDateRangeStore } from '@/store/dateRangeStore';
 import { useSelectedBuStore } from '@/store/selectedBuStore';
 import { useActiveStageStore } from '@/store/activeStageStore';
 import { isDateRangeValid } from '@/utils/dateRange';
-import { MonthlyChurnData, ChurnTimelineResponse } from '@/types/churn';
+import { MonthlyChurnData } from '@/types/churn';
+import { ChurnTimelineResponse } from '@/services/types/churn';
 import ChurnMapper from '@/services/mapper/churn';
 
 interface MonthlyChurnRateResult {

@@ -218,76 +218,62 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
                         </div>
                     </div>
                 ) : viewMode === 'columns' ? (
-                    <table className="w-full text-left border-collapse table-fixed">
+                    <table className="w-full text-left border-collapse">
+                        <colgroup>
+                            <col style={{ width: '140px' }} />
+                            <col style={{ width: '160px' }} />
+                            <col style={{ width: '170px' }} />
+                            <col style={{ width: '170px' }} />
+                            <col style={{ width: '20%' }} />
+                            <col style={{ width: '23%' }} />
+                            <col style={{ width: '130px' }} />
+                            <col style={{ width: '36px' }} />
+                        </colgroup>
                         <thead className="sticky top-0 bg-slate-50/80 backdrop-blur-sm border-b border-slate-200 z-10">
                             <tr>
-                                <th className="px-3 py-3 text-[16px] font-bold uppercase tracking-wide text-slate-700 cursor-pointer hover:text-brand-600 transition-colors w-[75px]" onClick={() => handleSort('customer')}>
+                                <th className="px-3 py-3 text-[16px] font-bold uppercase tracking-wide text-slate-700 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('customer')}>
                                     <div className="flex items-center gap-2">
                                         Account ID
                                         {sortConfig?.key === 'customer' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
                                     </div>
                                 </th>
-                                <th className="px-3 py-3 text-[16px] font-bold uppercase tracking-wide text-slate-700 cursor-pointer hover:text-brand-600 transition-colors w-[155px]" onClick={() => handleSort('customer_name')}>
+                                <th className="px-3 py-3 text-[16px] font-bold uppercase tracking-wide text-slate-700 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('customer_name')}>
                                     <div className="flex items-center gap-2">
                                         Account Name
                                         {sortConfig?.key === 'customer_name' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
                                     </div>
                                 </th>
-                                <th className="px-3 py-3 text-[16px] font-bold uppercase tracking-wide text-slate-700 cursor-pointer hover:text-brand-600 transition-colors w-[165px]" onClick={() => handleSort('division')}>
+                                <th className="px-3 py-3 text-[16px] font-bold uppercase tracking-wide text-slate-700 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('division')}>
                                     <div className="flex items-center gap-2">
                                         Division
                                         {sortConfig?.key === 'divisions' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
                                     </div>
                                 </th>
-                                <th className="px-3 py-3 text-[16px] font-bold uppercase tracking-wide text-slate-700 cursor-pointer hover:text-brand-600 transition-colors w-[160px]" onClick={() => handleSort('bu')}>
+                                <th className="px-3 py-3 text-[16px] font-bold uppercase tracking-wide text-slate-700 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('bu')}>
                                     <div className="flex items-center gap-2">
                                         Business Unit
                                         {sortConfig?.key === 'business_units' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
                                     </div>
                                 </th>
-                                <th className="px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-slate-700 cursor-pointer hover:text-brand-600 transition-colors w-[100px]" onClick={() => handleSort('division_count')}>
-                                    <div className="flex items-center gap-2">
-                                        Divisions
-                                        {sortConfig?.key === 'division_count' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
-                                    </div>
-                                </th>
-                                <th className="px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-slate-700 cursor-pointer hover:text-brand-600 transition-colors w-[100px]" onClick={() => handleSort('business_unit_count')}>
-                                    <div className="flex items-center gap-2">
-                                        Bus. Units
-                                        {sortConfig?.key === 'business_unit_count' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
-                                    </div>
-                                </th>
-                                <th className="px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-slate-700 cursor-pointer hover:text-brand-600 transition-colors w-[80px]" onClick={() => handleSort('product_count')}>
-                                    <div className="flex items-center gap-2">
-                                        Products
-                                        {sortConfig?.key === 'product_count' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
-                                    </div>
-                                </th>
-                                <th className="px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-slate-700 cursor-pointer hover:text-brand-600 transition-colors w-[80px]" onClick={() => handleSort('product_item_count')}>
-                                    <div className="flex items-center gap-2">
-                                        Items
-                                        {sortConfig?.key === 'product_item_count' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
-                                    </div>
-                                </th>
-                                <th className="px-6 py-4 text-[11px] font-bold uppercase tracking-widest text-slate-700 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('products')}>
+                                <th className="px-3 py-3 text-[16px] font-bold uppercase tracking-wide text-slate-700 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('products')}>
                                     <div className="flex items-center gap-2">
                                         Products
                                         {sortConfig?.key === 'products' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
                                     </div>
                                 </th>
-                                <th className="px-3 py-3 text-[16px] font-bold uppercase tracking-wide text-slate-700 cursor-pointer hover:text-brand-600 transition-colors w-[170px]" onClick={() => handleSort('product_items')}>
+                                <th className="px-3 py-3 text-[16px] font-bold uppercase tracking-wide text-slate-700 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('product_items')}>
                                     <div className="flex items-center gap-2">
                                         Product Items
                                         {sortConfig?.key === 'product_items' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
                                     </div>
                                 </th>
-                                <th className="px-3 py-3 text-[16px] font-bold uppercase tracking-wide text-slate-700 cursor-pointer hover:text-brand-600 transition-colors w-[115px]" onClick={() => handleSort('total_revenue')}>
+                                <th className="px-3 py-3 text-[16px] font-bold uppercase tracking-wide text-slate-700 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('total_revenue')}>
                                     <div className="flex items-center gap-2">
                                         Total Revenue
                                         {sortConfig?.key === 'total_revenue' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
                                     </div>
                                 </th>
-                                <th className="px-3 py-3 w-[36px]"></th>
+                                <th className="px-3 py-3"></th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -301,13 +287,13 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
                                             onClick={(e) => toggleRow(customer.customer, e)}
                                         >
                                             <td className="px-3 py-3 align-middle overflow-hidden">
-                                                <div>
-                                                    <div className="text-[12px] font-bold uppercase tracking-wider text-slate-400 leading-none mb-0.5">
+                                                <div className="flex items-baseline gap-1.5 flex-wrap">
+                                                    <span className="text-[12px] font-bold uppercase tracking-wider text-slate-400 leading-none shrink-0">
                                                         {customer.customer.includes('-') ? customer.customer.split('-')[0] : 'ID'}
-                                                    </div>
-                                                    <div className="text-[16px] font-semibold text-slate-600 font-mono leading-snug break-all">
+                                                    </span>
+                                                    <span className="text-[16px] font-semibold text-slate-600 font-mono leading-snug">
                                                         {customer.customer.includes('-') ? customer.customer.split('-').slice(1).join('-') : customer.customer}
-                                                    </div>
+                                                    </span>
                                                 </div>
                                             </td>
                                             <td className="px-3 py-3 align-middle overflow-hidden">
@@ -356,26 +342,6 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
                                                 </div>
                                             </td>
                                             <td className="px-6 py-4 align-middle">
-                                                <div className="text-[13px] font-semibold text-slate-900 text-center">
-                                                    {customer.division_count || 0}
-                                                </div>
-                                            </td>
-                                            <td className="px-6 py-4 align-middle">
-                                                <div className="text-[13px] font-semibold text-slate-900 text-center">
-                                                    {customer.business_unit_count || 0}
-                                                </div>
-                                            </td>
-                                            <td className="px-6 py-4 align-middle">
-                                                <div className="text-[13px] font-semibold text-slate-900 text-center">
-                                                    {customer.product_count || 0}
-                                                </div>
-                                            </td>
-                                            <td className="px-6 py-4 align-middle">
-                                                <div className="text-[13px] font-semibold text-slate-900 text-center">
-                                                    {customer.product_item_count || 0}
-                                                </div>
-                                            </td>
-                                            <td className="px-6 py-4 align-middle">
                                                 <div className="flex flex-wrap gap-1.5">
                                                     {customer.products.slice(0, 2).map(p => (
                                                         <span key={p} className="px-2 py-1 rounded-lg border text-[16px] font-medium truncate max-w-[125px] bg-blue-50 border-blue-200 text-blue-700">
@@ -412,7 +378,7 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
                                         {/* Expanded Details */}
                                         {isExpanded && (
                                             <tr className="bg-gradient-to-b from-brand-50/30 to-slate-50/50 border-b border-brand-100">
-                                                <td colSpan={12} className="p-0">
+                                                <td colSpan={8} className="p-0">
                                                     <div className="px-6 py-5 overflow-hidden animate-in slide-in-from-top-2 fade-in duration-200">
                                                         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                                                             <div className="space-y-3">
