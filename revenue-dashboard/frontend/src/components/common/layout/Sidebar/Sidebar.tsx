@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/utils/classnames';
 import { RESPONSIVE_CONFIG } from '@/config/responsive.config';
 import ChurnDefinitionButton from '@/components/common/widgets/ChurnDefinitionButton/ChurnDefinitionButton';
+import RiskDefinitionButton from '@/components/common/widgets/RiskDefinitionButton/RiskDefinitionButton';
 
 /**
  * --- Constants ---
@@ -274,8 +275,9 @@ const Sidebar: React.FC<SidebarProps> = ({ activeView, onViewChange, drillDownSe
                         isCollapsed={isCollapsed}
                         hasChildren={true}
                     >
-                        <div className="flex justify-center py-3">
+                        <div className="flex flex-col gap-2 py-3">
                             <ChurnDefinitionButton />
+                            <RiskDefinitionButton />
                         </div>
                     </NavItem>
                 </nav>
