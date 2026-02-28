@@ -1,3 +1,22 @@
+/**
+ * CustomerTable Component
+ *
+ * Displays customer revenue data with sortable columns and filtering capabilities.
+ *
+ * Sortable Columns (by sort key):
+ * - Account ID (customer)
+ * - Account Name (customer_name)
+ * - Total Revenue (total_revenue)
+ * - Product Count (product_count)
+ * - Product Item Count (product_item_count)
+ * - Division Count (division_count) ✅ NEW
+ * - Business Unit Count (business_unit_count) ✅ NEW
+ * - Division (divisions) - Sorts by division names ✅ NEW
+ * - Business Unit (business_units) - Sorts by BU names ✅ NEW
+ * - Products (products)
+ * - Product Items (product_items)
+ */
+
 import React, { useState, useMemo } from 'react';
 import { ChevronDown, ExternalLink } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -243,13 +262,13 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({
                                         {sortConfig?.key === 'customer_name' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
                                     </div>
                                 </th>
-                                <th className="px-3 py-3 text-[16px] font-bold uppercase tracking-wide text-slate-700 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('division')}>
+                                <th className="px-3 py-3 text-[16px] font-bold uppercase tracking-wide text-slate-700 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('divisions')}>
                                     <div className="flex items-center gap-2">
                                         Division
                                         {sortConfig?.key === 'divisions' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
                                     </div>
                                 </th>
-                                <th className="px-3 py-3 text-[16px] font-bold uppercase tracking-wide text-slate-700 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('bu')}>
+                                <th className="px-3 py-3 text-[16px] font-bold uppercase tracking-wide text-slate-700 cursor-pointer hover:text-brand-600 transition-colors" onClick={() => handleSort('business_units')}>
                                     <div className="flex items-center gap-2">
                                         Business Unit
                                         {sortConfig?.key === 'business_units' && <span className="text-brand-600">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}

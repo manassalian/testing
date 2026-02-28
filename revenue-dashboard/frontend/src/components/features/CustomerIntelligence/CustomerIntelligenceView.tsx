@@ -330,7 +330,10 @@ export const CustomerIntelligenceView: React.FC = () => {
                             options={[
                                 { value: 'total_revenue', label: 'By Revenue' },
                                 { value: 'product_count', label: 'By Products' },
-                                { value: 'product_item_count', label: 'By Items' }
+                                { value: 'product_item_count', label: 'By Items' },
+                                { value: 'division_count', label: 'By Division Count' },
+                                { value: 'business_unit_count', label: 'By Business Unit Count' },
+
                             ]}
                         />
 
