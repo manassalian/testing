@@ -110,30 +110,10 @@ async def login(session: AsyncSession = Depends(get_db), client_user=Depends(Tok
         )
 
         if not bu_mapping:
-            # Fallback for development guest user
-            if email == "dev_guest@example.com":
-                from ....repositories.dim_bu import DimBURepository
-                all_bus = await DimBURepository.get_all_bus(db=session)
-                if all_bus:
-                    first_bu = all_bus[0]
-                    
-                    # Create a mock mapping object that matches the expected interface
-                    class MockBUMapping:
-                        def __init__(self, bu):
-                            self.bu_id = bu.bu_id
-                            self.bu_name = bu.bu_name
-                            self.div_id = bu.div_id
-                            # Try to get division name if available, otherwise use a placeholder
-                            self.div_name = "Overall Division"
-                    
-                    bu_mapping = MockBUMapping(first_bu)
-                    logger.info(f"Using fallback BU mapping for guest: {bu_mapping.bu_name}")
-
-            if not bu_mapping:
-                raise HTTPException(
-                    status_code=404,
-                    detail="BU mapping not found for user",
-                )
+            raise HTTPException(
+                status_code=404,
+                detail="BU mapping not found for user",
+            )
 
         response = JSONResponse(content={
             "access_token": access_token,
@@ -145,8 +125,6 @@ async def login(session: AsyncSession = Depends(get_db), client_user=Depends(Tok
         })
 
         return response
-    except HTTPException as e:
-        raise e
     except Exception:
         logger.exception("Failed to authenticate user", exc_info=True)
         raise HTTPException(

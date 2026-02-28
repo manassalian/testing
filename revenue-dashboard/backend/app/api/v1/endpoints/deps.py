@@ -28,21 +28,9 @@ async def get_current_user(
     credentials: HTTPAuthorizationCredentials = Security(security),
     db=Depends(get_db)
 ) -> UserAccountBase:
-    token = credentials.credentials
-    
-    # Bypass for development
-    if token == "mock_dev_token":
-        email = "dev_guest@example.com"
-        user = await UserService.get_user_by_email(db, email)
-        if not user:
-             # In case guest user doesn't exist yet, we'll hit this, 
-             # but auth/token should have created it.
-             raise HTTPException(status_code=404, detail="Guest user does not exist")
-        return UserAccountBase.model_validate(user)
-
     try:
         payload = jwt.decode(
-            token,
+            credentials.credentials,
             settings.SECRET_KEY,
             algorithms=[settings.ALGORITHM]
         )

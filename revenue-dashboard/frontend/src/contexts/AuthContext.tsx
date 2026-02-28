@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import { keycloakManager } from '@/services/auth/KeycloakManager';
 import { apiConfig } from '@/services/api/client';
 import toast from 'react-hot-toast';
+import AuthLoadingScreen from '@/contexts/AuthLoadingScreen';
 
 interface AuthContextType {
     isAuthenticated: boolean;
@@ -33,6 +34,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const [loading, setLoading] = useState(true);
 
+    const loginAsGuest = useCallback(() => {
+        setIsAuthenticated(true);
+        setUser({ name: 'Guest Developer', preferred_username: 'dev_guest' });
+        setLocalToken('mock_dev_token');
+        localStorage.setItem('auth_token', 'mock_dev_token');
+        setLoading(false);
+    }, []);
+
     const exchangeToken = useCallback(async (kcToken: string) => {
         try {
             const response = await fetch(`${apiConfig.baseUrl}/auth/token`, {
@@ -44,8 +53,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             });
 
             if (!response.ok) {
-                // If it's a 401 and we're NOT using the mock token, then handle expire
-                if (response.status === 401 && kcToken !== 'mock_dev_token') {
+                // Handle 401 Unauthorized - Session expired
+                if (response.status === 401) {
                     console.error('Session expired - Token exchange failed with 401');
 
                     // Clear local state
@@ -63,10 +72,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
                     // Redirect to login
                     await keycloakManager.logout();
+
+                    return;
                 }
 
-                const errorData = await response.json().catch(() => ({}));
-                throw new Error(errorData.detail || `Failed to exchange token: ${response.statusText}`);
+                console.error('Failed to exchange token', response.statusText);
+                return;
             }
 
             const data = await response.json();
@@ -78,41 +89,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } catch (error) {
             console.error('Error exchanging token:', error);
             // Handle network errors
-            if (kcToken !== 'mock_dev_token') {
-                toast.error('Authentication failed. Please check your connection and try again.');
-                setIsAuthenticated(false);
-            }
-            throw error; // Propagate error to caller
+            toast.error('Authentication failed. Please check your connection and try again.');
+            setIsAuthenticated(false);
         }
     }, []);
 
-    const loginAsGuest = useCallback(async () => {
-        setLoading(true);
-        try {
-            // Use the mock development token to get a real local session from backend
-            await exchangeToken('mock_dev_token');
-            setUser({ name: 'Guest Developer', preferred_username: 'dev_guest', email: 'dev_guest@example.com' });
-            setIsAuthenticated(true);
-            console.log('Guest login successful using mock_dev_token');
-        } catch (error) {
-            console.error('Guest login failed:', error);
-            toast.error('Guest mode failed to initialize');
-        } finally {
-            setLoading(false);
-        }
-    }, [exchangeToken]);
-
     useEffect(() => {
         const initAuth = async () => {
-            // KEYCLOAK DISABLED: Always use guest login for now
-            const isKeycloakDisabled = true; // Hardcoded bypass
-
-            if (isKeycloakDisabled) {
-                console.warn('Keycloak is DISABLED. Initializing guest session...');
-                await loginAsGuest();
-                return;
-            }
-
             // Check for mock session first
             if (localStorage.getItem('auth_token') === 'mock_dev_token') {
                 setIsAuthenticated(true);
@@ -177,53 +160,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         };
 
         keycloakManager.onTokenRefresh(handleTokenRefresh);
-    }, [exchangeToken, loginAsGuest]);
+    }, [exchangeToken]);
 
     const login = () => {
-        // Fallback to guest login if login requested while disabled
-        loginAsGuest();
-        // keycloakManager.login(); 
+        keycloakManager.login();
     };
 
     const logout = async () => {
-        // If we are in guest mode, just clear local state
+        await keycloakManager.logout();
         setLocalToken(null);
         localStorage.removeItem('auth_token');
         setKeycloakToken(null);
         setIsAuthenticated(false);
         setUser(null);
-
-        // Only call keycloak logout if we had a keycloak token
-        if (keycloakToken) {
-            await keycloakManager.logout();
-        } else {
-            // Just refresh to show landing/login if needed
-            window.location.reload();
-        }
     };
 
     // Splash screen ONLY for SSO redirects
     if (loading && isSSORedirect) {
-        return (
-            <div className="fixed inset-0 bg-white z-[9999] flex flex-col items-center justify-center gap-6">
-                <style dangerouslySetInnerHTML={{
-                    __html: `
-                    @keyframes custom-bounce {
-                        0%, 100% { transform: translateY(0); }
-                        50% { transform: translateY(-10px); }
-                    }
-                    .dot-bounce {
-                        animation: custom-bounce 0.6s infinite ease-in-out;
-                    }
-                `}} />
-                <div className="flex gap-2.5">
-                    <div className="w-3 h-3 bg-indigo-600 rounded-full dot-bounce" style={{ animationDelay: '0s' }} />
-                    <div className="w-3 h-3 bg-indigo-600 rounded-full dot-bounce" style={{ animationDelay: '0.1s' }} />
-                    <div className="w-3 h-3 bg-indigo-600 rounded-full dot-bounce" style={{ animationDelay: '0.2s' }} />
-                </div>
-                <span className="text-[11px] font-black uppercase tracking-[0.3em] text-slate-400">Authenticating</span>
-            </div>
-        );
+        return <AuthLoadingScreen />;
     }
 
     return (
