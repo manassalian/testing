@@ -16,17 +16,29 @@ import { useAuthenticatedQuery } from '../useAuthenticatedQuery';
 import { fetchRevenueMetrics } from '@/services/api/backendApi';
 import { useDateRangeStore } from '@/store/dateRangeStore';
 import { isDateRangeValid, toRevenueFilter } from '@/utils/dateRange';
-
-export interface MonthlyRevenueData {
-  month: number;
-  revenue: number;
-  averageRevenue: number;
-}
+import { MonthlyRevenueDataPoint } from '@/types/domain/revenue';
 
 export interface DivisionMonthlyRevenueResult {
-  data: MonthlyRevenueData[];
+  data: MonthlyRevenueDataPoint[];
   isLoading: boolean;
   error: Error | null;
+}
+
+/**
+ * Format YYYYMM to readable month string
+ * @param dateKey - YYYYMM format (e.g., "202601")
+ * @returns Formatted month (e.g., "Jan 2026")
+ */
+function formatMonth(dateKey: string | number): string {
+  const dateStr = dateKey.toString();
+  const year = dateStr.substring(0, 4);
+  const month = dateStr.substring(4, 6);
+
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const monthIndex = parseInt(month) - 1;
+
+  return `${monthNames[monthIndex]} ${year}`;
 }
 
 /**
@@ -88,25 +100,23 @@ export function useDivisionMonthlyRevenue(divisionName: string | null | undefine
         // ✅ FIXED: Backend already returns revenue in millions
         // No division needed - use value directly
         const revenue = item.total_revenue || 0;
-        const avgRev = item.average_revenue || 0;
 
         if (idx === 0) {
           console.log('[useDivisionMonthlyRevenue] First item transform:', {
             raw_total_revenue: item.total_revenue,
             revenue_after_transform: revenue,
-            raw_average_revenue: item.average_revenue,
             month,
             note: 'Backend already returns revenue in millions - no division applied'
           });
         }
 
         return {
-          month,
+          month: month.toString(),
           revenue,
-          averageRevenue: avgRev
+          formattedMonth: month ? formatMonth(month) : ''
         };
       })
-      .sort((a, b) => a.month - b.month);
+      .sort((a, b) => parseInt(a.month) - parseInt(b.month));
 
     console.log('[useDivisionMonthlyRevenue] Transformed data:', {
       count: transformed.length,
