@@ -113,6 +113,22 @@ def override_get_current_user():
 
 
 @pytest.fixture
+async def authed_client(test_client, override_get_current_user, override_get_db):
+    """Create a test client with auth and db dependency overrides applied.
+
+    Yields an AsyncClient whose underlying app already has
+    ``get_current_user`` and ``get_db`` overridden so every request
+    is treated as authenticated.
+    """
+    from app.api.v1.endpoints.deps import get_current_user
+    test_app = test_client._transport.app
+    test_app.dependency_overrides[get_current_user] = override_get_current_user
+    test_app.dependency_overrides[get_db] = override_get_db
+    yield test_client
+    test_app.dependency_overrides.clear()
+
+
+@pytest.fixture
 def mock_revenue_filter():
     """Provide mock revenue filter data for tests."""
     return {

@@ -118,10 +118,10 @@ class TestSupportCaseRepository:
         mock_db = AsyncMock(spec=AsyncSession)
         mock_result = MagicMock()
         mock_result.mappings().all.return_value = [
-            {"total_cases": 50, "open_cases": 10}
+            {"total_support_tickets": 50, "resolved_tickets": 10}
         ]
         mock_db.execute.return_value = mock_result
-        
+
         result = await CaseMetricRepository.get_metric_report(
             db=mock_db,
             level="overall",
@@ -143,10 +143,10 @@ class TestSubscriptionRevenueRepository:
         mock_db = AsyncMock(spec=AsyncSession)
         mock_result = MagicMock()
         mock_result.mappings().all.return_value = [
-            {"total_revenue": 100000, "recurring_revenue": 80000}
+            {"total_revenue": 100000}
         ]
         mock_db.execute.return_value = mock_result
-        
+
         result = await SubscriptionRevenueRepository.get_metrics(
             db=mock_db,
             level="overall",
@@ -200,15 +200,15 @@ class TestDimProductRepositoryDetailed:
     async def test_get_product_by_key(self):
         """Test getting product by key."""
         from app.repositories.dim_product import DimProductRepository
-        
+
         mock_db = AsyncMock(spec=AsyncSession)
         mock_result = MagicMock()
-        mock_result.scalar_one_or_none.return_value = None
+        mock_result.scalars.return_value.first.return_value = None
         mock_db.execute.return_value = mock_result
-        
+
         product_key = uuid4()
         result = await DimProductRepository.get_product_by_key(mock_db, product_key)
-        
+
         assert result is None
 
     async def test_create_product(self):
@@ -281,15 +281,15 @@ class TestDimCustomerRepositoryDetailed:
     async def test_get_customer_by_key(self):
         """Test getting customer by key."""
         from app.repositories.dim_customer import DimCustomerRepository
-        
+
         mock_db = AsyncMock(spec=AsyncSession)
         mock_result = MagicMock()
-        mock_result.scalar_one_or_none.return_value = None
+        mock_result.scalars.return_value.first.return_value = None
         mock_db.execute.return_value = mock_result
-        
+
         customer_key = uuid4()
         result = await DimCustomerRepository.get_customer_by_key(mock_db, customer_key)
-        
+
         assert result is None
 
     async def test_create_customer(self):
@@ -351,14 +351,14 @@ class TestDimBURepositoryDetailed:
     async def test_get_bu_by_id(self):
         """Test getting BU by ID."""
         from app.repositories.dim_bu import DimBURepository
-        
+
         mock_db = AsyncMock(spec=AsyncSession)
         mock_result = MagicMock()
-        mock_result.scalar_one_or_none.return_value = None
+        mock_result.scalars.return_value.first.return_value = None
         mock_db.execute.return_value = mock_result
-        
+
         result = await DimBURepository.get_bu_by_id(mock_db, "bu-001")
-        
+
         assert result is None
 
     async def test_create_bu(self):
@@ -370,6 +370,7 @@ class TestDimBURepositoryDetailed:
         
         bu_data = DimBUCreate(
             bu_id="bu-001",
+            div_id="div-001",
             bu_name="Test BU"
         )
         
@@ -422,8 +423,9 @@ class TestUserAccountRepositoryDetailed:
         mock_db = AsyncMock(spec=AsyncSession)
         
         user_data = UserAccountCreate(
-            user_id="user-001",
-            email="test@example.com"
+            email="test@example.com",
+            secret_key="hashed-secret",
+            role="user"
         )
         
         try:
@@ -487,14 +489,14 @@ class TestDimGeographyRepositoryDetailed:
     async def test_get_geography_by_code(self):
         """Test getting geography by code."""
         from app.repositories.dim_geography import DimGeographyRepository
-        
+
         mock_db = AsyncMock(spec=AsyncSession)
         mock_result = MagicMock()
-        mock_result.scalar_one_or_none.return_value = None
+        mock_result.scalars.return_value.first.return_value = None
         mock_db.execute.return_value = mock_result
-        
+
         result = await DimGeographyRepository.get_geography_by_code(mock_db, "US")
-        
+
         assert result is None
 
     async def test_create_geography(self):
@@ -553,14 +555,14 @@ class TestDimDivisionRepositoryDetailed:
     async def test_get_division_by_id(self):
         """Test getting division by ID."""
         from app.repositories.dim_division import DimDivisionRepository
-        
+
         mock_db = AsyncMock(spec=AsyncSession)
         mock_result = MagicMock()
-        mock_result.scalar_one_or_none.return_value = None
+        mock_result.scalars.return_value.first.return_value = None
         mock_db.execute.return_value = mock_result
-        
+
         result = await DimDivisionRepository.get_division_by_id(mock_db, "div-001")
-        
+
         assert result is None
 
     async def test_create_division(self):

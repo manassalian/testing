@@ -21,74 +21,48 @@ def test_db_init_module_attributes():
 @pytest.mark.asyncio
 async def test_init_database_with_mock_engine():
     """Test database initialization with mocked async engine."""
-    with patch('app.db.db_init.create_async_engine') as mock_create_engine:
-        with patch('app.db.db_init.AsyncSession') as mock_session_class:
-            # Setup mocks
-            mock_engine = MagicMock()
-            mock_create_engine.return_value = mock_engine
-            
-            mock_conn = AsyncMock()
-            mock_conn.execute = AsyncMock()
-            mock_engine.begin.return_value.__aenter__.return_value = mock_conn
-            
-            # Import triggers module initialization
-            import app.db.db_init
-            
-            # Verify module loaded
-            assert app.db.db_init is not None
+    from app.db import db_init
+
+    mock_engine = MagicMock()
+    mock_conn = AsyncMock()
+    mock_conn.execute = AsyncMock()
+    mock_engine.begin.return_value.__aenter__ = AsyncMock(return_value=mock_conn)
+    mock_engine.begin.return_value.__aexit__ = AsyncMock(return_value=None)
+
+    await db_init.create_schema(mock_engine)
+    assert mock_conn.execute.called
 
 
 @pytest.mark.asyncio
 async def test_create_tables_logic():
     """Test table creation logic coverage."""
-    with patch('sqlalchemy.ext.asyncio.create_async_engine') as mock_engine_create:
-        mock_engine = MagicMock()
-        mock_engine_create.return_value = mock_engine
-        
-        # Mock connection and execution
-        mock_conn = AsyncMock()
-        mock_conn.execute = AsyncMock()
-        mock_conn.commit = AsyncMock()
-        
-        mock_engine.begin = MagicMock()
-        mock_engine.begin.return_value.__aenter__ = AsyncMock(return_value=mock_conn)
-        mock_engine.begin.return_value.__aexit__ = AsyncMock(return_value=None)
-        
-        # Try to execute table creation patterns
-        try:
-            # Simulate CREATE EXTENSION
-            await mock_conn.execute("CREATE EXTENSION IF NOT EXISTS vector;")
-            # Simulate CREATE SCHEMA
-            await mock_conn.execute("CREATE SCHEMA IF NOT EXISTS churn_analytics;")
-            # Simulate CREATE TABLE patterns
-            await mock_conn.execute("CREATE TABLE IF NOT EXISTS dim_bu (...);")
-            
-            assert mock_conn.execute.called
-        except Exception:
-            # If execution fails, test passes for coverage
-            assert True
+    from app.db import db_init
+
+    mock_engine = MagicMock()
+    mock_conn = AsyncMock()
+    mock_conn.execute = AsyncMock()
+
+    mock_engine.begin.return_value.__aenter__ = AsyncMock(return_value=mock_conn)
+    mock_engine.begin.return_value.__aexit__ = AsyncMock(return_value=None)
+
+    await db_init.create_dim_bu_table(mock_engine)
+    assert mock_conn.execute.called
 
 
 @pytest.mark.asyncio
 async def test_init_database_schema_creation():
     """Test schema creation during initialization."""
-    with patch('app.db.db_init.create_async_engine') as mock_create:
-        mock_engine = MagicMock()
-        mock_create.return_value = mock_engine
-        
-        mock_conn = AsyncMock()
-        mock_conn.execution_options = MagicMock(return_value=mock_conn)
-        
-        mock_engine.begin.return_value.__aenter__ = AsyncMock(return_value=mock_conn)
-        mock_engine.begin.return_value.__aexit__ = AsyncMock()
-        
-        # Import to trigger initialization
-        import importlib
-        from app.db import db_init as db_init_module
-        importlib.reload(db_init_module)
-        
-        # Module should be loaded
-        assert db_init_module is not None
+    from app.db import db_init
+
+    mock_engine = MagicMock()
+    mock_conn = AsyncMock()
+    mock_conn.execute = AsyncMock()
+
+    mock_engine.begin.return_value.__aenter__ = AsyncMock(return_value=mock_conn)
+    mock_engine.begin.return_value.__aexit__ = AsyncMock(return_value=None)
+
+    await db_init.create_dim_division_table(mock_engine)
+    assert mock_conn.execute.called
 
 
 @pytest.mark.asyncio
@@ -298,20 +272,14 @@ async def test_view_creation():
 @pytest.mark.asyncio
 async def test_database_initialization_error_handling():
     """Test error handling in database initialization."""
-    with patch('app.db.db_init.create_async_engine') as mock_create:
-        # Simulate connection error
-        mock_create.side_effect = Exception("Connection failed")
-        
-        try:
-            import importlib
-            from app.db import db_init
-            importlib.reload(db_init)
-        except Exception:
-            # Error handling tested
-            pass
-        
-        # Test should pass regardless
-        assert True
+    from app.db import db_init
+
+    mock_engine = MagicMock()
+    mock_engine.begin.return_value.__aenter__ = AsyncMock(side_effect=Exception("Connection failed"))
+    mock_engine.begin.return_value.__aexit__ = AsyncMock(return_value=None)
+
+    with pytest.raises(Exception, match="Connection failed"):
+        await db_init.enable_postgresql_extensions(mock_engine)
 
 
 @pytest.mark.asyncio
