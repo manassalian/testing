@@ -1,4 +1,4 @@
-FROM python:3.13.2-slim-bookworm
+FROM python:3.14.3-slim-bookworm
 
 # Set environment variables
 # ENV PYTHONDONTWRITEBYTECODE 1
