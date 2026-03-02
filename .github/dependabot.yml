@@ -1,8 +1,12 @@
 version: 2
 
+# Version update PRs only open for major version bumps.
+# Minor and patch updates are ignored across all ecosystems.
+# Dependabot security updates still open PRs for CVEs regardless
+# of ignore rules (enabled in repo Settings > Security > Dependabot).
+
 updates:
 
-  # GitHub Actions — keep pinned SHAs current
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
@@ -14,8 +18,12 @@ updates:
       - "github-actions"
     commit-message:
       prefix: "ci"
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-minor"
+          - "version-update:semver-patch"
 
-  # Frontend — npm dependencies
   - package-ecosystem: "npm"
     directory: "/revenue-dashboard/frontend"
     schedule:
@@ -27,6 +35,11 @@ updates:
       - "frontend"
     commit-message:
       prefix: "deps(frontend)"
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-minor"
+          - "version-update:semver-patch"
     groups:
       react:
         patterns:
@@ -56,7 +69,6 @@ updates:
           - "@types/react"
           - "@types/react-dom"
 
-  # Backend — pip dependencies
   - package-ecosystem: "pip"
     directory: "/revenue-dashboard/backend"
     schedule:
@@ -68,6 +80,11 @@ updates:
       - "backend"
     commit-message:
       prefix: "deps(backend)"
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-minor"
+          - "version-update:semver-patch"
     groups:
       fastapi:
         patterns:
@@ -95,7 +112,6 @@ updates:
           - "pytest-*"
           - "httpx"
 
-  # Docker base images
   - package-ecosystem: "docker"
     directory: "/revenue-dashboard/frontend"
     schedule:
@@ -107,6 +123,11 @@ updates:
       - "docker"
     commit-message:
       prefix: "deps(docker)"
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-minor"
+          - "version-update:semver-patch"
 
   - package-ecosystem: "docker"
     directory: "/revenue-dashboard/backend"
@@ -119,3 +140,8 @@ updates:
       - "docker"
     commit-message:
       prefix: "deps(docker)"
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-minor"
+          - "version-update:semver-patch"

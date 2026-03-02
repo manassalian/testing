@@ -36,6 +36,22 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Run tests
+        env:
+          DB_HOSTNAME: localhost
+          DB_USER: test
+          DB_PASSWORD: test
+          DB_PORT: '5432'
+          DBNAME: test_db
+          SECRET_KEY: ci-test-secret-key
+          ALGORITHM: HS256
+          ADMIN_KEY: ci-admin-key
+          SUPER_USER: admin@test.com
+          ACCESS_TOKEN_EXPIRE_MINUTES: '30'
+          KEYCLOAK_REALM: test
+          KEYCLOAK_CLIENT_ID: test-client
+          KEYCLOAK_CLIENT_SECRET: test-secret
+          ENCRYPTION_KEY: ci-encryption-key-0123456789abcdef
+          FRONTEND_CORS_URL: http://localhost:5173
         run: pytest
 
   frontend-e2e:
