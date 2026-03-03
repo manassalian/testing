@@ -13,8 +13,8 @@ pydantic_core==2.27.2
 PyJWT==2.10.1
 SQLAlchemy==2.0.40
 uvicorn==0.34.2
-python-keycloak
+python-keycloak==7.0.3
 pytest==8.4.1
 pytest-asyncio==1.0.0
 httpx==0.26.0
-bcrypt==3.2.2
+bcrypt==5.0.0
