@@ -36,17 +36,19 @@ async def test_create_tables_function_exists():
         assert True
 
 
-@pytest.mark.asyncio  
+@pytest.mark.asyncio
 async def test_init_database_mock():
     """Test database initialization with mocked engine."""
-    with patch('app.db.db_init.AsyncSession') as mock_session:
-        with patch('app.db.db_init.create_async_engine') as mock_engine:
-            mock_engine.return_value = MagicMock()
-            mock_session.return_value = AsyncMock()
-            
-            # Import triggers module-level code
-            import app.db.db_init
-            assert True
+    from app.db import db_init
+
+    mock_engine = MagicMock()
+    mock_conn = AsyncMock()
+    mock_engine.begin.return_value.__aenter__ = AsyncMock(return_value=mock_conn)
+    mock_engine.begin.return_value.__aexit__ = AsyncMock(return_value=None)
+
+    # Call an actual function from the module with the mock engine
+    await db_init.enable_postgresql_extensions(mock_engine)
+    assert mock_conn.execute.called
 
 
 def test_db_session_import():

@@ -1,9 +1,11 @@
 version: 2
 
+# Only track pinned GitHub Actions for SHA updates.
+# CVE/security updates are handled by Dependabot security updates
+# (enabled in repo Settings > Code security > Dependabot).
+
 updates:
 
-  # Scans all workflow files under .github/workflows/ and opens PRs to update
-  # pinned commit SHAs when a new version tag is published.
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
@@ -13,3 +15,5 @@ updates:
     labels:
       - "dependencies"
       - "github-actions"
+    commit-message:
+      prefix: "ci"

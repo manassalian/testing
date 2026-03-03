@@ -165,7 +165,7 @@ class TestUtilModulesCoverage:
         from app.util.token import TokenService
         
         assert TokenService is not None
-        assert hasattr(TokenService, 'decode_token') or hasattr(TokenService, 'create_token')
+        assert hasattr(TokenService, 'authenticate_client')
 
     def test_token_decode(self):
         """Test token decode."""
@@ -319,7 +319,7 @@ class TestSchemaValidationPatterns:
         from app.schemas.dim_bu import DimBUBase
         
         # Test with minimal data
-        bu = DimBUBase(bu_id="test", bu_name="Test")
+        bu = DimBUBase(bu_id="test", bu_name="Test", div_id="div-001")
         assert bu.bu_id == "test"
 
     def test_schema_with_all_fields(self):
